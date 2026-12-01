@@ -1,0 +1,9 @@
+0x40040070  grp=OUT0  port=A  masks={0x80:1}  pins touched=PA7
+0x40040071  grp=OUT0  port=B  masks={0x02:6, 0x04:1, 0x08:1}  pins touched=PB1,PB2,PB3
+0x40040072  grp=OUT0  port=C  masks={0x04:8, 0x40:10}  pins touched=PC2,PC6
+0x40040073  grp=OUT0  port=D  masks={0x04:9, 0x10:1, 0x20:14, 0x40:4}  pins touched=PD2,PD4,PD5,PD6
+0x4004007c  grp=OUT0  port=+c  masks={0x06:1, 0x08:1}  pins touched=P+c1,P+c2,P+c3
+0x40040080  grp=OUT1  port=A  masks={0x80:3}  pins touched=PA7
+0x40040081  grp=OUT1  port=B  masks={0x04:1, 0x08:1}  pins touched=PB2,PB3
+0x40040082  grp=OUT1  port=C  masks={0x04:12, 0x08:1, 0x40:2}  pins touched=PC2,PC3,PC6
+0x40040083  grp=OUT1  port=D  masks={0x04:2, 0x20:1, 0x40:1, 0x80:2}  pins touched=PD2,PD5,PD6,PD7

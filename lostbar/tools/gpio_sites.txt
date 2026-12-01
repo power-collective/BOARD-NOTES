@@ -1,0 +1,7 @@
+0x45aa  bl 0x50c4(port=None/?None, pin=None, mode=None)
+0x5776  bl 0x50c4(port=3/D, pin=None, mode=4)
+0x5780  bl 0x50c4(port=3/D, pin=5, mode=4)
+0x578a  bl 0x50c4(port=3/D, pin=6, mode=4)
+0x5794  bl 0x50c4(port=None/?None, pin=2, mode=1)
+0x579e  bl 0x50c4(port=None/?None, pin=3, mode=1)
+0x57a8  bl 0x50c4(port=None/?None, pin=2, mode=3)
