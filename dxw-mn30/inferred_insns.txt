@@ -1,0 +1,932 @@
+loaded 25620 records
+distinct protected PCs decoded: 927
+
+confidence: {'likely': 525, 'certain': 96, 'unknown': 306} 
+
+  0x080000c0  [likely  ] ldr r0, [pc, #..]  ; =0x200006d0               literal pool load
+  0x080000c2  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080000c4  [certain ] bl/blx -> 0x08000190                           LR=0x080000c9
+  0x080000c8  [likely  ] ldr r0, [pc, #..]  ; =0x080001f1               literal pool load
+  0x080000ca  [certain ] b -> 0x080001f0                                
+  0x080000d8  [likely  ] ldr r0, [pc, #..]  ; =0x08003d0d               literal pool load
+  0x080000da  [likely  ] branch -> 0x08003d0c                           regs changed: lr
+  0x080000dc  [likely  ] ldr r0, [pc, #..]  ; =0x080000c1               literal pool load
+  0x080000de  [certain ] b -> 0x080000c0                                
+  0x080000f4  [likely  ] ldr sp, [pc, #..]  ; =0x2000068c               literal pool load
+  0x080000f6  [likely  ] movs r3, #1                                    small immediate
+  0x080000f8  [likely  ] write r1 = 0x000003e8 (was 0x00000001)         
+  0x080000fa  [likely  ] movs r0, #0                                    small immediate
+  0x080000fc  [likely  ] movs r2, #32                                   small immediate
+  0x080000fe  [likely  ] movs r4, #1                                    small immediate
+  0x08000100  [certain ] b -> 0x08000116                                
+  0x08000102  [likely  ] write r5 = 0x000003e8 (was 0x00000020)         
+  0x08000104  [likely  ] movs r5, #0                                    small immediate
+  0x08000106  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000108  [certain ] b -> 0x08000116                                
+  0x0800010a  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800010c  [likely  ] write r5 = 0x00000200 (was 0x00000001)         
+  0x0800010e  [likely  ] write r1 = 0x000001e8 (was 0x000003e8)         
+  0x08000110  [likely  ] movs r5, #1                                    small immediate
+  0x08000112  [likely  ] write r5 = 0x00000200 (was 0x00000001)         
+  0x08000114  [likely  ] write r0 = 0x00000200 (was 0x00000000)         
+  0x08000116  [likely  ] movs r5, #32                                   small immediate
+  0x08000118  [likely  ] movs r2, #31                                   small immediate
+  0x0800011a  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800011c  [certain ] b -> 0x08000102                                
+  0x0800011e  [likely  ] branch -> 0x08001796                           regs changed: r4,sp
+  0x08000148  [likely  ] ldr r3, [pc, #..]  ; =0x2000062c               literal pool load
+  0x0800014a  [likely  ] write r3 = 0x28005e6c (was 0x2000062c)         
+  0x0800014c  [likely  ] movs r3, #0                                    small immediate
+  0x0800014e  [certain ] b -> 0x08000158                                
+  0x08000152  [likely  ] multi-reg write: r1=0x08005a4c, r3=0x003d0900  
+  0x08000154  [likely  ] movs r2, #16                                   small immediate
+  0x08000156  [likely  ] ldr r0, [pc, #..]  ; =0x20000630               literal pool load
+  0x08000158  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800015a  [certain ] b -> 0x08000152                                
+  0x0800015c  [certain ] b -> 0x08000166                                
+  0x08000166  [likely  ] write r2 = 0xffffffff (was 0x00000000)         
+  0x08000168  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800016a  [certain ] b -> 0x08001b56                                
+  0x0800016c  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800016e  [certain ] b -> 0x08000174                                
+  0x08000170  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000172  [likely  ] ldr r0, [pc, #..]  ; =0x20000691               literal pool load
+  0x08000174  [likely  ] movs r1, #35                                   small immediate
+  0x08000176  [certain ] b -> 0x08000170                                
+  0x08000178  [certain ] b -> 0x08000610                                
+  0x0800017a  [likely  ] movs r2, #0                                    small immediate
+  0x0800017c  [certain ] b -> 0x0800016c                                
+  0x08000190  [likely  ] ldr r4, [pc, #..]  ; =0x08005a5c               literal pool load
+  0x08000192  [likely  ] movs r5, #1                                    small immediate
+  0x08000194  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000196  [certain ] b -> 0x080001a4                                
+  0x08000198  [likely  ] ldr r3, [pc, #..]  ; =0x080001b4               literal pool load
+  0x0800019a  [likely  ] multi-reg write: r0=0x08005a7c, r1=0x20000000, r2=0x0000019c, r4=0x08005a68 
+  0x0800019c  [likely  ] ldr r3, [pc, #..]  ; =0x080001b5               literal pool load
+  0x0800019e  [likely  ] ldr r4, [pc, #..]  ; =0x08005a5c               literal pool load
+  0x080001a0  [likely  ] branch -> 0x080001b4                           regs changed: lr
+  0x080001a2  [likely  ] ldr r4, [pc, #..]  ; =0x08005a6c               literal pool load
+  0x080001a4  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080001a6  [certain ] b -> 0x08000198                                
+  0x080001a8  [certain ] bl/blx -> 0x080000c8                           LR=0x080001ad
+  0x080001b4  [likely  ] ldr sp, [pc, #..]  ; =0x200006c4               literal pool load
+  0x080001b6  [likely  ] ldr r4, [pc, #..]  ; =0x2000019c               literal pool load
+  0x080001b8  [likely  ] movs r2, #1                                    small immediate
+  0x080001ba  [likely  ] ldr r0, [pc, #..]  ; =0x08005a7d               literal pool load
+  0x080001bc  [likely  ] write r3 = 0x10000000 (was 0x080001b5)         
+  0x080001be  [likely  ] movs r3, #1                                    small immediate
+  0x080001c0  [certain ] b -> 0x080001c6                                
+  0x080001c6  [likely  ] movs r2, #0                                    small immediate
+  0x080001c8  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080001ca  [likely  ] movs r2, #194                                  small immediate
+  0x080001cc  [likely  ] ldr r0, [pc, #..]  ; =0x08005a7e               literal pool load
+  0x080001ce  [certain ] b -> 0x080001d8                                
+  0x080001d0  [likely  ] movs r5, #18                                   small immediate
+  0x080001d2  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080001d4  [likely  ] ldr r0, [pc, #..]  ; =0x08005a81               literal pool load
+  0x080001d6  [likely  ] ldr r1, [pc, #..]  ; =0x200000c2               literal pool load
+  0x080001d8  [likely  ] movs r3, #0                                    small immediate
+  0x080001da  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080001dc  [certain ] b -> 0x080001e2                                
+  0x080001de  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080001e0  [likely  ] ldr r1, [pc, #..]  ; =0x20000001               literal pool load
+  0x080001e2  [likely  ] movs r2, #193                                  small immediate
+  0x080001e4  [certain ] b -> 0x080001de                                
+  0x080001e6  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080001e8  [certain ] b -> 0x080001b8                                
+  0x080001ea  [likely  ] movs r0, #0                                    small immediate
+  0x080001ec  [likely  ] branch -> 0x080001a2                           regs changed: r4,sp
+  0x080001f0  [likely  ] ldr sp, [pc, #..]  ; =0x200006c0               literal pool load
+  0x080001f2  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080001f4  [likely  ] ldr r5, [pc, #..]  ; =0x08000000               literal pool load
+  0x080001f6  [likely  ] movs r4, #0                                    small immediate
+  0x080001f8  [certain ] b -> 0x08000208                                
+  0x080001fa  [likely  ] movs r0, #0                                    small immediate
+  0x080001fc  [likely  ] ldr r0, [pc, #..]  ; =0x200006d0               literal pool load
+  0x080001fe  [likely  ] movs r1, #0                                    small immediate
+  0x08000200  [likely  ] ldr r2, [pc, #..]  ; =0x20000000               literal pool load
+  0x08000202  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000204  [likely  ] movs r0, #1                                    small immediate
+  0x08000206  [likely  ] movs r4, #1                                    small immediate
+  0x08000208  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800020a  [certain ] b -> 0x080001fa                                
+  0x0800020c  [likely  ] movs r0, #1                                    small immediate
+  0x0800020e  [likely  ] ldr r0, [pc, #..]  ; =0x20000000               literal pool load
+  0x08000210  [likely  ] write r1 = 0xe000ed00 (was 0x000000bc)         
+  0x08000212  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000214  [certain ] bl/blx -> 0x080047a8                           LR=0x08000219
+  0x08000378  [likely  ] ldr sp, [pc, #..]  ; =0x200005b8               literal pool load
+  0x0800037a  [likely  ] movs r0, #1                                    small immediate
+  0x0800037c  [likely  ] write r0 = 0x00002000 (was 0x00000001)         
+  0x0800037e  [likely  ] ldr r1, [pc, #..]  ; =0x20000284               literal pool load
+  0x08000380  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000382  [likely  ] movs r0, #2                                    small immediate
+  0x08000384  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000386  [likely  ] movs r0, #1                                    small immediate
+  0x08000388  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800038a  [likely  ] movs r0, #2                                    small immediate
+  0x0800038c  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800038e  [likely  ] movs r0, #0                                    small immediate
+  0x08000390  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000392  [likely  ] movs r0, #5                                    small immediate
+  0x08000394  [likely  ] ldr r0, [pc, #..]  ; =0x50000000               literal pool load
+  0x08000396  [certain ] bl/blx -> 0x08001520                           LR=0x0800039b
+  0x0800039a  [likely  ] branch -> 0x0800054e                           regs changed: sp
+  0x080003a0  [likely  ] ldr sp, [pc, #..]  ; =0x200006b4               literal pool load
+  0x080003a2  [likely  ] ldr sp, [pc, #..]  ; =0x200005c0               literal pool load
+  0x080003a4  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080003a6  [likely  ] ldr r0, [pc, #..]  ; =0x40021000               literal pool load
+  0x080003a8  [likely  ] movs r0, #0                                    small immediate
+  0x080003aa  [likely  ] movs r1, #1                                    small immediate
+  0x080003ac  [likely  ] movs r0, #1                                    small immediate
+  0x080003ae  [likely  ] ldr r1, [pc, #..]  ; =0x40021000               literal pool load
+  0x080003b0  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080003b2  [likely  ] ldr r0, [pc, #..]  ; =0x40021000               literal pool load
+  0x080003b4  [likely  ] movs r0, #1                                    small immediate
+  0x080003b6  [likely  ] write r0 = 0x80000000 (was 0x00000001)         
+  0x080003b8  [likely  ] movs r0, #1                                    small immediate
+  0x080003ba  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080003bc  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080003be  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080003c0  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080003c2  [likely  ] ldr r0, [pc, #..]  ; =0x40021000               literal pool load
+  0x080003c4  [likely  ] movs r0, #1                                    small immediate
+  0x080003c6  [likely  ] movs r1, #2                                    small immediate
+  0x080003c8  [likely  ] movs r0, #3                                    small immediate
+  0x080003ca  [likely  ] ldr r1, [pc, #..]  ; =0x40021000               literal pool load
+  0x080003cc  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080003ce  [likely  ] ldr r0, [pc, #..]  ; =0x40021000               literal pool load
+  0x080003d0  [likely  ] movs r0, #3                                    small immediate
+  0x080003d2  [likely  ] movs r1, #2                                    small immediate
+  0x080003d4  [likely  ] movs r0, #2                                    small immediate
+  0x080003d6  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080003d8  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080003da  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080003dc  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080003de  [likely  ] ldr r0, [pc, #..]  ; =0x40021000               literal pool load
+  0x080003e0  [likely  ] movs r0, #3                                    small immediate
+  0x080003e2  [likely  ] movs r1, #32                                   small immediate
+  0x080003e4  [likely  ] movs r0, #35                                   small immediate
+  0x080003e6  [likely  ] ldr r1, [pc, #..]  ; =0x40021000               literal pool load
+  0x080003e8  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080003ea  [likely  ] ldr r0, [pc, #..]  ; =0x40021000               literal pool load
+  0x080003ec  [likely  ] movs r0, #35                                   small immediate
+  0x080003ee  [likely  ] movs r1, #32                                   small immediate
+  0x080003f0  [likely  ] movs r0, #32                                   small immediate
+  0x080003f2  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080003f4  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080003f6  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080003f8  [likely  ] movs r0, #64                                   small immediate
+  0x080003fa  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080003fc  [likely  ] movs r0, #1                                    small immediate
+  0x080003fe  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000400  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000402  [likely  ] movs r0, #2                                    small immediate
+  0x08000404  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000406  [likely  ] ldr r1, [pc, #..]  ; =0x200006a0               literal pool load
+  0x08000408  [likely  ] movs r0, #5                                    small immediate
+  0x0800040a  [likely  ] ldr r0, [pc, #..]  ; =0x50000000               literal pool load
+  0x0800040c  [certain ] bl/blx -> 0x08001520                           LR=0x08000411
+  0x08000410  [likely  ] movs r0, #64                                   small immediate
+  0x08000412  [likely  ] movs r1, #5                                    small immediate
+  0x08000414  [likely  ] ldr r1, [pc, #..]  ; =0x50000000               literal pool load
+  0x08000416  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000418  [likely  ] movs r0, #8                                    small immediate
+  0x0800041a  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800041c  [likely  ] movs r0, #1                                    small immediate
+  0x0800041e  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000420  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000422  [likely  ] movs r0, #2                                    small immediate
+  0x08000424  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000426  [likely  ] ldr r1, [pc, #..]  ; =0x2000068c               literal pool load
+  0x08000428  [likely  ] movs r0, #5                                    small immediate
+  0x0800042a  [likely  ] ldr r0, [pc, #..]  ; =0x50000000               literal pool load
+  0x0800042c  [certain ] bl/blx -> 0x08001520                           LR=0x08000431
+  0x08000430  [likely  ] movs r0, #8                                    small immediate
+  0x08000432  [likely  ] movs r1, #5                                    small immediate
+  0x08000434  [likely  ] ldr r1, [pc, #..]  ; =0x50000000               literal pool load
+  0x08000436  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000438  [likely  ] movs r0, #2                                    small immediate
+  0x0800043a  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800043c  [likely  ] movs r0, #1                                    small immediate
+  0x0800043e  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000440  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000442  [likely  ] movs r0, #2                                    small immediate
+  0x08000444  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000446  [likely  ] ldr r1, [pc, #..]  ; =0x20000678               literal pool load
+  0x08000448  [likely  ] movs r0, #5                                    small immediate
+  0x0800044a  [likely  ] ldr r0, [pc, #..]  ; =0x50000000               literal pool load
+  0x0800044c  [certain ] bl/blx -> 0x08001520                           LR=0x08000451
+  0x08000450  [likely  ] movs r0, #2                                    small immediate
+  0x08000452  [likely  ] movs r1, #5                                    small immediate
+  0x08000454  [likely  ] ldr r1, [pc, #..]  ; =0x50000000               literal pool load
+  0x08000456  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000458  [likely  ] movs r0, #1                                    small immediate
+  0x0800045a  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800045c  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800045e  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000460  [likely  ] movs r0, #2                                    small immediate
+  0x08000462  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000464  [likely  ] ldr r1, [pc, #..]  ; =0x20000664               literal pool load
+  0x08000466  [likely  ] ldr r0, [pc, #..]  ; =0x50000400               literal pool load
+  0x08000468  [certain ] bl/blx -> 0x08001520                           LR=0x0800046d
+  0x0800046c  [certain ] bl/blx -> 0x0800301c                           LR=0x08000471
+  0x08000470  [likely  ] movs r0, #139                                  small immediate
+  0x08000472  [likely  ] write r0 = 0x00008b00 (was 0x0000008b)         
+  0x08000474  [likely  ] ldr r1, [pc, #..]  ; =0x200002a8               literal pool load
+  0x08000476  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000478  [likely  ] movs r0, #1                                    small immediate
+  0x0800047a  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800047c  [likely  ] movs r0, #0                                    small immediate
+  0x0800047e  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000480  [likely  ] movs r0, #2                                    small immediate
+  0x08000482  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000484  [likely  ] movs r0, #5                                    small immediate
+  0x08000486  [likely  ] ldr r0, [pc, #..]  ; =0x50000000               literal pool load
+  0x08000488  [certain ] bl/blx -> 0x08001520                           LR=0x0800048d
+  0x0800048c  [likely  ] movs r0, #255                                  small immediate
+  0x0800048e  [likely  ] write r0 = 0x00000178 (was 0x000000ff)         
+  0x08000490  [likely  ] ldr r1, [pc, #..]  ; =0x200002bc               literal pool load
+  0x08000492  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000494  [likely  ] movs r0, #1                                    small immediate
+  0x08000496  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000498  [likely  ] movs r0, #0                                    small immediate
+  0x0800049a  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800049c  [likely  ] movs r0, #2                                    small immediate
+  0x0800049e  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080004a0  [likely  ] ldr r0, [pc, #..]  ; =0x50000400               literal pool load
+  0x080004a2  [certain ] bl/blx -> 0x08001520                           LR=0x080004a7
+  0x080004a6  [likely  ] movs r0, #4                                    small immediate
+  0x080004a8  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080004aa  [likely  ] movs r0, #0                                    small immediate
+  0x080004ac  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080004ae  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080004b0  [likely  ] movs r0, #2                                    small immediate
+  0x080004b2  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080004b4  [likely  ] ldr r1, [pc, #..]  ; =0x20000650               literal pool load
+  0x080004b6  [likely  ] movs r0, #5                                    small immediate
+  0x080004b8  [likely  ] ldr r0, [pc, #..]  ; =0x50000000               literal pool load
+  0x080004ba  [certain ] bl/blx -> 0x08001520                           LR=0x080004bf
+  0x080004be  [likely  ] movs r0, #16                                   small immediate
+  0x080004c0  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080004c2  [likely  ] movs r0, #0                                    small immediate
+  0x080004c4  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080004c6  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080004c8  [likely  ] movs r0, #2                                    small immediate
+  0x080004ca  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080004cc  [likely  ] ldr r1, [pc, #..]  ; =0x2000063c               literal pool load
+  0x080004ce  [likely  ] movs r0, #5                                    small immediate
+  0x080004d0  [likely  ] ldr r0, [pc, #..]  ; =0x50000000               literal pool load
+  0x080004d2  [certain ] bl/blx -> 0x08001520                           LR=0x080004d7
+  0x080004d6  [likely  ] movs r0, #32                                   small immediate
+  0x080004d8  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080004da  [likely  ] movs r0, #0                                    small immediate
+  0x080004dc  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080004de  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080004e0  [likely  ] movs r0, #2                                    small immediate
+  0x080004e2  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080004e4  [likely  ] ldr r1, [pc, #..]  ; =0x20000628               literal pool load
+  0x080004e6  [likely  ] movs r0, #5                                    small immediate
+  0x080004e8  [likely  ] ldr r0, [pc, #..]  ; =0x50000000               literal pool load
+  0x080004ea  [certain ] bl/blx -> 0x08001520                           LR=0x080004ef
+  0x080004ee  [likely  ] movs r0, #8                                    small immediate
+  0x080004f0  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080004f2  [likely  ] movs r0, #0                                    small immediate
+  0x080004f4  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080004f6  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080004f8  [likely  ] movs r0, #2                                    small immediate
+  0x080004fa  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080004fc  [likely  ] ldr r1, [pc, #..]  ; =0x20000614               literal pool load
+  0x080004fe  [likely  ] ldr r0, [pc, #..]  ; =0x50001400               literal pool load
+  0x08000500  [certain ] bl/blx -> 0x08001520                           LR=0x08000505
+  0x08000504  [likely  ] movs r0, #2                                    small immediate
+  0x08000506  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000508  [likely  ] movs r0, #0                                    small immediate
+  0x0800050a  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800050c  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800050e  [likely  ] movs r0, #2                                    small immediate
+  0x08000510  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000512  [likely  ] ldr r1, [pc, #..]  ; =0x20000600               literal pool load
+  0x08000514  [likely  ] ldr r0, [pc, #..]  ; =0x50001400               literal pool load
+  0x08000516  [certain ] bl/blx -> 0x08001520                           LR=0x0800051b
+  0x0800051a  [likely  ] movs r0, #2                                    small immediate
+  0x0800051c  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800051e  [likely  ] movs r0, #1                                    small immediate
+  0x08000520  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000522  [likely  ] movs r0, #0                                    small immediate
+  0x08000524  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000526  [likely  ] movs r0, #2                                    small immediate
+  0x08000528  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800052a  [likely  ] ldr r1, [pc, #..]  ; =0x200005ec               literal pool load
+  0x0800052c  [likely  ] ldr r0, [pc, #..]  ; =0x50000400               literal pool load
+  0x0800052e  [certain ] bl/blx -> 0x08001520                           LR=0x08000533
+  0x08000532  [likely  ] movs r0, #4                                    small immediate
+  0x08000534  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000536  [likely  ] movs r0, #0                                    small immediate
+  0x08000538  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800053a  [likely  ] movs r0, #1                                    small immediate
+  0x0800053c  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800053e  [likely  ] movs r0, #2                                    small immediate
+  0x08000540  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000542  [likely  ] ldr r1, [pc, #..]  ; =0x200005d8               literal pool load
+  0x08000544  [likely  ] ldr r0, [pc, #..]  ; =0x50001400               literal pool load
+  0x08000546  [certain ] bl/blx -> 0x08001520                           LR=0x0800054b
+  0x0800054a  [certain ] bl/blx -> 0x08000378                           LR=0x0800054f
+  0x0800054e  [likely  ] movs r0, #128                                  small immediate
+  0x08000550  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000552  [likely  ] movs r0, #1                                    small immediate
+  0x08000554  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000556  [likely  ] movs r0, #0                                    small immediate
+  0x08000558  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800055a  [likely  ] movs r0, #3                                    small immediate
+  0x0800055c  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800055e  [likely  ] ldr r1, [pc, #..]  ; =0x200005c4               literal pool load
+  0x08000560  [likely  ] movs r0, #5                                    small immediate
+  0x08000562  [likely  ] ldr r0, [pc, #..]  ; =0x50000000               literal pool load
+  0x08000564  [certain ] bl/blx -> 0x08001520                           LR=0x08000569
+  0x08000568  [likely  ] ldr sp, [pc, #..]  ; =0x200006b4               literal pool load
+  0x0800056a  [likely  ] branch -> 0x080047b6                           regs changed: sp
+  0x08000580  [likely  ] ldr sp, [pc, #..]  ; =0x200006b0               literal pool load
+  0x08000582  [likely  ] ldr r0, [pc, #..]  ; =0x40007c00               literal pool load
+  0x08000584  [likely  ] ldr r1, [pc, #..]  ; =0x200001a8               literal pool load
+  0x08000586  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000588  [likely  ] movs r0, #7                                    small immediate
+  0x0800058a  [likely  ] write r0 = 0x00000e00 (was 0x00000007)         
+  0x0800058c  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800058e  [likely  ] movs r1, #0                                    small immediate
+  0x08000590  [likely  ] ldr r0, [pc, #..]  ; =0x200001a8               literal pool load
+  0x08000592  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000594  [certain ] bl/blx -> 0x0800180c                           LR=0x08000599
+  0x08000598  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800059a  [certain ] b -> 0x080005a0                                
+  0x080005a0  [likely  ] branch -> 0x080047be                           regs changed: sp
+  0x08000604  [likely  ] ldr sp, [pc, #..]  ; =0x200006b4               literal pool load
+  0x08000606  [likely  ] ldr sp, [pc, #..]  ; =0x20000668               literal pool load
+  0x08000608  [likely  ] movs r1, #36                                   small immediate
+  0x0800060a  [likely  ] ldr r0, [pc, #..]  ; =0x20000690               literal pool load
+  0x0800060c  [certain ] bl/blx -> 0x0800017a                           LR=0x08000611
+  0x08000610  [likely  ] movs r0, #0                                    small immediate
+  0x08000612  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000614  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000616  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000618  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800061a  [likely  ] movs r0, #10                                   small immediate
+  0x0800061c  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800061e  [likely  ] movs r0, #255                                  small immediate
+  0x08000620  [likely  ] adds r0, #1                                    
+  0x08000622  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000624  [likely  ] movs r0, #0                                    small immediate
+  0x08000626  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000628  [likely  ] write r0 = 0x1fff0f00 (was 0x00000000)         
+  0x0800062a  [likely  ] write r0 = 0x000092eb (was 0x1fff0f00)         
+  0x0800062c  [likely  ] write r0 = 0x97580000 (was 0x000092eb)         
+  0x0800062e  [likely  ] write r0 = 0x000012eb (was 0x97580000)         
+  0x08000630  [likely  ] movs r1, #1                                    small immediate
+  0x08000632  [likely  ] write r1 = 0x00008000 (was 0x00000001)         
+  0x08000634  [likely  ] write r0 = 0x000092eb (was 0x000012eb)         
+  0x08000636  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000638  [likely  ] movs r0, #0                                    small immediate
+  0x0800063a  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800063c  [likely  ] movs r0, #1                                    small immediate
+  0x0800063e  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000640  [likely  ] movs r0, #0                                    small immediate
+  0x08000642  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000644  [likely  ] ldr r0, [pc, #..]  ; =0x20000690               literal pool load
+  0x08000646  [certain ] bl/blx -> 0x08001bd8                           LR=0x0800064b
+  0x0800064a  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800064c  [certain ] b -> 0x08000652                                
+  0x08000652  [likely  ] movs r0, #7                                    small immediate
+  0x08000654  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000656  [likely  ] movs r0, #0                                    small immediate
+  0x08000658  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800065a  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800065c  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800065e  [likely  ] movs r1, #0                                    small immediate
+  0x08000660  [likely  ] ldr r0, [pc, #..]  ; =0x20000680               literal pool load
+  0x08000662  [certain ] bl/blx -> 0x0800198c                           LR=0x08000667
+  0x08000666  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000668  [certain ] b -> 0x0800066e                                
+  0x0800066e  [likely  ] movs r0, #1                                    small immediate
+  0x08000670  [likely  ] write r0 = 0x00000200 (was 0x00000001)         
+  0x08000672  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000674  [likely  ] write r0 = 0x00040000 (was 0x00000200)         
+  0x08000676  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000678  [likely  ] ldr r0, [pc, #..]  ; =0x2000066c               literal pool load
+  0x0800067a  [certain ] bl/blx -> 0x08001914                           LR=0x0800067f
+  0x0800067e  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000680  [certain ] b -> 0x08000686                                
+  0x08000686  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000688  [likely  ] ldr r0, [pc, #..]  ; =0x40021000               literal pool load
+  0x0800068a  [likely  ] write r0 = 0x10000000 (was 0x40021000)         
+  0x0800068c  [likely  ] movs r1, #1                                    small immediate
+  0x0800068e  [likely  ] write r1 = 0x80000000 (was 0x00000001)         
+  0x08000690  [likely  ] write r0 = 0x90000000 (was 0x10000000)         
+  0x08000692  [likely  ] ldr r1, [pc, #..]  ; =0x40021000               literal pool load
+  0x08000694  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000696  [likely  ] ldr r0, [pc, #..]  ; =0x40021000               literal pool load
+  0x08000698  [likely  ] write r0 = 0x90000000 (was 0x40021000)         
+  0x0800069a  [likely  ] movs r0, #1                                    small immediate
+  0x0800069c  [likely  ] write r0 = 0x80000000 (was 0x00000001)         
+  0x0800069e  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080006a0  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080006a2  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080006a4  [likely  ] ldr sp, [pc, #..]  ; =0x200006b4               literal pool load
+  0x080006a6  [likely  ] branch -> 0x080047b2                           regs changed: sp
+  0x080006b0  [likely  ] ldr sp, [pc, #..]  ; =0x200006b0               literal pool load
+  0x080006b2  [likely  ] ldr r0, [pc, #..]  ; =0x40012c00               literal pool load
+  0x080006b4  [likely  ] ldr r1, [pc, #..]  ; =0x200001b8               literal pool load
+  0x080006b6  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080006b8  [likely  ] movs r1, #99                                   small immediate
+  0x080006ba  [likely  ] ldr r0, [pc, #..]  ; =0x200001b8               literal pool load
+  0x080006bc  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080006be  [likely  ] movs r0, #23                                   small immediate
+  0x080006c0  [likely  ] ldr r1, [pc, #..]  ; =0x200001b8               literal pool load
+  0x080006c2  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080006c4  [likely  ] movs r1, #0                                    small immediate
+  0x080006c6  [likely  ] ldr r0, [pc, #..]  ; =0x200001b8               literal pool load
+  0x080006c8  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080006ca  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080006cc  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080006ce  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080006d0  [certain ] bl/blx -> 0x080020cc                           LR=0x080006d5
+  0x080006d4  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080006d6  [certain ] b -> 0x080006dc                                
+  0x080006dc  [likely  ] ldr r0, [pc, #..]  ; =0x40002000               literal pool load
+  0x080006de  [likely  ] ldr r1, [pc, #..]  ; =0x200001f8               literal pool load
+  0x080006e0  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080006e2  [likely  ] movs r1, #29                                   small immediate
+  0x080006e4  [likely  ] ldr r0, [pc, #..]  ; =0x200001f8               literal pool load
+  0x080006e6  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080006e8  [likely  ] movs r0, #23                                   small immediate
+  0x080006ea  [likely  ] ldr r1, [pc, #..]  ; =0x200001f8               literal pool load
+  0x080006ec  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080006ee  [likely  ] movs r1, #0                                    small immediate
+  0x080006f0  [likely  ] ldr r0, [pc, #..]  ; =0x200001f8               literal pool load
+  0x080006f2  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080006f4  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080006f6  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080006f8  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080006fa  [certain ] bl/blx -> 0x080020cc                           LR=0x080006ff
+  0x080006fe  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000700  [certain ] b -> 0x08000706                                
+  0x08000706  [likely  ] branch -> 0x080047ba                           regs changed: sp
+  0x08000e88  [likely  ] ldr sp, [pc, #..]  ; =0x20000698               literal pool load
+  0x08000e8a  [likely  ] ldr r4, [pc, #..]  ; =0x20000238               literal pool load
+  0x08000e8c  [likely  ] movs r5, #0                                    small immediate
+  0x08000e8e  [likely  ] movs r6, #0                                    small immediate
+  0x08000e90  [likely  ] movs r7, #0                                    small immediate
+  0x08000e92  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000e94  [likely  ] movs r0, #52                                   small immediate
+  0x08000e96  [likely  ] movs r0, #0                                    small immediate
+  0x08000e98  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000e9a  [certain ] b -> 0x08000ea0                                
+  0x08000e9e  [likely  ] branch -> 0x08004722                           regs changed: r4,r5,r6,r7,sp
+  0x08000ea0  [likely  ] movs r1, #1                                    small immediate
+  0x08000ea2  [likely  ] movs r0, #52                                   small immediate
+  0x08000ea4  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000ea6  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000ea8  [likely  ] ldr r0, [pc, #..]  ; =0x40012400               literal pool load
+  0x08000eaa  [likely  ] movs r0, #0                                    small immediate
+  0x08000eac  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000eae  [likely  ] movs r0, #1                                    small immediate
+  0x08000eb0  [likely  ] movs r0, #0                                    small immediate
+  0x08000eb2  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000eb4  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000eb6  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000eb8  [likely  ] write r1 = 0x00000100 (was 0x00000001)         
+  0x08000eba  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000ebc  [likely  ] movs r1, #2                                    small immediate
+  0x08000ebe  [likely  ] movs r0, #2                                    small immediate
+  0x08000ec0  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000ec2  [likely  ] ldr r0, [pc, #..]  ; =0x40012400               literal pool load
+  0x08000ec4  [likely  ] write r0 = 0x00011000 (was 0x40012400)         
+  0x08000ec6  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000ec8  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000eca  [likely  ] ldr r0, [pc, #..]  ; =0x40012400               literal pool load
+  0x08000ecc  [likely  ] write r0 = 0x00011000 (was 0x40012400)         
+  0x08000ece  [likely  ] write r0 = 0x00004400 (was 0x00011000)         
+  0x08000ed0  [likely  ] write r0 = 0x00011000 (was 0x00004400)         
+  0x08000ed2  [likely  ] ldr r1, [pc, #..]  ; =0x40012400               literal pool load
+  0x08000ed4  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000ed6  [likely  ] ldr r0, [pc, #..]  ; =0x40012400               literal pool load
+  0x08000ed8  [likely  ] movs r0, #0                                    small immediate
+  0x08000eda  [likely  ] movs r1, #1                                    small immediate
+  0x08000edc  [likely  ] write r1 = 0x80000000 (was 0x00000001)         
+  0x08000ede  [likely  ] write r0 = 0x80000000 (was 0x00000000)         
+  0x08000ee0  [likely  ] ldr r1, [pc, #..]  ; =0x40012400               literal pool load
+  0x08000ee2  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000ee4  [certain ] bl/blx -> 0x080016d4                           LR=0x08000ee9
+  0x08000ee8  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000eea  [certain ] b -> 0x08000f10                                
+  0x08000f10  [likely  ] ldr r0, [pc, #..]  ; =0x40012400               literal pool load
+  0x08000f12  [likely  ] movs r0, #0                                    small immediate
+  0x08000f14  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000f16  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000f18  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000f1a  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000f1c  [likely  ] ldr r0, [pc, #..]  ; =0x40012400               literal pool load
+  0x08000f1e  [likely  ] write r0 = 0x00011000 (was 0x40012400)         
+  0x08000f20  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000f22  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000f24  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000f26  [likely  ] movs r0, #2                                    small immediate
+  0x08000f28  [likely  ] movs r1, #2                                    small immediate
+  0x08000f2a  [likely  ] movs r0, #0                                    small immediate
+  0x08000f2c  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000f2e  [certain ] b -> 0x08000f3a                                
+  0x08000f3a  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000f3c  [likely  ] movs r1, #0                                    small immediate
+  0x08000f3e  [likely  ] movs r0, #52                                   small immediate
+  0x08000f40  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000f42  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08000f44  [likely  ] movs r0, #0                                    small immediate
+  0x08000f46  [certain ] b -> 0x08000e9e                                
+  0x080010dc  [likely  ] ldr sp, [pc, #..]  ; =0x200006a0               literal pool load
+  0x080010de  [likely  ] ldr r4, [pc, #..]  ; =0x20000238               literal pool load
+  0x080010e0  [likely  ] movs r6, #0                                    small immediate
+  0x080010e2  [likely  ] movs r5, #0                                    small immediate
+  0x080010e4  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080010e6  [certain ] b -> 0x080010ec                                
+  0x080010ea  [likely  ] branch -> 0x08004762                           regs changed: r4,r5,r6,sp
+  0x080010ec  [likely  ] movs r0, #0                                    small immediate
+  0x080010ee  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080010f0  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080010f2  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080010f4  [likely  ] movs r1, #0                                    small immediate
+  0x080010f6  [likely  ] movs r0, #52                                   small immediate
+  0x080010f8  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080010fa  [likely  ] ldr r0, [pc, #..]  ; =0x20000238               literal pool load
+  0x080010fc  [certain ] bl/blx -> 0x0800127c                           LR=0x08001101
+  0x08001100  [likely  ] movs r0, #0                                    small immediate
+  0x08001102  [likely  ] movs r1, #16                                   small immediate
+  0x08001104  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001106  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001108  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800110a  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800110c  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800110e  [likely  ] ldr r0, [pc, #..]  ; =0x40012400               literal pool load
+  0x08001110  [likely  ] movs r0, #0                                    small immediate
+  0x08001112  [likely  ] movs r1, #4                                    small immediate
+  0x08001114  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001116  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001118  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800111a  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800111c  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800111e  [likely  ] write r1 = 0x00000100 (was 0x00000004)         
+  0x08001120  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001122  [likely  ] movs r1, #2                                    small immediate
+  0x08001124  [likely  ] movs r0, #2                                    small immediate
+  0x08001126  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001128  [likely  ] ldr r0, [pc, #..]  ; =0x40012400               literal pool load
+  0x0800112a  [likely  ] movs r0, #0                                    small immediate
+  0x0800112c  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800112e  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001130  [likely  ] movs r1, #1                                    small immediate
+  0x08001132  [likely  ] movs r0, #1                                    small immediate
+  0x08001134  [likely  ] movs r0, #0                                    small immediate
+  0x08001136  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001138  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800113a  [likely  ] ldr r0, [pc, #..]  ; =0x40012400               literal pool load
+  0x0800113c  [likely  ] write r0 = 0x00011000 (was 0x40012400)         
+  0x0800113e  [likely  ] movs r1, #24                                   small immediate
+  0x08001140  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001142  [likely  ] movs r1, #0                                    small immediate
+  0x08001144  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001146  [likely  ] ldr r1, [pc, #..]  ; =0x40012400               literal pool load
+  0x08001148  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800114a  [likely  ] ldr r0, [pc, #..]  ; =0x40012400               literal pool load
+  0x0800114c  [likely  ] ldr r0, [pc, #..]  ; =0x20000000               literal pool load
+  0x0800114e  [likely  ] movs r0, #0                                    small immediate
+  0x08001150  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001152  [likely  ] ldr r1, [pc, #..]  ; =0x20000000               literal pool load
+  0x08001154  [likely  ] ldr r0, [pc, #..]  ; =0x20000000               literal pool load
+  0x08001156  [likely  ] ldr r1, [pc, #..]  ; =0x40012400               literal pool load
+  0x08001158  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800115a  [likely  ] ldr r0, [pc, #..]  ; =0x40012400               literal pool load
+  0x0800115c  [likely  ] write r0 = 0x00011000 (was 0x40012400)         
+  0x0800115e  [likely  ] write r1 = 0xfffec219 (was 0x40012400)         
+  0x08001160  [likely  ] movs r0, #0                                    small immediate
+  0x08001162  [likely  ] ldr r1, [pc, #..]  ; =0x40012400               literal pool load
+  0x08001164  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001166  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001168  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800116a  [likely  ] movs r1, #0                                    small immediate
+  0x0800116c  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800116e  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001170  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001172  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001174  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001176  [likely  ] movs r1, #1                                    small immediate
+  0x08001178  [likely  ] write r1 = 0x00001000 (was 0x00000001)         
+  0x0800117a  [certain ] b -> 0x0800117e                                
+  0x0800117e  [likely  ] write r0 = 0x00001000 (was 0x00000000)         
+  0x08001180  [likely  ] movs r1, #0                                    small immediate
+  0x08001182  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001184  [likely  ] movs r1, #1                                    small immediate
+  0x08001186  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001188  [certain ] b -> 0x0800118e                                
+  0x0800118e  [likely  ] movs r1, #0                                    small immediate
+  0x08001190  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001192  [likely  ] movs r1, #36                                   small immediate
+  0x08001194  [likely  ] movs r1, #0                                    small immediate
+  0x08001196  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001198  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800119a  [likely  ] write r5 = 0x00001000 (was 0x00000000)         
+  0x0800119c  [likely  ] movs r0, #1                                    small immediate
+  0x0800119e  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080011a0  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080011a2  [likely  ] movs r0, #0                                    small immediate
+  0x080011a4  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080011a6  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080011a8  [likely  ] movs r0, #1                                    small immediate
+  0x080011aa  [likely  ] write r0 = 0x00010000 (was 0x00000001)         
+  0x080011ac  [likely  ] write r5 = 0x00011000 (was 0x00001000)         
+  0x080011ae  [certain ] b -> 0x080011c0                                
+  0x080011c0  [likely  ] movs r1, #255                                  small immediate
+  0x080011c2  [likely  ] write r1 = 0x000001c1 (was 0x000000ff)         
+  0x080011c4  [likely  ] write r0 = 0x000001c1 (was 0x00010000)         
+  0x080011c6  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080011c8  [certain ] b -> 0x080011d2                                
+  0x080011d2  [likely  ] ldr r0, [pc, #..]  ; =0x40012400               literal pool load
+  0x080011d4  [likely  ] movs r0, #0                                    small immediate
+  0x080011d6  [likely  ] write r0 = 0x00011000 (was 0x00000000)         
+  0x080011d8  [likely  ] ldr r1, [pc, #..]  ; =0x40012400               literal pool load
+  0x080011da  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080011dc  [likely  ] movs r1, #1                                    small immediate
+  0x080011de  [likely  ] write r1 = 0x10000000 (was 0x00000001)         
+  0x080011e0  [likely  ] movs r0, #6                                    small immediate
+  0x080011e2  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080011e4  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080011e6  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080011e8  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080011ea  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080011ec  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080011ee  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080011f0  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080011f2  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080011f4  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080011f6  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080011f8  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080011fa  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080011fc  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080011fe  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001200  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001202  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001204  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001206  [certain ] b -> 0x0800120a                                
+  0x0800120a  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800120c  [certain ] b -> 0x08001214                                
+  0x08001214  [likely  ] ldr r0, [pc, #..]  ; =0x40012400               literal pool load
+  0x08001216  [likely  ] movs r0, #6                                    small immediate
+  0x08001218  [likely  ] movs r0, #0                                    small immediate
+  0x0800121a  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800121c  [likely  ] ldr r1, [pc, #..]  ; =0x40012400               literal pool load
+  0x0800121e  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001220  [likely  ] ldr r0, [pc, #..]  ; =0x40012400               literal pool load
+  0x08001222  [likely  ] movs r0, #0                                    small immediate
+  0x08001224  [likely  ] movs r1, #6                                    small immediate
+  0x08001226  [likely  ] write r1 = 0xc0000000 (was 0x00000006)         
+  0x08001228  [likely  ] movs r1, #6                                    small immediate
+  0x0800122a  [likely  ] movs r0, #6                                    small immediate
+  0x0800122c  [likely  ] ldr r1, [pc, #..]  ; =0x40012400               literal pool load
+  0x0800122e  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001230  [likely  ] ldr r0, [pc, #..]  ; =0x40012400               literal pool load
+  0x08001232  [likely  ] write r0 = 0x00011000 (was 0x40012400)         
+  0x08001234  [likely  ] write r1 = 0xc33fffe7 (was 0x40012400)         
+  0x08001236  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001238  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800123a  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800123c  [likely  ] movs r0, #0                                    small immediate
+  0x0800123e  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001240  [likely  ] movs r0, #2                                    small immediate
+  0x08001242  [likely  ] movs r1, #2                                    small immediate
+  0x08001244  [likely  ] movs r0, #0                                    small immediate
+  0x08001246  [likely  ] movs r1, #1                                    small immediate
+  0x08001248  [likely  ] movs r0, #1                                    small immediate
+  0x0800124a  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800124c  [certain ] b -> 0x08001270                                
+  0x08001270  [likely  ] movs r0, #0                                    small immediate
+  0x08001272  [certain ] b -> 0x080010ea                                
+  0x0800127c  [certain ] b -> 0x08001100                                
+  0x080013d4  [likely  ] ldr sp, [pc, #..]  ; =0x200006a8               literal pool load
+  0x080013d6  [likely  ] movs r4, #10                                   small immediate
+  0x080013d8  [certain ] bl/blx -> 0x080016d4                           LR=0x080013dd
+  0x080013dc  [likely  ] movs r6, #0                                    small immediate
+  0x080013de  [likely  ] movs r5, #10                                   small immediate
+  0x080013e0  [likely  ] movs r0, #11                                   small immediate
+  0x080013e2  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080013e4  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080013e6  [likely  ] ldr r0, [pc, #..]  ; =0x20000198               literal pool load
+  0x080013e8  [likely  ] movs r0, #1                                    small immediate
+  0x080013ea  [likely  ] movs r5, #11                                   small immediate
+  0x080013ec  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080013ee  [certain ] bl/blx -> 0x080016d4                           LR=0x080013f3
+  0x080013f2  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080013f4  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080013f6  [certain ] b -> 0x080013ee                                
+  0x08001400  [likely  ] ldr sp, [pc, #..]  ; =0x200006a8               literal pool load
+  0x08001402  [likely  ] ldr r4, [pc, #..]  ; =0x20000120               literal pool load
+  0x08001404  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001406  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001408  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800140a  [certain ] b -> 0x08001410                                
+  0x0800140e  [likely  ] branch -> 0x080047ec                           regs changed: r4,r6,sp
+  0x08001410  [likely  ] write r0 = 0x0100001d (was 0x20000120)         
+  0x08001412  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001414  [likely  ] movs r0, #29                                   small immediate
+  0x08001416  [likely  ] write r3 = 0xe8000000 (was 0x00000001)         
+  0x08001418  [likely  ] movs r3, #29                                   small immediate
+  0x0800141a  [likely  ] movs r2, #1                                    small immediate
+  0x0800141c  [likely  ] ldr r2, [pc, #..]  ; =0x20000000               literal pool load
+  0x0800141e  [likely  ] movs r6, #1                                    small immediate
+  0x08001420  [likely  ] write r6 = 0x02000000 (was 0x00000001)         
+  0x08001422  [likely  ] write r0 = 0x0100001d (was 0x0000001d)         
+  0x08001424  [likely  ] movs r0, #0                                    small immediate
+  0x08001426  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001428  [certain ] b -> 0x080014a2                                
+  0x080014a2  [likely  ] movs r0, #1                                    small immediate
+  0x080014a4  [likely  ] write r0 = 0x80000000 (was 0x00000001)         
+  0x080014a6  [likely  ] movs r0, #1                                    small immediate
+  0x080014a8  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080014aa  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080014ac  [likely  ] ldr r0, [pc, #..]  ; =0x40021800               literal pool load
+  0x080014ae  [likely  ] ldr r0, [pc, #..]  ; =0x40021880               literal pool load
+  0x080014b0  [likely  ] ldr r0, [pc, #..]  ; =0x20080000               literal pool load
+  0x080014b2  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080014b4  [likely  ] ldr r6, [pc, #..]  ; =0x40021800               literal pool load
+  0x080014b6  [likely  ] ldr r6, [pc, #..]  ; =0x40021880               literal pool load
+  0x080014b8  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080014ba  [certain ] b -> 0x080014ca                                
+  0x080014ca  [likely  ] movs r6, #2                                    small immediate
+  0x080014cc  [likely  ] movs r0, #1                                    small immediate
+  0x080014ce  [likely  ] movs r0, #0                                    small immediate
+  0x080014d0  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080014d2  [certain ] b -> 0x080014e4                                
+  0x080014e4  [likely  ] ldr r0, [pc, #..]  ; =0x40021800               literal pool load
+  0x080014e6  [likely  ] ldr r0, [pc, #..]  ; =0x40021880               literal pool load
+  0x080014e8  [likely  ] movs r0, #0                                    small immediate
+  0x080014ea  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080014ec  [likely  ] ldr r6, [pc, #..]  ; =0x40021800               literal pool load
+  0x080014ee  [likely  ] ldr r6, [pc, #..]  ; =0x40021880               literal pool load
+  0x080014f0  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080014f2  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080014f4  [certain ] b -> 0x0800140e                                
+  0x08001520  [likely  ] ldr sp, [pc, #..]  ; =0x200005b0               literal pool load
+  0x08001522  [likely  ] ldr r3, [pc, #..]  ; =0x50000000               literal pool load
+  0x08001524  [likely  ] movs r2, #0                                    small immediate
+  0x08001526  [certain ] b -> 0x080016c0                                
+  0x08001528  [likely  ] movs r6, #1                                    small immediate
+  0x0800152a  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800152c  [likely  ] movs r4, #64                                   small immediate
+  0x0800152e  [likely  ] movs r4, #0                                    small immediate
+  0x08001530  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001532  [certain ] b -> 0x08001618                                
+  0x08001534  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001536  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001538  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800153a  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800153c  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800153e  [certain ] b -> 0x0800156c                                
+  0x08001540  [likely  ] movs r5, #1                                    small immediate
+  0x08001542  [likely  ] movs r6, #4                                    small immediate
+  0x08001544  [likely  ] ldr r5, [pc, #..]  ; =0x50000000               literal pool load
+  0x08001546  [likely  ] ldr r5, [pc, #..]  ; =0x50000020               literal pool load
+  0x08001548  [likely  ] movs r0, #0                                    small immediate
+  0x0800154a  [likely  ] write r5 = 0xa0000000 (was 0x50000020)         
+  0x0800154c  [likely  ] movs r6, #20                                   small immediate
+  0x0800154e  [likely  ] movs r5, #15                                   small immediate
+  0x08001550  [likely  ] write r5 = 0x00f00000 (was 0x0000000f)         
+  0x08001552  [likely  ] movs r6, #0                                    small immediate
+  0x08001554  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001556  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001558  [likely  ] write r6 = 0xa0000000 (was 0x00000000)         
+  0x0800155a  [likely  ] movs r6, #20                                   small immediate
+  0x0800155c  [likely  ] movs r5, #0                                    small immediate
+  0x0800155e  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001560  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001562  [likely  ] movs r5, #1                                    small immediate
+  0x08001564  [likely  ] movs r5, #4                                    small immediate
+  0x08001566  [likely  ] ldr r6, [pc, #..]  ; =0x50000000               literal pool load
+  0x08001568  [likely  ] ldr r6, [pc, #..]  ; =0x50000020               literal pool load
+  0x0800156a  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800156c  [likely  ] write r0 = 0xebffffff (was 0x50000000)         
+  0x0800156e  [likely  ] movs r6, #12                                   small immediate
+  0x08001570  [likely  ] movs r5, #3                                    small immediate
+  0x08001572  [likely  ] write r5 = 0x00003000 (was 0x00000003)         
+  0x08001574  [likely  ] write r6 = 0xebffffff (was 0x0000000c)         
+  0x08001576  [likely  ] write r6 = 0xebffcfff (was 0xebffffff)         
+  0x08001578  [likely  ] write r0 = 0xebffcfff (was 0xebffffff)         
+  0x0800157a  [likely  ] movs r5, #1                                    small immediate
+  0x0800157c  [likely  ] ldr r5, [pc, #..]  ; =0x40000000               literal pool load
+  0x0800157e  [likely  ] movs r5, #1                                    small immediate
+  0x08001580  [likely  ] movs r6, #12                                   small immediate
+  0x08001582  [likely  ] write r5 = 0x00001000 (was 0x00000001)         
+  0x08001584  [likely  ] write r0 = 0xebffdfff (was 0xebffcfff)         
+  0x08001586  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001588  [likely  ] movs r5, #1                                    small immediate
+  0x0800158a  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800158c  [certain ] b -> 0x080015a0                                
+  0x0800158e  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001590  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001592  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001594  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001596  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001598  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800159a  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800159c  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800159e  [certain ] b -> 0x080015d2                                
+  0x080015a0  [likely  ] write r0 = 0x0c000000 (was 0xebffdfff)         
+  0x080015a2  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080015a4  [likely  ] movs r5, #3                                    small immediate
+  0x080015a6  [likely  ] write r5 = 0x00003000 (was 0x00000003)         
+  0x080015a8  [likely  ] write r6 = 0x0c000000 (was 0x0000000c)         
+  0x080015aa  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080015ac  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080015ae  [likely  ] movs r6, #12                                   small immediate
+  0x080015b0  [likely  ] movs r5, #2                                    small immediate
+  0x080015b2  [likely  ] write r5 = 0x00002000 (was 0x00000002)         
+  0x080015b4  [likely  ] write r0 = 0x0c002000 (was 0x0c000000)         
+  0x080015b6  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080015b8  [likely  ] movs r0, #0                                    small immediate
+  0x080015ba  [likely  ] movs r5, #1                                    small immediate
+  0x080015bc  [likely  ] movs r5, #64                                   small immediate
+  0x080015be  [likely  ] movs r6, #0                                    small immediate
+  0x080015c0  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080015c2  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080015c4  [likely  ] movs r6, #16                                   small immediate
+  0x080015c6  [likely  ] movs r5, #1                                    small immediate
+  0x080015c8  [likely  ] movs r5, #0                                    small immediate
+  0x080015ca  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080015cc  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080015ce  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080015d0  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080015d2  [likely  ] write r0 = 0x24000000 (was 0x00000000)         
+  0x080015d4  [likely  ] movs r6, #12                                   small immediate
+  0x080015d6  [likely  ] movs r5, #3                                    small immediate
+  0x080015d8  [likely  ] write r5 = 0x00003000 (was 0x00000003)         
+  0x080015da  [likely  ] write r6 = 0x24000000 (was 0x0000000c)         
+  0x080015dc  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080015de  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080015e0  [likely  ] movs r6, #12                                   small immediate
+  0x080015e2  [likely  ] movs r5, #1                                    small immediate
+  0x080015e4  [likely  ] write r5 = 0x00001000 (was 0x00000001)         
+  0x080015e6  [likely  ] write r0 = 0x24001000 (was 0x24000000)         
+  0x080015e8  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080015ea  [likely  ] movs r6, #1                                    small immediate
+  0x080015ec  [likely  ] write r6 = 0x10000000 (was 0x00000001)         
+  0x080015ee  [likely  ] movs r5, #1                                    small immediate
+  0x080015f0  [likely  ] movs r5, #0                                    small immediate
+  0x080015f2  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080015f4  [certain ] b -> 0x080016be                                
+  0x08001618  [certain ] b -> 0x080016be                                
+  0x080016be  [likely  ] movs r2, #1                                    small immediate
+  0x080016c0  [likely  ] movs r5, #64                                   small immediate
+  0x080016c2  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080016c4  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080016c6  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080016c8  [certain ] b -> 0x08001528                                
+  0x080016ca  [likely  ] branch -> 0x08000410                           regs changed: r4,r5,r6,sp
+  0x080016d4  [likely  ] ldr r0, [pc, #..]  ; =0x20000190               literal pool load
+  0x080016d6  [likely  ] movs r0, #0                                    small immediate
+  0x080016d8  [certain ] b -> 0x08001d22                                
+  0x08001760  [likely  ] ldr sp, [pc, #..]  ; =0x200006b0               literal pool load
+  0x08001762  [likely  ] movs r4, #0                                    small immediate
+  0x08001764  [likely  ] movs r0, #3                                    small immediate
+  0x08001766  [certain ] bl/blx -> 0x0800177c                           LR=0x0800176b
+  0x0800176a  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800176c  [certain ] b -> 0x08001772                                
+  0x08001772  [certain ] bl/blx -> 0x08001850                           LR=0x08001777
+  0x08001776  [likely  ] movs r0, #0                                    small immediate
+  0x08001778  [likely  ] branch -> 0x080047ae                           regs changed: r4,sp
+  0x0800177c  [likely  ] ldr sp, [pc, #..]  ; =0x20000698               literal pool load
+  0x0800177e  [likely  ] movs r4, #3                                    small immediate
+  0x08001780  [likely  ] movs r5, #0                                    small immediate
+  0x08001782  [likely  ] ldr r0, [pc, #..]  ; =0x20000198               literal pool load
+  0x08001784  [likely  ] movs r0, #1                                    small immediate
+  0x08001786  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x08001788  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x0800178a  [likely  ] ldr r0, [pc, #..]  ; =0x20000198               literal pool load
+  0x0800178c  [likely  ] movs r1, #1                                    small immediate
+  0x0800178e  [likely  ] movs r0, #125                                  small immediate
+  0x08001790  [likely  ] write r0 = 0x000003e8 (was 0x0000007d)         
+  0x08001792  [certain ] bl/blx -> 0x080000f4                           LR=0x08001797
+  0x08001796  [likely  ] write r7 = 0x000003e8 (was 0x20000710)         
+  0x08001798  [likely  ] write r1 = 0x000003e8 (was 0x00000000)         
+  0x0800179a  [likely  ] ldr r0, [pc, #..]  ; =0x200000c0               literal pool load
+  0x0800179c  [likely  ] write r0 = 0x007a1200 (was 0x200000c0)         
+  0x0800179e  [certain ] bl/blx -> 0x080000f4                           LR=0x080017a3
+  0x080017a2  [likely  ] write r6 = 0x00001f40 (was 0x08005a7c)         
+  0x080017a4  [certain ] bl/blx -> 0x0800207c                           LR=0x080017a9
+  0x080017a8  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080017aa  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080017ac  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080017ae  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080017b0  [likely  ] movs r2, #0                                    small immediate
+  0x080017b2  [likely  ] movs r1, #3                                    small immediate
+  0x080017b4  [likely  ] write r0 = 0xffffffff (was 0x00000000)         
+  0x080017b6  [certain ] bl/blx -> 0x080018ac                           LR=0x080017bb
+  0x080017ba  [likely  ] ldr r0, [pc, #..]  ; =0x20000194               literal pool load
+  0x080017bc  [unknown ] nop / cmp / test (no reg write)                flags may have changed
+  0x080017be  [certain ] b -> 0x080017ca                                
+  0x080017ca  [likely  ] movs r0, #0                                    small immediate
+  0x080017cc  [likely  ] branch -> 0x0800176a                           regs changed: r3,r4,r5,r6,r7,sp
