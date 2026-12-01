@@ -1,0 +1,194 @@
+{
+ "meta": {
+  "device": "/dev/cu.usbmodem1101",
+  "time": "2026-09-19 12:16:33",
+  "part": "PY32F002B/C641",
+  "pc_at_halt": 134225094,
+  "pc_after": 134225094,
+  "burst_s": 0.13
+ },
+ "core": {
+  "CPUID": 1091356161,
+  "VTOR": 134217728,
+  "AIRCR": 4194631680,
+  "SCR": 0,
+  "SYST_CSR": 65543,
+  "SYST_RVR": 2399,
+  "NVIC_ISER": 0,
+  "DHCSR": 16973827
+ },
+ "id": {
+  "DBGMCU_IDCODE": 539099236,
+  "DBGMCU_CR": 2,
+  "APBFZ1": 4096,
+  "APBFZ2": 0,
+  "UID0": 1095775555,
+  "UID1": 808531718,
+  "UID2": 15713367,
+  "FLASHSIZE": 4294967295,
+  "FLASH_ACR": 0,
+  "FLASH_SR": 0,
+  "FLASH_CR": 0,
+  "FLASH_OPTR": 0,
+  "FLASH_SDKR": 0,
+  "FLASH_WRPR": 0
+ },
+ "rcc": {
+  "CR": 1280,
+  "ICSCR": 17927429,
+  "CFGR": 0,
+  "ECSCR": 65536,
+  "CIER": 0,
+  "IOPENR": 7,
+  "AHBENR": 768,
+  "APBENR1": 2550136832,
+  "APBENR2": 1048577,
+  "CCIPR": 262144,
+  "BDCR": 0,
+  "CSR": 671088643,
+  "VREFBUF": 0
+ },
+ "pwr": {
+  "CR1": 393216,
+  "CR2": 0,
+  "SR": 0
+ },
+ "syscfg": {
+  "CFGR1": 2,
+  "CFGR2": 0
+ },
+ "comp": {
+  "C1_CSR": 29360128,
+  "C1_FR": 0,
+  "C2_CSR": 0,
+  "C2_FR": 0
+ },
+ "exti": {
+  "RTSR": 0,
+  "FTSR": 0,
+  "SWIER": 0,
+  "PR": 0,
+  "EXTICR1": 0,
+  "EXTICR2": 0,
+  "IMR": 536870912,
+  "EMR": 0
+ },
+ "iwdg": {
+  "KR": 0,
+  "PR": 3,
+  "RLR": 100,
+  "SR": 0
+ },
+ "adc": {
+  "ISR": 14,
+  "IER": 0,
+  "CR": 1,
+  "CFGR1": 4096,
+  "CFGR2": 1610612736,
+  "SMPR": 5,
+  "TR": 268369920,
+  "CHSELR": 512,
+  "DR": 1169,
+  "CCSR": 536870912,
+  "CCR": 4194304
+ },
+ "lptim": {
+  "ISR": 0,
+  "CFGR": 0,
+  "CR": 0,
+  "ARR": 1,
+  "CNT": 0
+ },
+ "usart1": {
+  "SR": 192,
+  "DR": 0,
+  "BRR": 0,
+  "CR1": 0,
+  "CR2": 0,
+  "CR3": 0
+ },
+ "spi1": {
+  "CR1": 0,
+  "CR2": 0,
+  "SR": 0
+ },
+ "i2c": {
+  "CR1": 0,
+  "CR2": 0,
+  "OAR1": 0,
+  "CCR": 0
+ },
+ "GPIOA": {
+  "MODER": 16480,
+  "OTYPER": 0,
+  "OSPEEDR": 49392,
+  "PUPDR": 5380,
+  "IDR": 255,
+  "ODR": 136,
+  "AFRL": 0,
+  "AFRH": 0
+ },
+ "GPIOB": {
+  "MODER": 8516,
+  "OTYPER": 0,
+  "OSPEEDR": 13260,
+  "PUPDR": 1345,
+  "IDR": 61,
+  "ODR": 24,
+  "AFRL": 0,
+  "AFRH": 0
+ },
+ "GPIOC": {
+  "MODER": 0,
+  "OTYPER": 0,
+  "OSPEEDR": 0,
+  "PUPDR": 9,
+  "IDR": 1,
+  "ODR": 0,
+  "AFRL": 0,
+  "AFRH": 0
+ },
+ "TIM1": {
+  "CR1": 0,
+  "CR2": 0,
+  "SMCR": 0,
+  "DIER": 0,
+  "SR": 0,
+  "CCMR1": 0,
+  "CCMR2": 0,
+  "CCER": 0,
+  "CNT": 0,
+  "PSC": 0,
+  "ARR": 65535,
+  "RCR": 0,
+  "CCR1": 0,
+  "CCR2": 0,
+  "CCR3": 0,
+  "CCR4": 0,
+  "BDTR": 0
+ },
+ "TIM14": {
+  "CR1": 0,
+  "CR2": 0,
+  "SMCR": 0,
+  "DIER": 0,
+  "SR": 0,
+  "CCMR1": 0,
+  "CCMR2": 0,
+  "CCER": 0,
+  "CNT": 0,
+  "PSC": 0,
+  "ARR": 65535,
+  "RCR": 0,
+  "CCR1": 0,
+  "CCR2": 0,
+  "CCR3": 0,
+  "CCR4": 0,
+  "BDTR": 0
+ },
+ "GPIO_IDR_2": {
+  "A": 255,
+  "B": 61,
+  "C": 1
+ }
+}
