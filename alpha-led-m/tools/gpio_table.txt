@@ -1,0 +1,12 @@
+entry  addr         pin   MODER      OSPEEDR
+    0  0x08003a34  PB2  0 INPUT    0 low
+    1  0x08003a44  PB0  1 OUTPUT   2 high
+    2  0x08003a54  PA1  1 OUTPUT   2 high
+    3  0x08003a64  PA4  3 ANALOG   2 high
+    4  0x08003a74  PA3  3 ANALOG   2 high
+    5  0x08003a84  PA5  1 OUTPUT   2 high
+    6  0x08003a94  PB3  0 INPUT    0 low
+    7  0x08003aa4  PB1  0 INPUT    0 low
+    8  0x08003ab4  PA6  1 OUTPUT   2 high
+    9  0x08003ac4  PA7  1 OUTPUT   2 high
+   10  0x08003ad4  PC1  1 OUTPUT   3 very-high

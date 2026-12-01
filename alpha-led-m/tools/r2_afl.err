@@ -1,0 +1,18 @@
+WARN: using oba to load the syminfo from different mapaddress
+INFO: Analyze all flags starting with sym. and entry0 (aa)
+INFO: Analyze imports (af@@@i)
+INFO: Analyze symbols (af@@@s)
+INFO: Running plugin pre-analysis hooks
+WARN: Variable 'anal.plugins.pre' not found
+INFO: Analyze all functions arguments/locals (afva@@F)
+INFO: Analyze function calls (aac)
+INFO: find and analyze function preludes (aap)
+INFO: Analyze len bytes of instructions for references (aar)
+INFO: Finding and parsing C++ vtables (avrr)
+INFO: Analyzing methods (af @@ method.*)
+INFO: Emulate functions to find computed references (aaef)
+INFO: Recovering local variables (afva@@@F)
+INFO: Type matching analysis for all functions (aaft)
+INFO: Propagate noreturn information (aanr)
+INFO: Use -AA or aaaa to perform additional experimental analysis
+INFO: Finding xrefs in noncode sections (e anal.in=io.maps.x; aav)

@@ -1,0 +1,36 @@
+=== Literal pool (word-aligned) ===
+GPIOB       refs= 18  reg offsets: +0x0
+RCC         refs= 14  reg offsets: +0x0, +0x40
+EXTI        refs= 14  reg offsets: +0x0, +0x60, +0x80
+FLASH       refs= 11  reg offsets: +0x0, +0x100
+TIM1        refs= 10  reg offsets: +0x0
+ADC         refs=  7  reg offsets: +0x0, +0x308
+TIM14       refs=  6  reg offsets: +0x0
+GPIOA       refs=  6  reg offsets: +0x0
+SCB         refs=  3  reg offsets: +0x0, +0x1c
+GPIOC       refs=  3  reg offsets: +0x0
+LPTIM       refs=  3  reg offsets: +0x0
+IWDG        refs=  2  reg offsets: +0x0
+UID         refs=  1  reg offsets: +0x20
+PWR         refs=  1  reg offsets: +0x0
+NVIC        refs=  1  reg offsets: +0x0
+
+=== Inline movs/lsls materialisations (the GPIO trap) ===
+GPIOA       inline= 30  at: 0x80008dc 0x80008e6 0x8000900 0x8000910 0x8000920 0x8000930 0x8000944 0x8000954 0x8000964 0x8000974 0x800098e 0x80009a6 0x80009b2 0x80009c2 0x8001968 0x8001972 0x800198a 0x80019e0 0x80019ea 0x8001a02 0x8002d04 0x8002dc0 0x8002eee 0x8002efa 0x800305e 0x80031ee 0x80031f8 0x800326e 0x8003282 0x80032a0
+
+=== CORRECTED totals ===
+GPIOA       total= 36  (literal 6, inline 30)
+GPIOB       total= 18  (literal 18, inline 0)
+EXTI        total= 14  (literal 14, inline 0)
+RCC         total= 14  (literal 14, inline 0)
+FLASH       total= 11  (literal 11, inline 0)
+TIM1        total= 10  (literal 10, inline 0)
+ADC         total=  7  (literal 7, inline 0)
+TIM14       total=  6  (literal 6, inline 0)
+LPTIM       total=  3  (literal 3, inline 0)
+GPIOC       total=  3  (literal 3, inline 0)
+SCB         total=  3  (literal 3, inline 0)
+IWDG        total=  2  (literal 2, inline 0)
+PWR         total=  1  (literal 1, inline 0)
+UID         total=  1  (literal 1, inline 0)
+NVIC        total=  1  (literal 1, inline 0)
