@@ -1,0 +1,58 @@
+{
+ "GPIOA": {
+  "PMODE": 3959422975,
+  "POTYPE": 0,
+  "SR": 65535,
+  "PUPD": 603979776,
+  "PID": 0,
+  "POD": 0,
+  "PBSC": 0,
+  "PLOCK": 0,
+  "AFL": 4294967295,
+  "AFH": 4027580415,
+  "PBC": 0,
+  "DS": 0
+ },
+ "GPIOB": {
+  "PMODE": 4294967295,
+  "POTYPE": 0,
+  "SR": 65535,
+  "PUPD": 0,
+  "PID": 0,
+  "POD": 0,
+  "PBSC": 0,
+  "PLOCK": 0,
+  "AFL": 4294967295,
+  "AFH": 4294967295,
+  "PBC": 0,
+  "DS": 0
+ },
+ "GPIOC": {
+  "PMODE": 4227858432,
+  "POTYPE": 0,
+  "SR": 57344,
+  "PUPD": 0,
+  "PID": 0,
+  "POD": 0,
+  "PBSC": 0,
+  "PLOCK": 0,
+  "AFL": 0,
+  "AFH": 4293918720,
+  "PBC": 0,
+  "DS": 0
+ },
+ "GPIOF": {
+  "PMODE": 61503,
+  "POTYPE": 0,
+  "SR": 199,
+  "PUPD": 0,
+  "PID": 0,
+  "POD": 0,
+  "PBSC": 0,
+  "PLOCK": 0,
+  "AFL": 4278194175,
+  "AFH": 0,
+  "PBC": 0,
+  "DS": 0
+ }
+}
