@@ -1,0 +1,270 @@
+{
+ "meta": {
+  "device": "/dev/cu.usbmodem1101",
+  "time": "2026-09-17 18:35:26",
+  "pc_at_halt": 134245396,
+  "pc_after": 134245396,
+  "burst_s": 0.28
+ },
+ "core": {
+  "CPUID": 1091356161,
+  "VTOR": 536870912,
+  "AIRCR": 4194631680,
+  "SCR": 0,
+  "SYST_CSR": 65543,
+  "SYST_RVR": 47999,
+  "NVIC_ISER": 2297856,
+  "DHCSR": 16973827,
+  "DEMCR": 16778241
+ },
+ "id": {
+  "DBGMCU_IDCODE": 1610616832,
+  "DBGMCU_CR": 2,
+  "APBFZ1": 4096,
+  "APBFZ2": 0,
+  "UID0": 1095775564,
+  "UID1": 909128715,
+  "UID2": 11257185,
+  "FLASH_OPTR": 65194,
+  "FLASH_SDKR": 31,
+  "FLASH_WRPR": 65535,
+  "FLASH_ACR": 1,
+  "TRIM_0F00": 4341,
+  "TRIM_0F04": 12533,
+  "TRIM_0F10": 37624
+ },
+ "rcc": {
+  "CR": 50332928,
+  "ICSCR": 19960568,
+  "CFGR": 18,
+  "PLLCFGR": 0,
+  "ECSCR": 65536,
+  "IOPENR": 35,
+  "AHBENR": 769,
+  "APBENR1": 2550136834,
+  "APBENR2": 1181697,
+  "CCIPR": 262144,
+  "BDCR": 0,
+  "CSR": 8388611
+ },
+ "pwr": {
+  "CR1": 458752,
+  "CR2": 1280,
+  "SR": 0
+ },
+ "syscfg": {
+  "CFGR1": 0,
+  "CFGR2": 0,
+  "CFGR3": 0
+ },
+ "exti": {
+  "RTSR": 12,
+  "FTSR": 37,
+  "SWIER": 0,
+  "PR": 0,
+  "EXTICR1": 2,
+  "EXTICR2": 256,
+  "EXTICR3": 0,
+  "IMR": 537395245,
+  "EMR": 0
+ },
+ "iwdg": {
+  "KR": 0,
+  "PR": 3,
+  "RLR": 4000,
+  "SR": 0
+ },
+ "adc": {
+  "ISR": 10,
+  "IER": 16,
+  "CR": 5,
+  "CFGR1": 817917959,
+  "CFGR2": 268435456,
+  "SMPR": 7,
+  "TR": 115015680,
+  "CHSELR": 4868,
+  "DR": 1216,
+  "CCR": 4194304
+ },
+ "dma": {
+  "ISR": 7,
+  "CH1_CCR": 13743,
+  "CH1_CNDTR": 1,
+  "CH1_CPAR": 1073816640,
+  "CH1_CMAR": 536871816,
+  "CH2_CCR": 0,
+  "CH2_CNDTR": 0,
+  "CH2_CPAR": 0,
+  "CH2_CMAR": 0,
+  "CH3_CCR": 0,
+  "CH3_CPAR": 0,
+  "CH3_CMAR": 0
+ },
+ "lptim": {
+  "ISR": 0,
+  "CFGR": 1,
+  "CR": 0,
+  "ARR": 102,
+  "CNT": 0
+ },
+ "usart1": {
+  "CR1": 0,
+  "CR2": 0,
+  "CR3": 0,
+  "BRR": 0,
+  "SR": 192
+ },
+ "usart2": {
+  "CR1": 0,
+  "CR2": 0,
+  "CR3": 0,
+  "BRR": 0
+ },
+ "spi1": {
+  "CR1": 0,
+  "CR2": 1792,
+  "SR": 2
+ },
+ "spi2": {
+  "CR1": 0,
+  "CR2": 1792,
+  "SR": 2
+ },
+ "i2c": {
+  "CR1": 0,
+  "CR2": 0,
+  "CCR": 0,
+  "OAR1": 0
+ },
+ "GPIOA": {
+  "MODER": 1774185013,
+  "OTYPER": 0,
+  "OSPEEDR": 2860526122,
+  "PUPDR": 128,
+  "IDR": 16384,
+  "ODR": 0,
+  "AFRL": 31260672,
+  "AFRH": 8192
+ },
+ "GPIOB": {
+  "MODER": 86175,
+  "OTYPER": 0,
+  "OSPEEDR": 172704,
+  "PUPDR": 1024,
+  "IDR": 128,
+  "ODR": 144,
+  "AFRL": 4096,
+  "AFRH": 0
+ },
+ "GPIOF": {
+  "MODER": 64,
+  "OTYPER": 0,
+  "OSPEEDR": 136,
+  "PUPDR": 529,
+  "IDR": 4,
+  "ODR": 2,
+  "AFRL": 0,
+  "AFRH": 0
+ },
+ "TIM1": {
+  "CR1": 1,
+  "CR2": 0,
+  "SMCR": 0,
+  "DIER": 0,
+  "SR": 31,
+  "CCMR1": 26624,
+  "CCMR2": 26624,
+  "CCER": 4272,
+  "CNT": 189,
+  "PSC": 27,
+  "ARR": 499,
+  "RCR": 0,
+  "CCR1": 0,
+  "CCR2": 500,
+  "CCR3": 0,
+  "CCR4": 0,
+  "BDTR": 32768
+ },
+ "TIM3": {
+  "CR1": 1,
+  "CR2": 0,
+  "SMCR": 0,
+  "DIER": 0,
+  "SR": 31,
+  "CCMR1": 26728,
+  "CCMR2": 104,
+  "CCER": 273,
+  "CNT": 235,
+  "PSC": 11,
+  "ARR": 254,
+  "RCR": 0,
+  "CCR1": 0,
+  "CCR2": 14,
+  "CCR3": 165,
+  "CCR4": 0,
+  "BDTR": 0
+ },
+ "TIM14": {
+  "CR1": 0,
+  "CR2": 0,
+  "SMCR": 0,
+  "DIER": 0,
+  "SR": 0,
+  "CCMR1": 0,
+  "CCMR2": 0,
+  "CCER": 0,
+  "CNT": 0,
+  "PSC": 0,
+  "ARR": 65535,
+  "RCR": 0,
+  "CCR1": 0,
+  "CCR2": 0,
+  "CCR3": 0,
+  "CCR4": 0,
+  "BDTR": 0
+ },
+ "TIM16": {
+  "CR1": 1,
+  "CR2": 0,
+  "SMCR": 0,
+  "DIER": 1,
+  "SR": 3,
+  "CCMR1": 0,
+  "CCMR2": 0,
+  "CCER": 0,
+  "CNT": 530,
+  "PSC": 47,
+  "ARR": 1000,
+  "RCR": 0,
+  "CCR1": 0,
+  "CCR2": 0,
+  "CCR3": 0,
+  "CCR4": 0,
+  "BDTR": 0
+ },
+ "TIM17": {
+  "CR1": 0,
+  "CR2": 0,
+  "SMCR": 0,
+  "DIER": 0,
+  "SR": 0,
+  "CCMR1": 0,
+  "CCMR2": 0,
+  "CCER": 0,
+  "CNT": 0,
+  "PSC": 0,
+  "ARR": 65535,
+  "RCR": 0,
+  "CCR1": 0,
+  "CCR2": 0,
+  "CCR3": 0,
+  "CCR4": 0,
+  "BDTR": 0
+ },
+ "regs": "None",
+ "GPIO_IDR_2": {
+  "A": 16384,
+  "B": 128,
+  "F": 4
+ }
+}
