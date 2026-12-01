@@ -7,7 +7,7 @@ Image: `lostbar.bin`, 32 KB, md5 `237c9db58782f490d4802f5637f58453`,
 on the live part). Single program, no bootloader split. Last used byte `0x00007827`;
 `0x00007828`–`0x00007fff` is erased `0xFF`.
 Method: `../../RE_METHODOLOGY.md` §4 (static, radare2). Date: 2026-10-06.
-Sibling notes: `../bd0073/`, `../xf0013mb/`, `../bd0099/`, `../../firmware-reversing/bd0053/`
+Sibling notes: `../bd0073/`, `../xf0013mb/`, `../bd0099/`, `../bd0053/`
 — **none of them are the same silicon and none share the display driver**; see §6.
 
 > **Static inference vs live-confirmed.** Everything below is static unless marked **[LIVE ✔]**

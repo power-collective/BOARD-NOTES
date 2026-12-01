@@ -4,7 +4,7 @@ Target: PuyaSemi PY32F030x8 Cortex-M0+ (ARMv6-M, Thumb).
 Image: `bd0073.bin`, 64 KB, md5 `0a1077c61acd49af46f559b4d5e203b9`, load `0x08000000`,
 **single program** (no bootloader split), last used byte `0x0800f07f`.
 Method: `../../RE_METHODOLOGY.md` §4 (static, radare2). Date: 2026-09-17.
-Sibling notes: `../xf0013mb/`, `../bd0099/`, `../../firmware-reversing/bd0053/` (BD0053 = same
+Sibling notes: `../xf0013mb/`, `../bd0099/`, `../bd0053/` (BD0053 = same
 vendor + same PLS916H LED-array protocol, different code addresses everywhere).
 
 > **Static inference vs live-confirmed.** Everything below is static unless marked **[LIVE ✔]**
@@ -393,7 +393,7 @@ sanity check — a fresh pod's counter is discarded until it exceeds 100 s; §14
 6. `fcn.08006888` discards a stored counter ≤ 100 000 ms — probable bug; and the second copy at
    `0x0800f010` is not referenced by code.
 7. RGB channel→colour mapping and the physical PLS916H channel→pixel map need the per-channel
-   toggle test (`firmware-reversing/bd0053/gen_test_frames.py` style); the ROM lists give the
+   toggle test (`../bd0053/gen_test_frames.py` style); the ROM lists give the
    groups but not the geometry.
 8. `0x200000e8` b3/b4 and `0x200000f0` b1 semantics not fully traced (display-only).
 9. The exact PWR_CR1 bit set before STOP (`0x40021000 >> 19` = 0x800) and `fcn.0800740c`'s
