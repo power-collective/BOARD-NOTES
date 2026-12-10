@@ -1,0 +1,48 @@
+# proposed names from the ui module (src/ui.c). Format: <hex address> <name>  # description
+# functions
+08007430 ui_home             # UI state 0: home screen (header numbers / charging view), blanking, sleep decision -> enter_stop
+0800623c ui_puff_screen      # UI state 1 (was ui_state1): breathing mode-coloured panel while g_ui_events bit0 set; accumulates 0x370 += 6/tick
+080024a0 ui_message_screen   # UI state 2 (was ui_state2): full-screen colour by g_msg_code, 750 ticks (500 for codes 5/6), then bl_on + home
+08006874 ui_boot_screen      # UI state 4 (was ui_state4_boot): two large glyphs at tick 1, header at tick 300, home at tick 800; clears g_ctrl_flags bit2
+0800714c ui_after_puff       # UI state 7 (was ui_state7): continues the breathing panel; 8 s timeout, charger -> MSG 8
+08000d34 ui_battery_screen   # UI state 8: 1 s three-step panel wipe in the mode colour, then home or MSG 8
+08001bb4 pod_rail_monitor    # from app_main on the slow tick: ch9 (PB1) rail up/down detector -> g_flags bit6, MSG 7 on collapse, home redraw on drop
+08002840 draw_mode_panel     # was fn_08002840: fill (0,28,80,132) in the mode colour (0x1B1438/0x198438/0x1CA438) + lcd_fill_dma flush; arg unused
+08000a90 draw_number         # (x, y, value, mode): two 6x11 segment digits + unit glyph, value byte; y==17 with pod disconnected draws "--"
+08000838 draw_digit          # (x, y, value, mode): large 10x14 segment digits (value 10/11 = boot glyphs)
+08000780 draw_icon           # (x, y, value, mode): 5 bars 10x13 at x+14*i, value/20 lit; y 53 pod, y 134 battery
+0800295c fill_rect           # (x, y, w, h, rgb) rgb on the stack
+# RAM (widths as accessed by the UI code)
+200001b0 g_tick_flags        # u32: bit0 = 250 Hz tick pending (TIM16 cb sets, UI handlers clear); bits 4/5 armed by the screens with g_armed_ctr = 0
+20000280 g_scr_ticks         # u32: 4 ms ticks spent in the current UI state (reset on every transition)
+20000324 g_ui_state          # written as a byte by the handlers (strb); read as a byte by app_main
+200001e7 g_msg_code          # u8: message code for state 2 (1..4 button events, 5/6 bands, 7 rail collapse, 8 charger/low)
+200001a0 g_ui_events         # u8/u32: bit0 activity (puff) active, bit1 start puff -> state 1, bits2..5 -> message codes 1..4; set by button_task / USART2 ISR
+200001a4 g_btn_latch_        # u32: bit0 set by ui_home/ui_state1 while no activity; required before a button event may change the screen
+20000198 g_sys_flags         # u32: bit0 slow tick (app_main -> pod_rail_monitor), bit2 screen blanked (fill black done)
+200001d4 g_ctrl_flags        # u32: bit2 tasks suspended during boot (app_main skips button/ui/session/pod tasks); cleared by ui_state4_boot
+200001c6 g_armed_ctr_        # u16: zeroed when g_tick_flags bits 4/5 are armed (counted in the TIM16 callback)
+2000029c g_hold_timer_       # u32: 500 after state 1 -> 7 and after a message, 200 on the way home; consumer in session_task / pod_link_task
+2000036c g_act_level_        # u16 view: 0 = idle; 1 = special case in ui_state7; nonzero + rail up = "charging view" (fw_ram.h calls it g_batt_mv -- check)
+20000370 g_puff_acc          # u32: += 6 per tick in state 1 while g_link_mode != 0 and g_act_level == 0 (NVM field f4)
+20000441 g_shown_batt        # u8: battery % as drawn by the icon fill animation (steps of 20 every 71 ticks)
+20000442 g_shown_pod         # u8: pod % likewise
+20000354 g_drawn_batt        # u16: battery % last drawn in the header
+20000356 g_drawn_pod         # u16: pod % last drawn in the header
+2000043d g_batt_bars         # u8: battery % / 10 at boot
+2000043e g_pod_bars          # u8: pod % / 10 at boot
+200001e2 g_wake_pod_st_      # u8: 2 if a pod was connected when enter_stop returned, else 0
+20000278 g_ctr_0278_         # u32: zeroed before sleep / on MSG 8
+2000027c g_msg_ticks_        # u32: incremented every tick in state 2, zeroed before sleep / on MSG 8
+200002a0 g_ctr_02a0_         # u32: held at 0 in state 2
+20000228 g_inact_ctr_        # u32: held at 0 in states 2 and 8 (inactivity counter of the TIM16 callback)
+20000368 g_tx_addend         # u8: added into TX byte 2; zeroed on MSG 8
+20001024 g_anim              # struct {u32 base; u32 step; u32 rgb; u8 dir; u8; u8 cycles; u8}: panel animation of states 1/7/8
+200006f8 g_rail_drop_cnt     # u8 (also zeroed as a word): ch9 drops counted by pod_rail_monitor (max 9)
+200006fc g_rail_last_mv      # u32: last ch9 reading used by the drop detector
+20000700 g_rail_now_mv       # u32: current ch9 reading
+20000166 g_rail_hi_ctr       # u8: consecutive ch9 > 2800 readings (21 -> g_flags bit6 set)
+20000168 g_rail_lo_ctr       # u16: consecutive ch9 < 1800 readings (30 -> pod fault, MSG 7)
+200007ce g_link_status_      # u8 = g_link_stats[26]: 16 keeps the home screen on ("charging"); goes into TX byte 2
+200007d4 g_link_mode_        # u8 = g_link_stats[32]: 3 with charger flag, 0 without; nonzero enables g_puff_acc
+200001cc g_flags             # bit1 pod connected, bit6 ch9 rail up (set by pod_rail_monitor after 21 x > 2800 mV; inhibits sleep and the home blanking)

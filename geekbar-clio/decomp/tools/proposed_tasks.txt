@@ -1,0 +1,73 @@
+# proposed names from the `tasks` module (session_task, button_task, ui_housekeeping)
+# <hex address> <name>  # one-line description      (see tools/notes_tasks.md)
+#
+# --- functions ---
+08001024 charger_task       # was ui_housekeeping: PA11 charger detect (low = present), 60/100-tick debounce, UI reset, persists gauge % on unplug
+0800126c session_task       # keep: pod session / charge state machine (g_sess_state 0..3), pod rail on/off, battery-empty shutdown
+080019cc button_task        # keep: PA0 debounce (> 5 ticks), single click after 10 ticks released -> mode cycle 1->2->3->1, UI state 8
+08002104 gauge_tick_1s6_    # power module's: called by session_task every 400 ticks (1.6 s); gauge timers 0xD0..0xDC, 0x344/346, batt_pct_from_mv
+#
+# --- RAM: fw_ram.h corrections (wrong name or width) ---
+2000036c g_chg_state        # u16: 0 no charger, 1 charging, 2 full. NOT the battery mV (fw_ram.h g_batt_mv is wrong); selects the mV ladder in batt_pct_from_mv
+200002d0 g_batt_mv          # u32 battery millivolts from battery_read (fw_ram.h ram_02d0 u16): thresholds 3450/3500/3550/4250/4350 here
+200002d4 g_pod_mv           # u32 pod-reported millivolts (pod frame bytes 3..4; fw_ram.h g_pod_w2): 4030 / 4150 thresholds
+2000034c g_batt_pct         # keep name, but accessed as u16 by these tasks (and nvm_write)
+20000352 g_pod_pct          # keep name, accessed as u16
+20000324 g_ui_state         # keep name; only the low byte is ever read/written by these tasks
+200001e5 g_batt_empty       # was g_charger_flag: latch "battery found empty with a pod to charge"; blocks pod power; cleared by charger plug (ui_housekeeping, EXTI 11) and on the charger in session state 1
+200001cc g_flags            # keep: bit1 pod attached (USART2 ISR), bit6 on charger / sleep inhibit (set by charger detect)
+#
+# --- RAM: tick flags and counters (TIM16 250 Hz) ---
+20000198 g_tick_flags       # bit1 button_task due, bit7 charger_task due (both set every tick); bit2 home screen drawn (ui_home sets, press consumes); bit3 press latched; bit4 click timer running
+2000019c g_tick_flags2      # bit0 session_task due, bit1 pod_power_task due (set every tick)
+200002ac g_hold_ticks       # ticks PA0 low (pressed), capped 65000; zeroed while high
+200002b0 g_release_ticks    # ticks PA0 high; zeroed while low
+200002bc g_click_count      # presses in the current gesture (only 1 is acted on)
+200002c8 g_click_timer      # counts while g_tick_flags bit4; zeroed when a gesture is cancelled
+200001b0 g_evt_flags        # bit5 50-tick redraw timer armed (0x1C6 counts), bit4 redraw request
+200001c6 g_evt_timer        # u16, the 50-tick timer behind g_evt_flags bit5
+20000228 g_ui_timer         # per-tick counter zeroed on press / charger events
+20000278 g_ui_t1            # screen timer zeroed on charger / shutdown events
+2000027c g_ui_t2            # screen timer zeroed on charger / shutdown events
+20000280 g_screen_ticks     # ticks since the current screen started (1500 = stale frame, %3000 = gauge step)
+200001a0 g_ui_flags         # bit0: UI busy, session_task skips its state machine; cleared on button press
+200001d4 g_btn_flags        # bit4 cleared on button release (set elsewhere: USART2 ISR / ui_state4_boot)
+200001ac g_misc_flags       # bit2 set by the tick (every tick), bit6 cleared on charger unplug
+200001b4 g_link_flags       # bit1 cleared on charger unplug; USART2 ISR / enter_stop / fn_08001bb4 own it
+200001e7 g_ui_sub           # UI sub-state / phase byte; 8 when entering UI state 2, 0 when entering state 8
+2000035c g_ui_anim          # UI animation phase: single click accepted only in 0 / 4 / 8; zeroed on empty-battery in state 1
+#
+# --- RAM: session_task state ---
+200007d4 g_sess_state       # session state 0 idle / 1 power pod / 2 pod powered / 3 done
+200007b4 g_sess_ticks       # u32 session tick counter; fn_08002104 every 400
+200007ce g_pod_online       # pod link state byte: 0 none, 0x10 session, 0x20 pod powered waiting (TX frame carries it)
+200007cf g_pod_lowbatt      # set to 1 when the battery went empty with a pod attached
+20000368 g_chg_level        # 0 none, 1 charging (pod < 100 %), 2 full; drives the charge display
+20000380 g_sess_time        # live NVM field f3: += 5 per tick in a pod session (nvm_write persists it)
+20000370 g_chg_time         # live NVM field f4: += 4 per tick while charging the powered pod, +4 per received frame
+200000cc g_rx_state         # pod link RX state: 1 = frame received this tick, 2 = stale (> 6 s screen), 0 = consumed
+200000ca g_rx_timeout       # keep (inter-byte timeout, USART2 ISR); 0xCC is its neighbour byte
+200000c8 g_pod_hi_ticks     # ticks pod mV > 4150 (50 -> pod full)
+200000c9 g_batt_hi_ticks    # ticks battery mV > 4350 (50 -> gauge may climb)
+2000029c g_nopod_ticks      # ticks with the rail off and a pod attached; decision every 100
+2000016a g_s2_low_ticks     # state 2: ticks battery <= 3450 (or <= 3550 with gauge 0); 50 -> empty
+2000016c g_s2_full_ticks    # state 2: ticks pod full; 100 -> rail off
+200001dc g_lowbatt_events   # count of battery-empty shutdowns (cleared on charger plug)
+20000350 g_chg_pct_start    # u16 pod % shown when the battery is empty in state 1 (written by app_main / ui_state1)
+#
+# --- RAM: charger_task ---
+20000215 g_chg_on_ticks     # PA11 low ticks (charger plug debounce, > 60)
+20000214 g_chg_off_ticks    # PA11 high ticks (charger unplug debounce, > 100)
+200001e0 g_unused_01e0_     # u16, only ever zeroed by charger_task (nobody reads it)
+200001e4 g_unused_01e4_     # only ever zeroed by charger_task
+200001e6 g_unused_01e6_     # only ever zeroed by charger_task
+2000025d g_unused_025d_     # only ever zeroed by charger_task
+200002fd g_unused_02fd_     # only ever zeroed by charger_task
+#
+# --- RAM: pod struct 0x20000704 (g_pod) fields ---
+20000704 pod_on_ticks       # u16 ticks the rail has been on (counts while g_chg_state == 1 or PA6 on)
+20000706 pod_t1             # u16 pod_power_task wait counter (zeroed by session_task while the rail is on)
+20000708 pod_t2             # u16 pod_power_task ch9-good counter (zeroed by session_task while the rail is on)
+2000070a pod_rail_flag      # 1 once the rail has been on > 100 ticks outside a session, 0 in session; cleared by pod_power_off
+2000070b pod_powered        # PA6 state: 1 after pod_power_on, 0 after pod_power_off
+2000070c pod_seq            # 0x80 = pod_power_task is sequencing the rail (session_task idles); pod_power_task clears it when ch9 is good

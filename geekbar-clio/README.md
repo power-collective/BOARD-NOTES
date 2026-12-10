@@ -274,6 +274,24 @@ would have to be bit-banged. Nothing about the display needs it.
 
 ## Firmware review (static + live), 2026-09-29
 
+> **Corrections from the C port, 2026-12-09 (`decomp/`, see `decomp/README.md` and
+> `decomp/tools/notes_*.md`).** Every claim below was re-derived from the code and checked by
+> emulator equivalence; hardware confirmation is still pending where noted.
+>
+> - **An external asset flash exists.** A 4 MB SPI NOR on SPI2 (PB6/PB7/PF0 AF pins, CS = PB8) holds
+>   all graphics. `fill_rect`'s fifth argument is a NOR address, not an RGB colour; the blit task
+>   DMAs NOR bytes straight into `SPI1->DR`. Only opcode 0x03 is used, which is why the RDID/SFDP
+>   search found nothing. The "no asset ROM / procedural UI" conclusion below is wrong.
+> - **LCD:** PA15 = CS, PB5 = D/C (swapped below). SPI1 MOSI = **PA12** (AF0 in `gpio_init`).
+> - **`0x2000036C`** is the charge state (0/1/2), not mV. Battery mV = `0x200002D0`.
+> - **ADC scan is backward** and the DMA buffer is 12 samples: `battery_read` averages the even
+>   slots = **ch9/PB1**. The battery-vs-5.1 V pin assignment below may be inverted (probe needed).
+> - **STOP gate is PA11** (charger status) high, not PA0. The boot screen (state 4) drives no GPIO.
+> - Button: press > 5 ticks, release >= 10 ticks cycles the mode 1-2-3; "13" is a UI-state compare.
+> - The pod frame parser does not clamp the percentage; the UART error callback leaves USART2 in
+>   reset until the next sleep/wake (likely stock bug).
+
+
 Method: function inventory from `push {..lr}` prologues + `bl` targets (231 functions),
 call graph, then each subsystem read from the disassembly and cross-checked against live
 RAM/registers. Tools: `tools/funcs.py`, `tools/gpio_census.py`.

@@ -1,0 +1,51 @@
+# proposed names for the power module (ADC / battery gauge / NVM / IWDG / reset cause)
+# functions
+0800067c sort_i32_asc           # in-place selection sort of n signed words (median of the 5 ADC calibration results)
+080006ba nvm_erase_page         # HAL page erase (128 B) of one record slot, Error_Handler on failure
+080006e2 nvm_program_page       # (src RAM image, dst flash) -- NOTE arg order; retries HAL_FLASH_Program until OK
+0800070c nvm_erase_all          # sector erase x3 (12 KB, 0x0800D000..0x0800FFFF)
+0800073c nvm_blank_check        # every word of 12 KB from base must be 0xFFFFFFFF, else Error_Handler
+0800075e nvm_verify_word        # compares ONLY the first word of the image with the slot (loop bound 4 B, step 4)
+0800099c batt_boot_sample       # blocking boot measurement: 800 ms settle, 18 samples, drop min/max, mean of 16 -> gauge %
+08000cf8 batt_pct_from_mv       # 5 % steps from the 3570..4270 mV ladder; +50 mV when g_charge_state == 0
+08001f18 batt_gauge_update      # gauge % step by accumulators vs periods, NVM re-write, hysteresis period table
+08002104 batt_gauge2_vestigial  # second gauge on never-written input / never-read outputs; only the charging period is live
+08002b3c adc_calibrate          # 5 x HAL calibration, median of results -> ADC+0x50, ADC+0x54 = ADC+0x4C, CCSR |= bit15
+0800291c reset_cause_capture    # g_reset_flags = RCC_CSR & 0xFF000000; RCC_CSR |= RMVF
+08006b6c nvm_find_record        # "latest" is a misnomer: there is at most one valid record; finds the first
+# RAM
+2000036c g_charge_state         # u16, NOT millivolts: 0 discharging/idle, 1 charging, 2 full (ui_housekeeping writes 0/1/2)
+2000034c g_batt_pct             # u16 gauge % 0..100 (displayed, persisted)
+2000034e g_batt_pct_meas        # u16 ladder % of the latest averaged mV
+2000043f g_batt_pct_tens        # u8 g_batt_pct / 10
+200002d0 g_batt_mv_avg          # u32 averaged battery mV (app_main); battery_read returns it when the mean is > 4095
+200003b4 g_batt_raw_avg         # u32 battery_read: mean of the 4 even DMA samples
+20000370 g_gauge_dec_acc        # u32 discharge accumulator (session_task +4 / ui_state1 +6 per tick); NVM word 4
+2000037c g_gauge_dec_period     # u32 accumulator units per -1 % (28000..40000; 7000 at init) -- not a display timeout
+20000380 g_gauge_inc_acc        # u32 charge accumulator (session_task +5 per tick while charging); NVM word 3
+20000384 g_gauge_inc_period     # u32 accumulator units per +1 % (10000..60000) -- not a display timeout
+200002cc g_gauge2_mv            # u16 input of the vestigial gauge, never written (always 0)
+20000344 g_gauge2_pct           # u16 vestigial gauge %
+20000346 g_gauge2_pct_meas      # u16 vestigial gauge ladder %
+200000d0 g_gauge2_dec_acc       # u32 vestigial
+200000d4 g_gauge2_dec_period    # u32 vestigial
+200000d8 g_gauge2_inc_acc       # u32 vestigial
+200000dc g_gauge2_inc_period    # u32 vestigial (31000/26000/21000/32000 while charging)
+200007a0 g_batt_sampler         # 0x14 B: +2 tick (TIM16), +4 count, +6 settle (TIM16, saturates 200), +8 sum u32, +C max, +E min, +10 last
+20000b60 adc_chconf             # ADC channel config {Channel, Rank, SamplingTime} -- fw_ram.h calls it hdma_adc (wrong)
+200012c0 hdma_adc               # the real DMA handle of the ADC (HAL_ADC_MspInit; hadc.DMA_Handle points here)
+20000460 g_nvm_slot_idx         # u32 record slot index 1..93 (NVM word 5); fw_ram.h g_nvm_f5
+200004e8 g_nvm_slot_addr        # u32 flash address of the current record slot (.data init 0x0800D080)
+200004ec g_nvm_hdr_image        # 2 words {0x12344321 (.data), 0x0800D080 (set by nvm_find_latest)} programmed as the header page
+200012b0 g_nvm_hdr_magic_rd     # u32 scratch copy of the header magic read by nvm_find_latest
+200012b4 g_nvm_slot_magic_rd    # u32 scratch copy of the slot magic read by nvm_find_latest
+200010b0 g_nvm_wr_image         # 8 words: record built by nvm_write and programmed (page continues with RAM up to 0x2000112F)
+200010d0 g_nvm_rd_image         # 8 words: copy of the record last given to nvm_load; app_main's warm restart checks [0]/[7]
+20000450 g_nvm_pct              # keep
+20000454 g_nvm_mode             # keep
+20000458 g_nvm_inc_acc          # NVM word 3 = g_gauge_inc_acc as loaded (fw_ram.h g_nvm_f3)
+2000045c g_nvm_dec_acc          # NVM word 4 = g_gauge_dec_acc as loaded (fw_ram.h g_nvm_f4)
+20000464 g_nvm_reason           # NVM word 6: 0x444 normal save, 0x666 saved on the way to sleep (fw_ram.h g_nvm_f6)
+200001d8 g_adc_copy_idx         # u8 0..7 index into g_adc_copy32 (HAL_ADC_ConvCpltCallback)
+200001d9 g_adc_cplt_count       # u8 conversion-complete counter, wraps
+20000840 g_adc_copy32           # u32[8] copy of DMA samples made by the callback; never read

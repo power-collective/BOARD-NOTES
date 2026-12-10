@@ -1,0 +1,58 @@
+# proposed names from the display port -- <hex address> <name>  # description
+# functions (application)
+08002940 rect_set  # (was rgb888_to_565) store x,y,w,h,nbytes,addr into the scratch rect_t at 0x20000BE4; no colour conversion exists
+0800295c blit_rect  # (was fill_rect) blit_rect(x,y,w,h,nor_addr): queue "copy w*h*2 bytes from NOR addr into window"; 82 call sites; the 5th arg is a NOR address, not a colour
+08006c84 rect_queue_push  # (was lcd_fill_dma) push a 16-byte rect_t on the 60-entry ring; returns 0 if full else the full flag; no DMA, no peripheral access
+08006c00 rect_queue_init  # cap=60, head=tail=full=0; clocks_init on 0x20000C04
+08006c10 rect_queue_is_empty  # head==tail && !full
+08006c2a rect_queue_is_full  # head==tail && full
+08006c44 rect_queue_pop  # copy oldest rect_t to out, advance head; 0 when empty
+080028c4 lcd_blit_task  # app_main, every pass: if hspi2 READY pop one rect_t, PB8 high, lcd_blit_from_nor()
+0800278c lcd_blit_from_nor  # CASET(x+24..), RASET, RAMWR over SPI1, CS low / D/C high, then nor_read_to_dma(&SPI1->DR, addr, nbytes)
+08006584 nor_cfg_init  # clocks_init: NOR address mask 0x3FFFFF (4 MB), 3 address bytes
+080065ac nor_read_to_dma  # NOR READ 0x03 + 24-bit addr (CS PB8 kept low), delay_inner, HAL_SPI_Receive_DMA(hspi2, dst, n); dst = SPI1->DR: NOR -> panel by DMA
+080065e4 nor_command  # nor_command(cmd, value, nbytes 0..3, keep_cs): CS PB8 low, cmd + value big-endian via HAL_SPI_TransmitReceive_DMA, poll READY, CS high unless keep_cs
+08008c40 lcd_cmd_params  # (was lcd_write_cmd) blocking: SPE, D/C(PB5) low, CS(PA15) low, cmd, D/C high, n params, CS high
+08008ce0 lcd_cmd_bare  # (was lcd_write_data) blocking bare command byte, D/C low (only used for RAMWR 0x2C)
+08005a84 lcd_hal_cmd  # (was lcd_cmd) HAL_SPI_Transmit one command byte: D/C(PB5) low, CS(PA15) low .. high; lcd_init only
+08005ad4 lcd_hal_data  # (was lcd_data) same with D/C high
+08005b24 rcc_apbenr2_enable  # RCC->APBENR2 |= mask + dummy read (SPI1EN, SYSCFGEN from spi1_init)
+08002840 draw_mode_banner  # user mode 1/2/3 -> 80x132 banner at (0,28) from NOR 0x1B1438/0x198438/0x1CA438; pushes the scratch rect twice (quirk)
+08000780 draw_bars  # (was draw_icon) five 10x13 cells, 14 px pitch, pct/20 lit; sprite 0xD5B4 on row y=53, 0xD4B0 on row y=134
+08000838 draw_big_number  # (was draw_digit) 3 cells of 10x14 digits from NOR 0x6400 + d*0x118
+08000a90 draw_percent  # (was draw_number) 3 cells of 6x11 digits (NOR 0x1E5FA6 + d*0x84) + 11x11 suffix glyph 0x1E5EB4; "--" on y=17 while no pod
+08005ee4 lcd_init  # keep; NV3023 FF A5 .. FF 00 sequence, PB4 reset pulse, lcd_clear, DISPON
+08001e24 lcd_clear  # keep; window + fixed 25600 zero bytes over the blocking path
+0800236c bl_on  # keep; PA4 output high
+# functions (HAL, stay in asm; identified by structure against the STM32/Puya HAL sources)
+08004b38 HAL_SPI_Receive_DMA  # master+2-lines -> State BUSY_RX and HAL_SPI_TransmitReceive_DMA(h, p, p, n); else sets hdmarx callbacks and starts it
+08004ea8 HAL_SPI_TransmitReceive_DMA  # full-duplex DMA start on hdmarx (+0x44) and hdmatx (+0x40)
+08006d9c SPI_DMAError  # hdma->Parent: disable TX/RX DMA requests, ErrorCode |= DMA, State READY, HAL_SPI_ErrorCallback
+08006dc4 SPI_DMAHalfReceiveCplt  # -> HAL_SPI_RxHalfCpltCallback
+08006dd2 SPI_DMAHalfTransmitReceiveCplt  # -> HAL_SPI_TxRxHalfCpltCallback
+08006de0 SPI_DMAReceiveCplt  # -> SPI_EndRxTransaction, HAL_SPI_RxCpltCallback
+08006e60 SPI_DMATransmitReceiveCplt  # -> SPI_EndRxTxTransaction, State READY, HAL_SPI_TxRxCpltCallback
+08006ec8 SPI_EndRxTransaction  # waits (SPI_WaitFlag/FifoStateUntilTimeout)
+08006f56 SPI_EndRxTxTransaction  # waits; also used by HAL_SPI_Transmit
+08004ce0 HAL_SPI_RxCpltCallback  # weak stub (bx lr)
+08004ce2 HAL_SPI_RxHalfCpltCallback  # weak stub
+080050f4 HAL_SPI_TxRxCpltCallback  # weak stub -- nothing deasserts CS at the end of a blit
+080050f6 HAL_SPI_TxRxHalfCpltCallback  # weak stub
+080048b2 HAL_SPI_ErrorCallback  # weak stub
+08004944 HAL_SPI_MspInit  # keep; SPI2 branch: clocks SPI2/GPIOA/GPIOB/GPIOF/DMA1, PB8 out high (NOR CS), PB6 AF3 / PB7 AF1 / PF0 AF3; both branches: hdma ch3 TX (MINC=0) + ch2 RX (MINC=0), SYSCFG_CFGR3 map ch2=SPI2_RX ch3=SPI2_TX, IRQ 9/10
+080022f8 DMA1_Channel2_3_IRQHandler  # keep; HAL_DMA_IRQHandler(hspi2->hdmarx) then (hspi2->hdmatx)
+# RAM
+2000042c g_rect_queue_ptr  # (was g_rect_count) pointer to the rect queue = 0x20000C04
+20000434 g_last_asset_addr  # (was g_rect_idx) NOR address of the last queued blit; zeroed by draw_mode_banner
+20000be4 g_rect_scratch  # rect_t being built by blit_rect (was g_rect_queue)
+20000bf4 g_rect_current  # rect_t popped by lcd_blit_task (ram_0bf4..0c00)
+20000c04 g_rect_queue  # rect_queue_t: head, tail, full, cap=60, 60 x rect_t; 976 B, ends at hspi1
+20001378 g_nor_tx  # 256 B NOR command buffer (ram_1378..137b)
+20001478 g_nor_rx  # 256 B NOR receive buffer during the command phase
+20001578 hspi2  # (was h_spi2_or_dma_) SPI2 handle, 0x50 B: hdmatx +0x40, hdmarx +0x44, Lock +0x48, State +0x49 (= ram_15c1)
+200015c8 hdma_spi2_rx  # (was hdma_spi_b_) DMA1_Channel2, SPI2_RX -> SPI1_DR, MINC=0
+2000160c hdma_spi2_tx  # (was hdma_spi_a_) DMA1_Channel3, SPI2_TX, MINC=0
+20001650 g_nor_cfg  # nor_cfg_t: +4 addr_mask 0x3FFFFF, +8 addr_bytes 3, +0x10 tx_len (ram_1650..1664)
+20001660 g_nor_tx_len  # written u32 / read u16 by nor_command
+20001668 g_nor_rd_buf  # 256 B read buffer argument passed to lcd_blit_from_nor, unused by the DMA path
+20001768 g_lcd_param  # keep; CASET/RASET parameter bytes

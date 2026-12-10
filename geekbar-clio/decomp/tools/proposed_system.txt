@@ -1,0 +1,75 @@
+# proposed names for the system module (boot, main loop, clocks, sleep, ticks, IRQ entry)
+# functions
+0800020c main  # copy the 48-word vector table to 0x20000000, VTOR there, app_main()
+08008d40 app_main  # init + SRAM warm restore after an IWDG reset + the superloop (never returns)
+08007b5c board_init  # currently clocks_init: it is the whole MX bring-up (clocks, IWDG, GPIO, TIM16/17, ADC, USART2, SPI1/2, LCD, LPTIM), also re-run after every wake
+08007a00 SystemClock_Config  # HSI 24 MHz trim -> PLL x2 = 48 MHz, 1 WS, LSI -> LPTIM (same bytes as BD0053/XF0013MB)
+08007ae0 SystemClock_Config_sleep  # currently clock_to_hsi: SYSCLK = HSI 24 MHz, PLL off, before STOP
+08006694 gpio_init  # run-mode pins: PA4 in, PA13/14 SWD, PA0 in PU (button), PA11 in PU (charger), PA5 analog, PA6 out (pod), PB4/PB5/PA15 out, PB3/PA12 SPI1 AF0, PF1/PB0 out low
+08007bb8 enter_stop  # peripherals off, HSI, park pins + EXTI wake, STOP loop (PA11 gate, LPTIM 0.4 s, IWDG), re-init
+08005bd4 sleep_park_pins  # currently gpio_lowpower_exti: park state + EXTI wake PA0/PA3/PA11 (EXTI2_3 only if g_hold_ctr < 11)
+08006cd0 swd_pins_on  # PA13/PA14 back to AF0 after wake
+08006d20 swd_pins_off  # PA14/PA13 floating inputs before STOP
+08005b78 lptim_init  # LPTIM1 LSI/128, prio 1 (period/start per STOP round in enter_stop)
+08007fc0 tim16_init  # 48 MHz/48/4000 = 250 Hz tick, prio 1
+0800804c tim17_init  # 48 MHz/24/200 = 10 kHz pod-link tick, prio 1
+08005414 HAL_TIM_PeriodElapsedCallback  # TIM17 -> pod_link_task; TIM16 -> counters, button sampler, flags
+0800233a delay_loop  # n x delay_inner (~5.7 us each at 48 MHz)
+08008baa delay_inner  # 44 x nop loop, ~265 cycles
+08007bb0 SysTick_Handler  # HAL_IncTick
+08007fb0 TIM16_IRQHandler
+0800803c TIM17_IRQHandler
+080080c4 TIM1_BRK_UP_TRG_COM_IRQHandler  # TIM1 never started
+0800239c EXTI0_1_IRQHandler  # PA0 button wake: SF_IN_STOP off, TF_BTN_WAKE, SF_WOKE
+080023d8 EXTI2_3_IRQHandler  # PA3 pod-line wake: SF_IN_STOP off, uart_rearm_rx, SF_WOKE, SF_STARTUP
+08002428 EXTI4_15_IRQHandler  # PA11 charger wake: charger flag + hold counter cleared, SF_IN_STOP off, SF_WOKE
+080022e8 DMA1_Channel1_IRQHandler  # HAL_DMA_IRQHandler(hadc.DMA_Handle)
+080022f8 DMA1_Channel2_3_IRQHandler  # HAL_DMA_IRQHandler(hspi2.hdmarx), (hspi2.hdmatx)
+08000444 ADC_COMP_IRQHandler
+08005b68 LPTIM1_IRQHandler
+08000454 ADC_ConversionStop  # HAL (not ported): ADSTP, wait ADSTART clear, 2 ms timeout -> state 0x10 / error 1
+08000572 ADC_Disable  # HAL (not ported): clear ADEN if ADSTART clear, ISR = 2, wait, 2 ms timeout
+08006c00 rect_queue_reset  # currently fn_08006c00: zero the 16-byte queue header, [3] = 60
+# RAM
+20000198 g_tick_flags  # bit0 TF_TICK (250 Hz, consumed by app_main battery sampler), bit1/6/7 set every tick, bit2 button-wake (EXTI0_1 sets, EXTI2_3/4_15 clear), bit4 enables g_flag4_ticks
+2000019c g_tick_flags2  # bits 0 and 1 set every TIM16 tick
+200001a8 g_tick_flags3  # bit0 set every TIM16 tick
+200001b0 g_sys_flags  # bit0 tick, bit1 SF_IN_STOP, bit2 (EXTI0_1 sets, wake clears), bit4 startup done (50 ticks), bit5 startup timer running, bit7 woke from STOP by EXTI
+200001b4 g_link_flags  # bit3 cleared after wake (shared with USART2 ISR / fn_08001bb4 / ui_housekeeping)
+200001ac g_wdg_flags  # bit2 WF_KICK: tick asks app_main for an IWDG refresh
+200001d4 g_mode_flags  # bit2 MF_INTRO: boot/intro phase, app tasks held, g_intro_ticks counts (cleared by warm restore)
+200001a0 g_misc_flags  # bit3 cleared at boot; zeroed on pod timeout
+200001c6 g_startup_ctr  # u16 ticks since boot/wake while SF_STARTUP; > 50 -> SF_STARTUP_DONE
+20000342 g_tick_ctr16  # u16 free-running tick counter
+20000392 g_tick_seen  # u16 = 1 every tick (consumer elsewhere)
+20000224 g_wake_ticks  # u32 ticks since boot / last wake
+20000284 g_hold_ticks  # u32 ticks while g_hold_src (0x2000035c) != 0, else held at 0
+20001074 g_up_ticks  # u32 free-running tick counter
+20000298 g_nobatt_ticks  # u32 ticks while g_batt_mv16 == 0
+20000288 g_ticks_a  # u32 free-running tick counter
+20000294 g_ticks_b  # u32 free-running tick counter
+20000228 g_screen_ticks  # u32 screen timer: ticks up; preset after wake to 500 (PA11 low) / 30000 (PA11 high) / 0
+20000390 g_wdg_div  # u8 tick divider for WF_KICK (threshold 1 -> every tick)
+2000036a g_misc_ctr16  # u16 counts ticks, zeroed at boot
+200002b0 g_btn_high_ticks  # u32 ticks PA0 has read high (released)
+200002ac g_btn_low_ticks  # u32 ticks PA0 has read low (pressed), saturates at 65000
+200002c8 g_flag4_ticks  # u32 counts while g_tick_flags bit4
+200002d0 g_batt_avg_mv  # u32 average of the 8 kept battery samples (also read 16-bit elsewhere)
+2000038b g_batt_idx  # u8 index into g_batt_samples
+20000a70 g_batt_samples  # 8 x u32 mV samples > 2400 kept for the average
+20000290 g_batt_cycles  # u32 number of 4 ms battery cycles since boot
+200000ca g_pod_idle16  # u16 battery cycles since the last pod frame; > 60 -> pod removed (same bytes as g_rx_timeout u8)
+2000042c g_rect_queue_ptr  # pointer to the 16-byte rectangle queue header at 0x20000C04 (not a count)
+200007a6 g_boot_ticks  # u16 0..200 ticks since boot (800 ms settle; batt_sample_task waits for it)
+200007a2 g_intro_ticks  # u16 ticks in the intro phase after the settle time
+200007a4 g_intro_ticks2  # u16 cleared with g_intro_ticks
+2000035c g_hold_src  # u8 non-zero lets g_hold_ticks count
+20001578 hspi2  # SPI2 handle (hdmatx +0x40 = 0x200015B8, hdmarx +0x44 = 0x200015BC)
+200012c0 hdma_adc  # DMA handle used by HAL_ADC_MspInit and de-inited by enter_stop (hdma_adc_msp_)
+200015c8 hdma_spi_rx  # hspi2.hdmarx target (hdma_spi_b_)
+2000160c hdma_spi_tx  # hspi2.hdmatx target (hdma_spi_a_)
+20000c04 g_rect_queue_hdr  # 16-byte queue header {0, 0, 0, 60} initialised by fn_08006c00
+20000320 ram_0320  # zeroed after wake (no reader found in this module)
+200003c4 ram_03c4  # zeroed after wake (no reader found in this module)
+20000180 ram_0180  # zeroed after wake (USART2 ISR state)
+2000010a ram_010a  # 8 bytes cleared after wake when g_pod[8] == 0x80 (pod_power_task state)

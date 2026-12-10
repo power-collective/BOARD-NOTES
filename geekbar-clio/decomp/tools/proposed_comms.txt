@@ -1,0 +1,41 @@
+# proposed names from the comms port (functions, then RAM). Format: <hex address> <name>  # description
+# ---- functions ----
+080022d0 copy_bytes             # byte copy, counter kept in a byte after the first step (n > 256 -> 1 + ((n-1) & 0xFF)); copies the 13-byte frame
+080079e0 sum8                   # 8-bit sum of len bytes (byte index, signed compare); reply checksum over bytes 1..4
+08008492 UART_AdvFeatureConfig  # Puya HAL: autobaud branch only (AdvFeatureInit & 0x40 -> CR3.ABREN / ABRMODE); stays asm
+08005890 HAL_UART_IdleCallback_ # bx lr; HAL_UART_IRQHandler calls it after clearing SR.IDLE when CR1.IDLEIE is set (weak idle-line callback)
+08008b7c uart_pins_input        # was uart_rearm_rx: PA2 and PA3 back to plain inputs after an EXTI2_3 wake; does not touch the USART
+08005920 HAL_UART_MspInit       # (description fix) GPIOA + USART2 clocks, PA2/PA3 as pulled-down INPUTS (not AF4), NVIC 28 prio 0
+08008814 USART2_IRQHandler      # (description fix) pod -> battery 13-byte frame parser; identity fields are read from the PREVIOUS frame copy; closes the receiver after byte 12
+08008164 pod_link_task          # (description fix) 10 kHz: IDLE/TX/RX; replies on evt bit4 (head 80) or on PA2 high for 50 ticks after a >20 run (head 00); TX done >= 12 ticks -> RX; 300-tick TX/RX timeouts
+08000f1c pod_power_task         # (description fix) 250 Hz steps while g_pod[8] == 0x80: PA6 on, > 50 ticks, ch9 > 2400 for > 50 ticks -> pending cleared; retry every 3000 ticks
+# ---- RAM ----
+200000ca g_rx_timeout           # u16 (not u8): zeroed per stored frame byte, counted per main-loop iteration by app_main (> 60 -> pod disconnected)
+200000cc g_rx_first             # 1 = first frame seen since connect (ISR), session_task -> 2, app_main -> 0 on disconnect
+2000010a g_pod_pwr_state        # pod_power_task state: 0 assert PA6, 1 settle/measure; block 0x2000010A..0x111 zeroed when the rail is good
+20000164 g_link_state           # pod_link_task state: 0 idle, 1 tx, 2 rx
+2000016e g_rx_enable            # u16 (not u8): == 1 lets USART2_IRQHandler take RXNE bytes
+20000170 g_tx_tick              # u16 TIM17 ticks in TX (>= 12 before TX-complete is honoured, 300 = timeout)
+20000178 g_turn_ctr             # PA2 run-length counter in idle (reply at 50 after a run > 20)
+2000017c g_rx_wait              # TIM17 ticks in RX (300 = timeout)
+20000180 g_usart_sr             # last USART2 SR seen by the ISR
+20000188 g_rx_count             # bytes assembled in g_rx_buf (0..12)
+20000190 g_link_evt             # bit0 TX complete (TxCpltCallback), bit1 frame done (ISR / RxCpltCallback)
+2000019c g_tick_flags           # bit1 = 250 Hz tick pending for pod_power_task (also session_task); read as byte, written as u32
+200001a0 g_pod_status           # pod frame byte 2
+200001b0 g_evt_flags            # bit4 = send reply now (TIM16 sets it 50 ticks after bit5), bit5 = reply countdown running; other bits: UI/EXTI events
+200002d4 g_pod_w34              # pod frame bytes 3..4 as u16 (fw_ram.h says "bytes 2 / 3..4"; byte 2 goes to 0x200001A0)
+20000310 g_rx_fail_ctr          # RX timeouts since the last complete frame
+20000324 g_ui_state             # written as a BYTE by the ISR (fw_ram.h: u32)
+2000034c g_batt_pct             # u16 access in the ISR
+20000352 g_pod_pct              # u16 (not u32); NOT clamped to 100 in the ISR
+2000036c g_batt_mv              # u16 access in the ISR
+20000378 g_pod_level            # u8 (not u32): 0..4 gauge from id / ((w910 - 150) * 500)
+20000440 g_pod_bars             # pod % / 10 (0..10 bars)
+20000706 g_pod_pwr_ctr          # u16 = g_pod+2: 250 Hz ticks since PA6 asserted (wraps every 3000)
+20000708 g_pod_rail_ctr         # u16 = g_pod+4: consecutive ticks with ch9 > 2400
+2000070b g_pod_sw_on            # g_pod[7]: 1 while PA6 is driven high
+2000070c g_pod_pwr_pending      # g_pod[8]: 0x80 while the pod rail is being brought up; OR-ed into reply byte 4
+200007ce g_pod_lvl_off          # g_link_stats[26]: added to 0x20000368 for reply byte 2; zeroed on connect
+200007d4 g_link_mode            # g_link_stats[32]: 0 / 3 by charger flag (ISR on connect, pod_power_task when rail good)
+200007f0 g_rx_byte              # last byte read from USART2 DR
