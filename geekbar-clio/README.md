@@ -5,8 +5,17 @@ three pogo pins to a **daughter board that carries the coil, the puff sensor and
 its own MCU**, one colour TFT. This board never drives a coil; it talks to the
 daughter MCU over a single-wire UART on the pogo pins (see Firmware review).
 
-**Status:** flash dumped + verified, live state interrogated, full firmware review
-done (see "Firmware review" below). No coil drive on this board by design.
+**Status:** internal flash dumped + verified, live state interrogated, full firmware
+review done, and (2026-12-01) **external 2 MB asset flash found, identified and dumped,
+display controller identified by reading its ID registers**. No coil drive on this
+board by design.
+
+> **2026-12-01 corrections.** A second pass with a Ghidra decompile and a RAM stub
+> overturned several conclusions of the 2026-09-29 review. The sections below are
+> corrected in place; the old claims are listed under "Errors made and corrected"
+> (items 13-17). In short: there **is** an external SPI NOR (Puya P25Q16, on SPI2),
+> the UI is **bitmaps streamed from it** (not seven-segment rectangles), display
+> **CS is PA15 and DC is PB5** (they were swapped), and SPI1 **MOSI is PA12**.
 
 ## Chip identification
 
@@ -74,48 +83,113 @@ The RCC register map on this part is the **STM32G0-style** layout (`IOPENR +0x34
 **SYSCLK = 48 MHz** (PLL from HSI): `SysTick RVR = 47999` = 1 ms tick. Hence
 TIM16 (PSC 47, ARR 3999) = **250 Hz** and TIM17 (PSC 23, ARR 199) = **10 kHz**.
 
-## Display — 80x160 RGB565 TFT on SPI1 (NV3023-class, not ST7735)
+## Display — 0.96" 80x160 RGB565 IPS TFT, **NV3023** controller, on SPI1
 
-This is **not** a 32x128 mono OLED. Evidence:
+It is a backlit TFT, not an OLED, and not an ST7735 (so `../st7735-driver` does not
+apply as-is: same geometry and window commands, different init and ID).
 
-- Command bytes issued are **0x2A / 0x2B / 0x2C** = CASET / RASET / RAMWR, the
-  ST7735/ST7789 window-addressing set. No SSD1306 init table exists in the image.
-- The clear routine at `0x08001EC0` sends a constant `0x00` in a 160x160 nested
-  loop = **25600 bytes**, and `80 x 160 px x 2 bytes = 25600`. Exact match.
-- CASET is built as `x_start = 0`, `x_end = r5 + 0x18`. The **+24 column offset**
-  is the usual offset for 80-wide glass on a 132-column controller. The same `+24`
-  appears in both draw paths.
-- The init sequence (inline code in `0x08005EE4`, which is why no table search found
-  it) is **not ST7735**: `0xFF A5` unlock … `0xFF 00` lock, with registers `0x51-53,
-  0x61/62, 0x83, 0x86-89, 0x91, 0x93-96, 0xB2, 0xB4, 0xB5, 0xC1, 0xC3, 0xC5`, `0x3A=0x65`,
-  `0x36=0x00`, `0x21` INVON, `0x11`, `0x29`. That register set is the **New Vision
-  NV3023 family** (a 0.96" 80x160 driver). Init also writes a 1x32 px strip at column
-  132 via CASET/RASET/RAMWR — off-glass scratch, purpose unclear.
+**Identified by reading the controller**, not inferred: `tools/stub` bit-bangs the
+3-wire-style read on the shared SDA line while the stock firmware is frozen.
 
-Both SPI masters are enabled, mode 0 (CPOL=0 CPHA=0), MSB-first:
-SPI1 `CR1=0x344` (fPCLK/2, SSM), SPI2 `CR1=0x34C` (fPCLK/4).
+| Read | Result | Meaning |
+|---|---|---|
+| `04h` RDDID (1 dummy clock + 24 bits) | `33 30 23` | ID2/ID3 = **30 23** → NV3023 |
+| `DAh` / `DBh` / `DCh` | `33` / `30` / `23` | same three bytes, individually |
+| `0Ah` RDDPM | `9C` | booster on, sleep-out, normal, display on |
+| `0Ch` RDDCOLMOD | `05` | 16 bpp |
+| `0Dh` RDDIM | `20` | inversion on (IPS glass) |
+| `0Bh` RDDMADCTL | `00` | matches the `36h=00` the firmware writes |
 
-### Display helpers (all verified against the disassembly)
+Wiring (code **and** the live read, which only works with exactly this assignment):
+
+| Signal | Pin | Notes |
+|---|---|---|
+| SCK | **PB3** (AF0, SPI1_SCK) | mode 0, fPCLK/2 = 24 MHz (`CR1=0x344`) |
+| SDA / MOSI | **PA12** (AF0, SPI1_MOSI) | bidirectional on the panel side; no MISO pin is used |
+| CS | **PA15** | active low, pulsed per byte in `lcd_cmd`/`lcd_data`, held low for pixel streams |
+| DC | **PB5** | 0 = command, 1 = data |
+| RESET | **PB4** | 1 → 0 (500 ms) → 1 at init, low in STOP |
+| ~~Backlight~~ | PA4 | **not the backlight** (2026-12-02: driven low, the backlight stayed on). `0x0800236C` drives it high, and stock calls that before STOP together with pod-power-off, so high is the idle level; function unknown |
+| PB0, PF1 | outputs | low while running, high in STOP: active-low rail enables for backlight / panel / flash (not separated). Stock parks all panel and flash signals low or pulled down before raising them and re-inits the panel on wake |
+
+Other facts:
+
+- Window commands are the usual `2A/2B/2C`; **column offset +24, row offset 0**
+  (`set_window 0x08001E24` and `0x0800278C`), i.e. 80 columns centred in a 132-wide GRAM.
+- Init (`lcd_init 0x08005EE4`, inline code, no table): reset pulse, `28`, **`FF A5`**
+  (vendor unlock), `3A=65`, `51=14 52=10 53=10 62=10 86=00 87=1A 88=0E 89=18 61=10
+  93=12 94=10 95=10 96=0E B2=0F B4=60 91=10 C1=F1 C5=F8 B5=00 C3=11 83=13`, then a
+  64-byte write through `2A=0084,0084 / 2B=0000,001F / 2C` (a 1x32 strip at column 132,
+  off-glass; values are all 5-bit, so most likely a vendor gamma/LUT load rather than
+  pixels — not confirmed), **`FF 00`** (lock), `11`, 100 ms,
+  `21`, `36=00`, clear, `29`.
+- Pixel data is big-endian RGB565, same wire order as the ST7735 boards.
+
+### Test pattern / orientation workflow (`tools/stub/lcdtest.*`)
+
+`lcdtest.c` is a 2.6 KB RAM image (same slot, mailbox and injector as `stub.c`) that
+takes the display over from the frozen stock firmware: its own SPI1 setup (polled,
+mode 0, `CR1=0x344 CR2=0x1700`), its own reset pulse and the NV3023 init above as a
+table, window/fill/blit, and a test pattern. It is the reference for a panel driver port.
+
+```sh
+cd tools/stub && make
+./lcdtest.py up            # unit awake (on USB). Inject, reset+init panel, pattern in orientation 0
+./lcdtest.py show 4        # orientation 0-7 = MV/MX/MY combinations (table in lcdtest.py)
+./lcdtest.py show 5 --dx 1 --dy -1     # nudge the offsets until the pattern is right
+./lcdtest.py sweep 5       # all eight, 5 s each
+./lcdtest.py image face.png -o 5       # push any picture (5 s per frame)
+./lcdtest.py raw 20        # any register write; ids / fill RRGGBB / bl 0|1 also exist
+./lcdtest.py down          # SYSRESETREQ, stock firmware comes back
+```
+
+What a correct pattern looks like: 1 px edge lines touching the bezel — **red top,
+blue bottom, green left, yellow right** — a white frame 2 px in, and **no magenta**
+(each `show` first floods a 6 px apron around the nominal window with magenta, so an
+offset error shows as a magenta strip on one side and a missing edge line on the
+other). A white square with a long cyan bar marks the logical origin and +x, a short
+magenta stub marks +y. Body: red, green, blue, white bars, then a 32-step grey ramp.
+
+Status 2026-12-01: runs on the unit. After `up` the panel reads back `0A=9C 0C=05
+0D=20`, so the transcribed init is sufficient from a hardware reset, and `0B` follows
+every MADCTL written. The glass cannot be checked from the host (`2Eh` RAMRD returns
+zeros on this panel), so it is checked by photo: `photos/lcdtest_orient0.jpg` shows
+orientation 0 correct — origin at the top-left with the pod end up and USB down, bars
+red/green/blue/white in that order (RGB, not BGR; inversion right), ramp dark at the
+origin side, green left / yellow right / blue bottom edge lines present, no magenta.
+A phone photo does not resolve the 1 px details: the red top line cannot be made out,
+and flat colours show a weave that is camera moire (the close-up below shows clean,
+flat pixels).
+`photos/lcdtest_orient4.jpg` (close-up, MADCTL=20, 160x80, offsets x 0 / y 24): all
+four edge lines present, no magenta, so these offsets are right. It is a pure
+transpose — origin top-left with the pod end up, +x running down toward USB, +y to the
+right — i.e. mirrored for text.
+**Landscape for the watch: orientation 5, `MADCTL=60` (MV|MX), 160x80, x offset 0,
+y offset 24** (`photos/lcdtest_orient5.jpg`): origin at the pod-end corner, +x toward
+USB, +y across, so text reads normally with the pod end at the left; no magenta. The
+first try with y offset 28 (`photos/lcdtest_orient5_yoff28_wrong.jpg`) showed a 4 px
+magenta strip on the y=0 side: the mirrored column offset is 24 too, so the GRAM
+behaves as **128 columns with the glass centred**, not 132. Orientation 6
+(`MADCTL=A0`, pod end at the right) and 1-3, 7 are expected to use the same 24 / 0
+offsets but have not been looked at.
+The table in `lcdtest.py` holds these offsets; correct it with `--dx/--dy` if another
+orientation turns out different.
+
+Found on the way: stock keeps the **ADC DMA running while the core is halted**,
+circular into `0x20000AD0..AE7` (12 half-words), which corrupted the image during
+load. `clio_stub.py inject` now clears `EN` on all three DMA channels first.
+
+### Display helpers
 
 | Address | Function |
 |---|---|
-| `0x08003BE2` | `gpio_write(port, mask, level)` — `[r0,#24]`=**BSRR** if level≠0, `[r0,#40]`=**BRR** if 0 |
-| `0x08005B40` | `spi_enable(spi)` — sets CR1 bit 6 (SPE) |
-| `0x08005B4A` | `spi_busy(spi)` — SR bit 7 (BSY) |
-| `0x08005B56` | `spi_txe(spi)` — SR bit 1 (TXE) |
-| `0x08005B62` | `spi_send(spi, byte)` — `strb` to DR |
-| `0x08008C40` | `write_cmd(byte)` — PB5=0, PA15=**0**, send, wait TXE+!BSY, PB5=1 |
-| `0x08008CE0` | `write_data(byte)` — PB5=0, PA15=**0**, send, wait, PA15=**1** |
-| `0x08001E2A` | `set_window(x,y,w,h)` → CASET, RASET, RAMWR |
-
-`write_cmd` and `write_data` are byte-identical except for the PA15 level, which
-is what identifies the two control pins:
-
-- **PB5 = CS** (active low)
-- **PA15 = DC** (data/command select)
-- **PB3 (AF0) = SPI1_SCK**; MOSI is one of PB6/PB7.
-
-Command-parameter scratch buffer: `0x20001768` (4 bytes, big-endian 16-bit pairs).
+| `0x08003BE2` | `gpio_write(port, mask, level)` |
+| `0x08005A84` / `0x08005AD4` | `lcd_cmd(b)` / `lcd_data(b)` — PB5 = 0 / 1, PA15 low, `HAL_SPI_Transmit_IT`, PA15 high |
+| `0x08008C40` | `write_cmd(cmd, params, n)` — blocking; PB5 low for the command byte, high for params |
+| `0x08008CE0` | `write_cmd0(cmd)` — blocking, no params |
+| `0x08001E24` | `clear(x,y,w,h)` → window + 25600 zero bytes |
+| `0x0800278C` | `blit_from_flash(x,y,w,h,len,addr)` → window, then flash → display stream |
+| `0x0800295C` | `draw_image(x,y,w,h,flash_addr)` — queues a blit (82 call sites) |
 
 ## ADC — battery sense
 
@@ -197,80 +271,52 @@ pull-up afterward.
 here precisely because the node is high-impedance; it is useless against a
 low-impedance divider.)
 
-## SPI2 — second bus, DMA-driven, idle
+## SPI2 — external asset flash: Puya **P25Q16** (16 Mbit / 2 MB)
 
-SPI2 is enabled as a master and armed but **not transacting**: `SR=0x02` (TXE set,
-BSY clear), `DR` empty. Its init at `0x08004AE0` enables **IRQ9 and IRQ10** and its
-pools reference **GPIOF** (`0x50001400`), a DMA block at `0x40020030`, and buffers at
-`0x200015C8` / `0x2000160C`.
+| Signal | Pin |
+|---|---|
+| SCK | **PF0** (AF3, SPI2_SCK) |
+| MOSI | **PB7** (AF1, SPI2_MOSI) |
+| MISO | **PB6** (AF3, SPI2_MISO) |
+| CS | **PB8** (GPIO, active low) |
 
-DMA channels 2 and 3 are configured with `CPAR` pointing at **both** `0x4000380C`
-(SPI2_DR) and `0x4001300C` (SPI1_DR); `CNDTR=0` on both (idle).
+From `HAL_SPI_MspInit 0x08004944` and confirmed live: with exactly these pins the part
+answers **JEDEC `85 60 15`** (Puya, 16 Mbit), REMS `85 14`, a valid `SFDP` header, and
+a 16-byte unique ID. SPI2 is mode 0, fPCLK/4 = 12 MHz (`CR1=0x34C`).
 
-A second master that stays silent with no cartridge attached looked like the best
-candidate for the **pogo-pin data bus**. That is now doubtful: **SPI2 has no pins muxed
-out** (see "External asset flash?" below), so it is initialised but electrically
-unconnected. Whatever the pogo pins carry, it is not this SPI in its current config.
+The firmware only ever issues **`03h` READ + 24-bit address** (`flash_cmd 0x080065E4`,
+`flash_read 0x080065AC`); there is no RDID, no write/erase path, which is why an opcode
+search for `9F/AB/90/5A` found nothing. A blit is: LCD window + `2C`, LCD CS low / DC
+high, flash CS low, `03 aa aa aa`, then `HAL_SPI_Receive_DMA` on SPI2 into a bounce
+buffer and DMA out of SPI1 (DMA ch2/ch3 `CPAR` = `SPI2_DR` / `SPI1_DR`, IRQ 9/10).
 
-## External asset flash? — searched for, not found
+`dumps/ext_flash.bin` is the full 2 MB image, md5 `2ba6e24018e892fdbfb0a2c25c187918`
+(read twice through the stub with per-4 KB checksums; both passes identical). `tools/stub/extract_assets.py` cuts it into PNGs.
 
-The 80x160 RGB565 panel needs **25600 bytes for one full-screen image**, which makes an
-external asset ROM a very reasonable expectation. It does not appear to be present.
+### Asset map (raw big-endian RGB565, no headers; offsets are the firmware's constants)
 
-**The internal image holds no bitmap assets.** Entropy per 1 KB block is a flat
-5.5–6.2 from `0x08000000` to `0x08009000` — uniform compiled Thumb code — and then
-erased `0xFF` to the end. There is no low-entropy, high-redundancy region anywhere
-that could be a framebuffer, sprite sheet or palette. Real content is only ~37 KB of
-the 62 KB "used" extent.
+| Offset | Size | What (as decoded from the dump) |
+|---|---|---|
+| `0x000000` | 0x6400 B | zeros (a black 80x160 frame; address 0 = "erase") |
+| `0x006400` | 10x14 x10 | large digits 0-9 (stride `0x118`) |
+| `0x006518` | 10x14 | the "1" used as the hundreds digit of 100 (= digit sprite 1) |
+| `0x006EF0` | 16x14 | large "%" |
+| `0x0070B0` | 80x160 | **home screen**: "POD" and "Battery" icons with empty gauge outlines |
+| `0x00D4B0`, `0x00D5B4` | 10x13 | gauge bar segment, purple (battery) / blue (pod) |
+| `0x08A6B8` | 80x160 x20 | puff animation, mode 1 **REGULAR** (stride `0x6400`; drawn from row 28 via `+0x1180`) |
+| `0x00D6B8` | 80x160 x20 | puff animation, mode 2 **PULSE** |
+| `0x1076B8` | 80x160 x20 | puff animation, mode 3 **SUPER PULSE** |
+| `0x19D6B8`, `0x1846B8`, `0x1B66B8` | 80x160 x4 each | mode-select zoom-in: REGULAR / PULSE / SUPER PULSE |
+| `0x1CF6B8` | 80x160 | "LOW BATTERY" warning |
+| `0x1D5AB8` | 80x160 | "TIMEOUT" warning |
+| `0x1DBEB8` | 80x160 | "POD NOT WORKING" warning |
+| `0x1E22B8`, `0x1E3D98` | 80x43, 80x40 | "POD CHARGING", "POD DISCONNECTED" banners |
+| `0x1E5698`, `0x1E5950` | 29x12, 46x15 | "⚡POD", "⚡Battery" labels |
+| `0x1E5EB4` | 11x11 | small "%" |
+| `0x1E5FA6` | 6x11 x10 | small digits 0-9 (stride `0x84`); `0x1E64CE` = "-" |
 
-The only non-erased islands past the code are small persistent-state records, not art:
-
-```
-0x0800D000  21 43 34 12 80 D0 00 08 00 ...     magic 0x12344321 + self-pointer
-0x0800F200  AA 55 AA 55 64 00 00 00 ... 78 56 34 12
-0x0800F220  AA 55 AA 55 63 00 00 00 ... 78 56 34 12
-```
-
-Two `AA55AA55`-framed records ending in `0x12345678`, with a counter field differing by
-one (0x64 / 0x63) — wear-levelled NVM slots (puff count / settings), 128 bytes each.
-
-**But there is no bus for an external flash either**, which is the stronger argument:
-
-- **No SPI NOR opcodes in the image.** No `0x9F` (RDID), `0xAB` (RES), `0x90` (REMS),
-  `0x5A` (SFDP) anywhere as immediates. Any NOR driver needs a read opcode and almost
-  always an ID probe. (Searching for `0x03`/`0x05`/`0x06` is useless — small immediates
-  are everywhere in ordinary code.)
-- **Not enough AF pins exist.** Device-wide there are only five non-debug pins in AF
-  mode: PA3(AF4), PB3(AF0), PB6(AF3), PB7(AF1), PF0(AF3). PB3 + one of PB6/PB7 are
-  SPI1 SCK/MOSI for the display. `GPIOF AFRL = 0x00000003` means **PF0 is the only
-  AF pin on port F**, and `GPIOB AFRH = 0` means **no AF at all on PB8–PB15**. One pin
-  cannot form a SCK+MOSI+MISO bus, and reading assets back specifically requires MISO.
-- **The idle-high outputs are not chip selects.** PA4 and PB4 both idle high, the
-  obvious CS candidates. Pull-testing each (switch to input, force pull-down then
-  pull-up) showed **both follow the internal pull** — high-impedance, no external
-  pull-up network, nothing attached. Both were restored to OUT / no-pull / ODR=1 and
-  verified against their saved values.
-
-So SPI2, despite being enabled and DMA-armed, has **no pins muxed out**. It is
-initialised but electrically unconnected in this configuration — which also weakens
-the earlier "SPI2 is the pogo data bus" guess.
-
-**Conclusion: the UI is drawn procedurally, and no asset ROM exists.**
-
-The static evidence above is structural (no MISO, no RDID opcode, no real CS), and a
-structural argument can always miss a part that is merely idle. It is closed by direct
-observation: **the operating device shows only text, no graphics** (confirmed by the
-owner, who has run the unit but not opened it).
-
-That removes the *motive* for external storage rather than just the means, which is the
-stronger result. The 25600 B/frame figure was the entire reason to expect an asset ROM;
-rendered text needs none of it. A glyph table plus rect fills fits easily in 37 KB — and
-the ramp at `0x080092CC` (sequential `32 33 34 ... 3F`, a lookup ramp rather than a
-string) is consistent with exactly that: a digit/character index, not artwork.
-
-Remaining caveat is now narrow: an I2C EEPROM holding *non-graphical* data (calibration,
-pod records) is not excluded — though I2C1/I2C2 are unreferenced and unclocked, so it
-would have to be bit-banged. Nothing about the display needs it.
+Data ends at `0x1E95E1`; the rest is erased `FF`. So the unit shows a full-colour
+graphical UI, not "text only".
 
 ## Firmware review (static + live), 2026-09-29
 
@@ -314,7 +360,7 @@ table copy; app variables start at `0x200000C0`.
 
 | IRQ | Vector | Role |
 |---|---|---|
-| 10 | `0x080022F9` | DMA1 CH2/3 (SPI1 TX DMA for the display) |
+| 9 / 10 | `0x080022F9` | DMA1 CH1 / CH2-3 — SPI2 RX (flash) and SPI1 TX (display) for the flash → LCD blit |
 | 12 | `0x08000445` | ADC — AWD/EOC; `HAL_ADC_IRQHandler`. The **AWD callback is an empty stub** (`0x08003110 = bx lr`). AWD is armed on ch9, HT=1755, but does nothing. |
 | 13 | `0x080080C5` | TIM1 BRK/UP (TIM1 clocked, otherwise dormant) |
 | 17 | `0x08005B69` | LPTIM1 |
@@ -353,22 +399,25 @@ function: pod power on/off ×8, nvm load/save ×6, thresholds 0x5DC/0xBB8/0xD7A/
 then every 8 loops: `battery_read()` (discarding samples < 2400 mV) → average, and a
 60-tick inactivity check that forces state 2.
 
-### Drawing — seven-segment digits, no font
+### Drawing — bitmaps streamed from the external flash
 
-`fill_rect(x,y,w,h,rgb) 0x0800295C` (82 call sites) → `set_window` → `0x08006C84`
-SPI1 **DMA** burst. `draw_number 0x08000A90` (616 B) renders digits as **6x11 px
-segments built from fill_rect**, with a special case for "100" at y=17. `draw_digit
-0x08000838`, `draw_icon 0x08000780`. Two byte paths exist: blocking (`0x08008C40/CE0`)
-and IT/DMA (`lcd_cmd 0x08005A84`, `lcd_data 0x08005AD4`, used 32/97 times by the LCD
-init). Colours are 24-bit RGB constants converted in `0x08002940`. **There is no glyph
-table anywhere** — the `32 33 … 3F` ramp at `0x080092CC` sits inside the compressed RW
-init image, not a font. Matches the owner's observation: text only.
+`draw_image(x,y,w,h,flash_addr) 0x0800295C` (82 call sites) fills a request
+`{x,y,w,h,len=w*h*2,addr}` (`0x08002940`) and pushes it on a ring queue (`0x08006C84`).
+The main loop's `blit_service 0x080028C4` pops one request per pass and runs
+`blit_from_flash 0x0800278C`: LCD window, then a flash `03h` read DMA'd straight to the
+panel (see the SPI2 section). `draw_number 0x08000A90` / `draw_digit 0x08000838` pick
+**digit sprites by index** (`0x6400 + n*0x118`, `0x1E5FA6 + n*0x84`), and
+`draw_bars 0x08000780` picks bar sprites. There is no font and no procedural drawing:
+what the 2026-09-29 pass read as `fill_rect(..., rgb)` colour constants are flash
+addresses, and the "6x11 segments" are 6x11 sprites.
 
-Display control pins, all confirmed from code: **PB5 = CS, PA15 = DC, PB3 = SCK,
-PB4 = RESET** (1-0-1 pulse in LCD init, held low in STOP), **PA4 = backlight/LCD
-power** (`bl_on 0x0800236C`, 11 callers: boot, wake, screen-on), PB0 and PF1 are
-driven **high before STOP and low in the state-4 handler** (active-low enables for
-the display supply, most likely).
+Two byte paths to the panel exist: blocking (`0x08008C40/CE0`) and interrupt-driven
+(`lcd_cmd 0x08005A84`, `lcd_data 0x08005AD4`, used by the LCD init).
+
+Display control pins: **PA15 = CS, PB5 = DC, PB3 = SCK, PA12 = MOSI, PB4 = RESET**
+(1-0-1 pulse in LCD init, held low in STOP), **PA4 = backlight / panel enable**
+(`bl_on 0x0800236C`, 11 callers: boot, wake, screen-on), PB0 and PF1 are driven
+**high before STOP and low while running**.
 
 ### Pogo link — single-wire UART, 57600 8E1
 
@@ -403,12 +452,47 @@ the display supply, most likely).
 **ch9 > 2400 mV for 50 consecutive ticks** before declaring the rail good, and
 re-asserts every 3000 ticks. PA6 idles **low** (off) with nothing attached.
 
-### Button — PA0, polled with debounce
+### Button — PA0, active low, internal pull-up
 
-`HAL_GPIO_ReadPin = 0x08003BD0`. `button_task 0x080019CC` reads `ReadPin(GPIOA, 1)`
-each loop; the 250 Hz tick also samples it (`0x080055C0`). Press/hold thresholds in
-the task: 5, 10, 13 ticks and a `0x200001E3` counter. Before STOP the power manager
-reads PA0 and won't sleep while it is held.
+The board's single button is on **PA0**, switching to GND (`MX_GPIO_Init 0x08006694`
+configures PA0 as input with pull-up; the pull-nudge test found no external pull).
+While running it is sampled, not interrupt-driven: the 250 Hz tick (`0x08005414`)
+keeps a pressed counter `0x200002AC` and a released counter `0x200002B0`, and
+`button_task 0x080019CC` acts on them. In STOP it becomes **EXTI0, falling edge** (a
+wake source), and the power manager will not enter STOP while it is held.
+
+What a press does: held for > 5 ticks (≈ 24 ms) = one click (`0x200002BC`), which
+also zeroes the idle counter (keeps the screen awake). Once released for > 9 ticks
+(≈ 40 ms), a single click **advances the output mode 1 → 2 → 3 → 1 = REGULAR → PULSE →
+SUPER PULSE** (names from the flash artwork; `0x200001FD`,
+saved to NVM, sent to the pod as TX byte 3) and shows the mode-select screen (UI
+state 8, the 4-frame animations at `0x1846B8/0x19D6B8/0x1B66B8`). The click is
+dropped unless state byte `0x2000035C` is 0, 4 or 8.
+
+Not re-tested with a physical press in the 2026-12-01 session (nobody at the unit);
+the assignment rests on the code plus the earlier pull-nudge test.
+
+### "RX" pad = PA3 = the pogo data line
+
+PA3 is `USART2_RX` (AF4) and PA2 (`USART2_TX`) is on the same net (driving PA2 low
+pulled PA3 low), so the only UART signal on this PCB is the single-wire pod link.
+The PCB photos (`photos/`) settle what "RX" is: it is the **silk label of one of the
+three pogo pins**, which are marked **RX / GND / VIN2** (GND in the middle). So RX
+is the pod data pin itself, not a test pad, with ESD2 and R39 next to it (ESD clamp
+and, presumably, the series resistor). The trace from the pin to PA2/PA3 is not
+visible in the photos and has not been buzzed out, but there is no other candidate.
+
+It is not a debug console: the RX ISR (`0x08008814`) accepts only the 13-byte
+`5C … 33` pod frame and the firmware prints nothing. What the pad is good for:
+
+- sniffing / spoofing the pod protocol at **57600 8E1** (idle high). The battery sends
+  its 7-byte `80 C5 …` frame, then listens for ≤ 30 ms. A pod announces itself by
+  holding the line low for ≥ 2.1 ms (21 ticks of the 10 kHz link task); 5 ms after
+  the falling edge the battery answers with a `00 C5 …` frame;
+- in STOP it is the **EXTI3 wake source** (line activity wakes the battery);
+- PA2/PA3 are also the pins the PY32 ROM bootloader's UART uses (USART1, AF1), so the
+  same pad would be the factory ISP port if BOOT0 were asserted. BOOT0 has not been
+  located on this PCB, and SWD is open anyway.
 
 ### Power management
 
@@ -464,37 +548,147 @@ frequency tables (4/8/16/22.12/24 MHz), `0x08009234` the flash-timing trim addre
 
 ### Things that are NOT in this image
 
-No bootloader, no RTOS, no font/bitmap assets, no SPI-NOR driver, no CRC use beyond
-the clock enable, no I2C, no coil/heater control, no PWM output of any kind.
+No bootloader, no RTOS, no font or bitmap assets (those are in the external flash),
+no flash write/erase or RDID opcodes (read-only `03h` driver), no CRC use beyond the
+clock enable, no I2C, no RTC use (the RTC is unclocked), no coil/heater control, no
+PWM output of any kind.
+
+## PCB (photos 2026-12-01, `photos/`)
+
+Read off the silk and package markings; nothing here was probed.
+
+- **U4 — Puya `F030EK48`**, 32-pin QFN: a PY32F030, as the register maps said.
+- **U8 — `ETA6912`** (ETA Solutions) with inductor **L2**, next to the `B+1` battery
+  pad and the USB-C connector J2: the switching charger / power-path stage. The
+  datasheet has not been pulled, so whether it also boosts the cell onto VIN2 is open.
+- **Three pogo pins: RX, GND, VIN2.** VIN2 is the pod power pin that PA6 switches
+  (Q12, a SOT-23 beside the pins, is the likely switch). The name, the "POD CHARGING"
+  artwork and the separate POD / Battery gauges on the home screen say the pod carries
+  its own cell and this board charges it over VIN2.
+- That makes **ADC ch9 (PB1) most likely the VIN2 rail** rather than VBUS — it is what
+  `pod_power_task` checks after asserting PA6 — but this is still not measured.
+- **Display** connects by a flex soldered/bonded at the top edge under a metal can.
+- An 8-pin part at the far end from J2 (marking unreadable) is the P25Q16 candidate.
+- ESD1 at the USB side, ESD2 at the RX pin. `B+1` / `B-1` are the cell pads.
+- The button and the SWD pads are not on the visible side.
+
+## Porting the `watch` app (`../st7735-driver/watch`) — feasibility
+
+**Verdict: feasible, and a slightly better host than the RAZ board it was written for.**
+It is a port of the hardware layer (four small files), not of the application.
+
+| Layer | RAZ TN9000 (current) | Clio pod | Work |
+|---|---|---|---|
+| MCU | Nations N32G031, M0, 64K/8K | PY32F030x8-class, M0+, 64K/8K | all register addresses change (GPIO `0x50000000`, G0-style RCC); same size budget — `watch_flash.bin` is 5.4 KB |
+| Panel | ST7735, 80x160, col +24 | NV3023, 80x160, col +24, row 0 | same geometry, same `2A/2B/2C` + big-endian RGB565; replace init table with the stock NV3023 sequence, `MADCTL` base `0x00` instead of `0xC8` |
+| Display bus | SPI1 mode 3, PB3/PB5, DC PB7, CS PA15, RST PB6 | SPI1 **mode 0**, PB3/**PA12**, DC **PB5**, CS PA15, RST **PB4** | pin table + CPOL/CPHA |
+| Backlight | PA6, active low | PA4, active **high** | one line |
+| RTC | STM32-style BCD calendar, DIVS coarse (833 ppm/step) + `RTC_CALIB` | **F1-style 32-bit seconds counter**, 20-bit prescaler, `BKP_RTCCR.CAL` | `rtc.c` rewrite (see below) |
+| Wake / input | puff sensor on PA0 | **real button on PA0** (EXTI0 falling, pull-up) | simpler, and allows on-device time set |
+| ADC | ch1 battery, ch12 temp, ch13 vref | ch5 battery (PA5, `x6000>>12` = mV), ch11 temp, ch12 vref | `adc.c` rewrite (G0-style ADC, `CHSELR`) |
+| Watchdog when RAM-injected | stock arms WWDG | stock arms **IWDG** (LSI, ≈3.9 s) | feed `0xAAAA`; `tools/stub` already does |
+| Debug / flashing | Glasgow, SWD gated in STOP | Debugprobe + probe-rs `PY32F030x8`, RDP level 0 | works today; stock is restorable from `dumps/flash.bin` |
+
+What carries over unchanged: all of `main.c`'s UI logic (colloquial time, confidence
+tiers, scaled ProFont text), the font headers, the window/pixel-push half of
+`st7735.c`, the RAM-inject workflow and the RAM mailbox protocol of `set_time.py`.
+
+**RTC.** The stock firmware leaves the RTC unclocked, but it is there and it
+works from the LSI: enabling it by debugger (`APBENR1.RTCAPBEN`, `PWR_CR1.DBP`,
+`BDCR = RTCSEL_LSI | RTCEN`) made `RTC_CNT` advance 20 counts in 20.1 s at the reset
+prescaler (32768), i.e. the LSI is within about 1 % of nominal. (Backup domain was
+reset again afterwards.) The LSI is already running for the stock IWDG.
+The F1-style RTC is a better fit for a crystal-less watch than the N32's: the
+prescaler is 20 bits, so one step is 1/f_LSI ≈ **30 ppm** (vs 833 ppm), and
+`BKP_RTCCR.CAL` (0-127, slows by n/2^20 ≈ 0.95 ppm each, 121 ppm range) covers the
+gap, so the same measure-against-host / coarse + fine trim scheme applies: pick the
+prescaler one step fast, slow it with CAL. The counter is plain seconds, so BCD
+handling, the 12 h conversion and `rtc_days_since_set()` all get shorter. Alarm wake
+from STOP is via EXTI line 19 (`RTC_IRQn` = 2), same structure as today. The backup
+domain survives system reset and has no separate supply, exactly like the RAZ: time
+is lost only when the cell is disconnected.
+
+**RTC bench results, 2026-12-01** (`tools/stub/rtc_test.py`, debugger pokes; STOP via
+the `stoptest.bin` RAM stub):
+
+| Test | Result |
+|---|---|
+| Set time (F1 sequence: RTOFF, CNF, write PRL/CNT, clear CNF) | works; `CNT` loads and counts. PRL and ALR read back 0 (write-only) |
+| LSI frequency | **32367-32423 Hz** over the session, 1.05-1.22 % below 32768 |
+| LSI stability | **wanders by several hundred ppm within minutes, and it is the oscillator, not the measurement.** First measured with host-timed `probe-rs` reads (userspace); repeated with every sample timed by the **probe's own 1 MHz crystal counter** (CMSIS-DAP Test Domain Timer, `tools/stub/dap.py`): consecutive 10 s windows still span -11653 to -12452 ppm under stock, and -11636 to -12331 ppm under an idle stub, including a ~350 ppm step. Fit residual 4 ms rms against a 31 us quantum. The probe crystal itself reads a steady +98 to +100 ppm against the chrony-disciplined host in every run, so the timing chain is good to about 1 ppm. Cause of the wander (temperature, supply, charger) not investigated |
+| Alarm | `ALRF` sets and NVIC pending bit 2 (`RTC_IRQn`) sets. `EXTI_PR` bit 19 stays 0, so the wake does not show in EXTI_PR |
+| **STOP + alarm wake** | **works.** 1.68 s and 11.18 s asleep by the RTC's own count while SysTick advanced 10 ticks (HCLK stopped); wakes with PRIMASK set and only `RTC_IRQn` enabled in the NVIC, no handler needed. Same with `PWR_CR1.LPR` 0 or 1 |
+| IWDG vs long sleeps | stock's 3.9 s IWDG can be stretched at run time to /256, reload 0xFFF (about 32 s); the 11 s sleep survived on that. A RAM-injected watch must wake at least that often; a flashed one never starts the IWDG (option-byte hardware-watchdog bit not checked) |
+| `BKP_RTCCR.CAL` | a plain write is ignored (reads 0); **written inside CNF it reads back**. Its ~121 ppm effect could not be separated from the LSI wander in 100 s windows |
+| System reset | `BDCR`, `CNT`, `CRH`, `PWR_CR1.DBP` all survive SYSRESETREQ and the counter keeps running under the stock firmware (which only drops `RTCAPBEN`) |
+
+Consequences for the port: the per-minute alarm wake from STOP that `watch` is built
+around is available as-is. The trim target is PRL of about 32400 rather than 32767,
+and the 30 ppm prescaler step is already finer than the oscillator's short-term
+stability, so CAL is optional. Timekeeping quality will be set by LSI
+temperature behaviour, which the app's confidence tiers already model; a long
+baseline is the next measurement: `watch/watch.py status` prints watch-minus-host
+seconds since the last `settime`. Two more findings from the port: SWD memory access
+is dead during STOP (DP answers, AP WAITs) and `DBG_STOP` breaks sleeping; and a
+SysTick exception left pending by stock makes WFI return at once until
+`ICSR.PENDSTCLR` is written.
+
+**Things this board adds:** a button (wake on demand; long-press to set time without
+a host), a charger-present input (PA11), a VTOR (real interrupt handlers are possible
+from a RAM image, though the "never take interrupts" trick still works), and a 2 MB
+SPI flash on SPI2 with a known read path — room for a large font or bitmaps. Writing
+it is untested (the stock firmware never does) and would destroy stock artwork unless
+restored from `dumps/ext_flash.bin`.
+
+**Open risks, in order:**
+
+1. ~~Landscape orientation is unverified.~~ **Resolved 2026-12-01:** `MADCTL=60`,
+   160x80, offsets x 0 / y 24 (see the test-pattern section); `MADCTL=A0` for the
+   other way up is unchecked.
+2. **Sleep current.** PB0, PF1 and PA8 are driven around STOP but which rail each
+   gates is not known. Copying the stock pre-STOP pin state (`0x08005BD4`) verbatim
+   is the safe start; stock also parks PA13/PA14 as pulled-down inputs in STOP
+   (`0x08006D20`), which is why SWD drops when the stock unit sleeps off-charger.
+3. **Form factor.** This is the battery half of a pod system: PA6 switches power to
+   the pogo pins and must stay low; the cell is unprotected LiHV.
+4. **`st7735_delay_ms` and SPI clock** assume 48 MHz; the PY32 reaches it as HSI 24 MHz
+   x2 PLL (stock does), or run at 24 MHz and halve the loop constant.
+
+**Effort:** `board.c` (clock, pins, backlight), `st7735.c` (pins, mode, NV3023 init),
+`rtc.c`, `adc.c`, plus the address block at the top of `main.c` (NVIC is common;
+PWR/EXTI/GPIO differ) and `set_time.py`'s register math. No toolchain or workflow
+change. A sensible first milestone is the colour-bar pattern as a RAM image through
+the existing inject path, which exercises everything except the RTC.
 
 ## Live pin map (union over 18 settled frames)
 
 | Pin | Mode | Notes |
 |---|---|---|
-| PA0 | IN, pull-up | **button** (polled, active low) |
+| PA0 | IN, pull-up | **button** (active low; sampled at 250 Hz, EXTI0 wake in STOP) |
 | PA1 | AN | |
 | PA2 | IN | **USART2_TX (AF4 when transmitting)** — same net as PA3 |
-| PA3 | AF4 | **USART2_RX** — pogo data wire |
+| PA3 | AF4 | **USART2_RX** — pogo data wire; the pogo pin silk-screened "RX" |
 | PA4 | OUT, high | **backlight / LCD power enable** (`bl_on`) |
 | PA5 | AN | **ADC ch5 = battery sense** |
 | PA6 | OUT, low | **pod power switch** (`pod_power_on/off`), low = off |
 | PA7–PA10 | AN | |
-| PA11 | IN | **charger status** (EXTI11 wake); toggled 0→1 during the session |
-| PA12 | AF0 | |
+| PA8 | OUT, low | driven low at boot and before STOP; purpose unknown |
+| PA11 | IN, pull-up | **charger/USB present, active low** (61 consecutive low samples → charging UI; EXTI11 falling-edge wake) |
+| PA12 | AF0 | **SPI1_MOSI → display SDA** |
 | PA13 | AF0 | **SWDIO — debug, not a board feature** |
 | PA14 | AF0 | **SWCLK — debug, not a board feature** |
-| PA15 | OUT | **display DC** |
-| PB0 | OUT, low | high in STOP, low in run — active-low enable (display supply?) |
+| PA15 | OUT | **display CS** (active low) |
+| PB0 | OUT, low | high in STOP, low in run — active-low enable (display/flash supply?) |
 | PB1 | AN | **ADC ch9** ≈5.1 V — VBUS vs pogo rail **unconfirmed** (needs Glasgow rail sweep) |
 | PB2 | AN | |
 | PB3 | AF0 | **SPI1_SCK** |
 | PB4 | OUT, high | **LCD RESET** (1-0-1 at init, low in STOP) |
-| PB5 | OUT, high | **display CS** (active low) |
-| PB6 | AF3, pull-down | SPI1 MOSI candidate |
-| PB7 | AF1, pull-down | SPI1 MOSI candidate |
-| PB8 | OUT, low, pull-down | |
+| PB5 | OUT | **display DC** (0 = command) |
+| PB6 | AF3 | **SPI2_MISO ← P25Q16 DO** |
+| PB7 | AF1 | **SPI2_MOSI → P25Q16 DI** |
+| PB8 | OUT | **P25Q16 CS** (active low) |
 | PB9–PB15 | IN | unused |
-| PF0 | AF3, pull-down | SPI2-related |
+| PF0 | AF3 | **SPI2_SCK → P25Q16 CLK** |
 | PF1 | OUT, low | same pattern as PB0 |
 | PF2, PF3 | AN | |
 | PF4, PF5 | IN | |
@@ -543,15 +737,18 @@ What this board taught that transfers to the next one. Process mistakes are in
    4320/4350 mV. Don't read 4.3 V as "charging" on this class.
 9. **ch9 ≈5.1 V while on USB is not yet VBUS.** A boosted pogo rail reads the same.
    Only a Glasgow-controlled input-rail sweep settles it — left open on purpose.
-10. **Display is NV3023-family, not ST7735.** CASET/RASET/RAMWR plus a +24 offset
-    is common to all 80x160 parts; the `0xFF A5` unlock and `0x83/0x86–89/0x93–96/
-    0xC1/C3/C5` set identify the controller. The init is inline code, so table
-    searches miss it. Control pins: PB5 CS, PA15 DC, PB3 SCK, PB4 RESET, PA4
-    backlight/power.
-11. **No asset store, and a UI can genuinely need none.** Digits are 6×11 px
-    seven-segment rectangles from `fill_rect`; the "font ramp" was the compressed
-    RW init image. Evidence that removes the *need* for a part (owner: text only)
-    beats evidence that fails to find it (no opcodes, no MISO pin).
+10. **Display is an NV3023, not ST7735 — and the panel will tell you.** CASET/RASET/
+    RAMWR plus a +24 offset is common to all 80x160 parts; the `0xFF A5` unlock hints
+    at the family, but `RDDID` read back over the bidirectional SDA line (`33 30 23`)
+    settles it in one transaction. Control pins: PA15 CS, PB5 DC, PB3 SCK, PA12 SDA,
+    PB4 RESET, PA4 backlight/enable.
+11. **There IS an asset store** (retraction of the earlier lesson). A 2 MB P25Q16 on
+    SPI2 holds every pixel the unit shows. The earlier "no flash" argument stacked
+    three weak negatives: an opcode search that could only find `9F/AB/90/5A` (the
+    driver is read-only `03h`), an AF census that did not look the AF numbers up
+    (PF0/PB6/PB7 *are* SPI2 SCK/MISO/MOSI), and a second-hand "text only" description
+    of the screen. **A function called 82 times with a 21-bit "colour" is not
+    `fill_rect`.** Ask the bus (JEDEC ID) before arguing a part out of existence.
 12. **NVM is a 12 KB wear-levelled record store at the top of flash** (header
     `12344321` + pointer, 94 × 128 B slots, `AA55AA55 … 12345678` records). The
     battery percentage is persisted with hysteresis; expect this on anything with
@@ -608,6 +805,25 @@ Recorded so they are not repeated:
 12. **First GPIO census walked backwards** and applied `lsls` before seeing the `movs`,
     printing GPIOA as `0x5`. Rewritten to simulate forward from the window start.
 
+13. **"No external flash; SPI2 has no pins muxed out."** Wrong. PF0 (AF3) / PB7 (AF1) /
+    PB6 (AF3) are SPI2 SCK/MOSI/MISO on this part and PB8 is the chip select; a Puya
+    P25Q16 answers `85 60 15` there. The AF numbers were never checked against the
+    pin-mux table, and the "CS candidates" that were pull-tested (PA4, PB4) were the
+    wrong pins.
+14. **"The UI is drawn procedurally from `fill_rect`; digits are seven-segment
+    rectangles; colours are 24-bit RGB constants."** Wrong. `0x0800295C` is
+    `draw_image(x,y,w,h,flash_addr)`; the "colours" are flash offsets and the
+    rectangles are sprites. `0x08002940` is a request-struct setter, not an RGB
+    converter.
+15. **"PB5 = CS, PA15 = DC."** Swapped. `lcd_cmd`/`lcd_data` differ in the **PB5**
+    level (0/1) and both pulse **PA15** low around the byte; PA15 stays low and PB5
+    high for a whole pixel stream. Confirmed live: the ID read only works with
+    PA15 as CS.
+16. **"SPI1 MOSI is PB6 or PB7."** Neither; it is **PA12** (AF0), which the pin table
+    had listed as "AF0, purpose unknown".
+17. **"The device shows only text."** It shows 80x160 colour artwork and animations.
+    An owner's description of a screen is not a measurement.
+
 ## Open questions
 
 - **Coil/heater drive** — resolved: not on this board. The coil, puff sensor and their
@@ -616,8 +832,8 @@ Recorded so they are not repeated:
 - **Pogo pin mapping** — data pin = PA2/PA3 single-wire UART (established). The
   switched-power pin is controlled by **PA6** via `pod_power_on/off()` (established from
   code); whether PA6 drives a FET directly or an enable is not known. Ground is the third.
-- **Where display assets come from** — no assets in internal flash and no wired external
-  bus found. Procedural drawing is the leading explanation; a PCB look would confirm.
+- **Where display assets come from** — resolved: external P25Q16 on SPI2, dumped
+  (`dumps/ext_flash.bin`).
 - **ADC ch9 / PB1 — UNCONFIRMED.** Reads ≈5.1 V. The unit **was on USB for the whole
   session** (owner confirmed), so VBUS is the natural candidate, but that is
   correlation only: a boosted pogo rail would read the same while the charger is
@@ -626,9 +842,12 @@ Recorded so they are not repeated:
   it (e.g. 4.5 → 5.5 V); if ch9 tracks the rail it is VBUS sense, if it holds it is a
   regulated pogo rail. Not done yet — do not treat ch9 = VBUS as established.
 - **PA3 AF4** — resolved: USART2_RX.
-- **SPI1 MOSI** — PB6 (AF3) or PB7 (AF1); not disambiguated.
-- **Display controller exact part** — NV3023-family by register set; exact variant
-  unconfirmed without a teardown.
+- **SPI1 MOSI** — resolved: PA12.
+- **Display controller exact part** — resolved: NV3023 (`RDDID = 33 30 23`).
+- **"RX"** — resolved from the photos: it is the pogo data pin's silk label (RX / GND / VIN2).
+- **ETA6912 role** — charger only, or also the VIN2 boost? Needs the datasheet or a scope.
+- **PB0, PF1, PA8** — driven as outputs around STOP; which rail each gates is unknown.
+- **BOOT0** — not located (only matters for UART ISP; SWD is open).
 
 ## Tools
 
@@ -642,7 +861,33 @@ Recorded so they are not repeated:
 - `tools/frames.py` — pyrsp version, **does not work with this BMP**: pyrsp's attach
   expects a bare `T05` and this probe returns `T05thread:1;`. Kept for reference.
 
-Transport: Black Magic Probe (ESP32-C6, v1.6.1-107) on `/dev/cu.usbmodem1101`.
+- `tools/stub/` — **RAM stub + host driver** (2026-12-01). `stub.c` is a ~1 KB image
+  loaded at `0x20000100` that masks interrupts, feeds the IWDG, and serves a mailbox
+  (`0x20000BE0`, 4 KB buffer at `0x20000C00`): raw SPI-flash transactions, `03h`
+  reads with a checksum, and bit-banged display register reads. `clio_stub.py
+  inject|ids|reset` drives it (inject goes through a throwaway `probe-rs gdb`
+  server; everything after is plain non-halting `probe-rs read/write`).
+  `dump_ext.py OUT 0x200000` dumps the flash (~4.5 min); `extract_assets.py` cuts
+  the dump into PNGs. `clio_stub.py reset` returns to stock firmware.
+  `lcdtest.c` / `lcdtest.py` — display test image and orientation workflow, see the
+  Display section.
+  `rtc_test.py` (status / on / rate / prl / cal / alarm / stop / mark / drift / off)
+  and `stoptest.c` — RTC and STOP-wake bench tests, see the porting section.
+  `dap.py` — minimal CMSIS-DAP v2 SWD client over pyusb: one persistent session
+  (sub-millisecond memory access, no halt) and probe-side timestamps per transfer.
+- `watch/` — **the watch app ported and running as a RAM image**; see `watch/README.md`.
+  `watch_mock.py OUT.png [HH:MM] [--tier ...]` renders the `watch` time screen
+  pixel-for-pixel (font header and word tables read from `../st7735-driver`), for
+  `lcdtest.py image OUT.png -o 5`.
+- Ghidra headless (`-processor ARM:LE:32:Cortex`, base `0x08000000`) decompiles this
+  image well once functions are seeded from the vector table and every `push {..,lr}`;
+  the switch-dispatched UI state handlers and the ISRs are not found by auto-analysis.
+
+Transport, 2026-12-01: Raspberry Pi Debugprobe (CMSIS-DAP) with probe-rs 0.32,
+`--chip PY32F030x8`. `probe-rs read/write` attach **without halting**, so registers
+and RAM can be read while the firmware runs and the IWDG never notices.
+
+Transport, 2026-09-29: Black Magic Probe (ESP32-C6, v1.6.1-107) on `/dev/cu.usbmodem1101`.
 Note several other `/dev/cu.usbmodem*` devices are present; only 1101 is the BMP.
 
 Capturing frames via `continue &` + `interrupt` in a single GDB session races
