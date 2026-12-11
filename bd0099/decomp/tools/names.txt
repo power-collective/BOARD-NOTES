@@ -1,0 +1,138 @@
+# address name [comment]  -- used by tools/gen.py; run `make regen` after editing
+# Library names carried over from ../../xf0013mb, ../../bd0053, ../../geekbar-clio decomp by byte matching
+# (tools/xfer_names.py); app names from ../STATIC_ANALYSIS_NOTES.md.
+080010c0 __main library code, xf0013mb exact
+080010c8 __main_after_scatterload
+080010d8 Reset_Handler
+080010ea Default_Handler shared by WWDG_IRQHandler, PVD_IRQHandler, FLASH_IRQHandler, RCC_IRQHandler, DMA1_Channel2_3_IRQHandler, TIM1_CC_IRQHandler, TIM14_IRQHandler, TIM16_IRQHandler, TIM17_IRQHandler, I2C1_IRQHandler, SPI1_IRQHandler, SPI2_IRQHandler, USART1_IRQHandler, USART2_IRQHandler, LED_IRQHandler
+080010f4 __rt_uidivmod library code, xf0013mb exact
+08001120 __rt_idivmod library code, xf0013mb exact
+08001148 __aeabi_memcpy library code, xf0013mb exact
+0800116c __aeabi_memset library code, xf0013mb exact
+0800117a __aeabi_memclr library code, xf0013mb exact
+0800117e memset library code, xf0013mb exact
+08001190 __scatterload library code, xf0013mb masked
+080011b4 main library code, xf0013mb masked
+080011ec ADC_COMP_IRQHandler
+080011fc ADC_Enable library code, xf0013mb masked
+08001268 ADC_DMAConvCplt library code, xf0013mb masked
+080012ee ADC_DMAHalfConvCplt library code, xf0013mb masked
+0800131a ADC_Disable library code, xf0013mb masked
+080013a8 ADC_DelayFromClock_ library code, xf0013mb exact
+08001424 adc_init ADC1 ch0 (PA0) + ch12 (VREFINT), VREFEN, circular DMA into 0x200001C4; handle 0x20000160
+08001630 battery_mv battery mV = 4914000 / raw VREFINT (VDD = raw cell)
+08001708 dfu_erase_boot_marker library code, xf0013mb masked
+08001754 lptim_wake_init library code, xf0013mb masked
+080017b0 pb6_gesture_task PB6 (bootloader UART pad "TX2") service gesture: 5 assertions > 400 ms erase the boot marker (DFU on next reset)
+08001b60 tim3_gpio_init GPIO + TIM3 10 kHz time base
+08001c34 pa3_enable_write PA3 open-drain active-low enable / power gate
+08001c6c heater_duty_from_ratio library code, xf0013mb masked
+08001ca8 input_debounce event-flag bit 4 handler
+08001db4 DMA1_Channel1_IRQHandler
+08001dc4 DMA_SetConfig library code, xf0013mb exact
+08001dee delay_loop library code, bd0053 masked
+08001e04 coil_check open/short coil detector: briefly drives the coil, averages 4 ADC samples; err5 short, err6 open (> 4029); gates all heating
+08001ee8 EXTI0_1_IRQHandler
+08001eec EXTI2_3_IRQHandler
+08001f08 EXTI4_15_IRQHandler
+08001f44 Error_Handler nop; b . (library code, exact match with XF0013MB)
+08001fc8 FLASH_Program_Page_ library code, xf0013mb masked
+08002008 FLASH_Program_Word_ library code, xf0013mb masked
+08002028 FLASH_SectorErase_ library code, xf0013mb exact
+08002040 FLASH_WaitForLastOperation library code, xf0013mb masked
+0800207c reset_cause_capture library code, xf0013mb exact
+080020a4 HAL_ADC_AnalogWDGConfig library code, xf0013mb exact
+08002178 HAL_ADCEx_Calibration_Start library code, xf0013mb masked
+08002238 HAL_ADC_ConfigChannel library code, xf0013mb masked
+080023bc HAL_ADC_DeInit library code, xf0013mb masked
+08002498 HAL_ADC_IRQHandler library code (size and position match)
+080025b0 HAL_ADC_Init library code, xf0013mb masked
+0800274c HAL_ADC_LevelOutOfWindowCallback app override: VDD sag on the AWD (VREFINT high threshold): heater off, fault flags, link code 5 (rest > 3900 mV) or 3 (low battery)
+080027d4 HAL_ADC_MspInit ADC clock, PA0 analog, DMA1 CH1 (hdma_adc 0x200001E4), NVIC
+080028a0 HAL_ADC_Start_DMA library code, xf0013mb masked
+0800295c HAL_DMA_DeInit library code, xf0013mb masked
+080029c8 HAL_DMA_IRQHandler library code, xf0013mb exact
+08002af0 HAL_DMA_Init library code, xf0013mb masked
+08002b60 HAL_DMA_Start_IT library code, xf0013mb masked
+08002bfc HAL_FLASHEx_Erase library code, xf0013mb masked
+08002e44 HAL_FLASH_Lock library code, xf0013mb exact
+08002e68 HAL_FLASH_Unlock library code, xf0013mb exact
+08002e9c HAL_GPIO_EXTI_Callback application EXTI callback
+08002ed0 HAL_GPIO_EXTI_IRQHandler library code, xf0013mb masked
+08002ef0 HAL_GPIO_Init library code, xf0013mb exact
+080030a4 HAL_GPIO_ReadPin library code, bd0053 exact
+080030b6 HAL_GPIO_WritePin library code, bd0053 exact
+080030c4 HAL_GetTick library code, xf0013mb exact
+080030d0 HAL_IWDG_Init library code, xf0013mb masked
+08003128 HAL_IWDG_Refresh library code, xf0013mb exact
+08003138 HAL_IncTick library code, xf0013mb exact
+08003150 HAL_Init library code, xf0013mb exact
+0800316c HAL_InitTick library code, xf0013mb masked
+080031ce HAL_LPTIM_IRQHandler library code, xf0013mb exact
+080031fc HAL_LPTIM_Init library code, xf0013mb exact
+08003240 HAL_NVIC_DisableIRQ library code, xf0013mb exact
+08003258 HAL_NVIC_EnableIRQ library code, xf0013mb exact
+08003270 HAL_NVIC_SetPriority library code, xf0013mb masked
+08003284 HAL_NVIC_SystemReset library code, xf0013mb exact
+080032bc HAL_PWR_EnterSTOPMode library code, xf0013mb exact
+08003310 HAL_RCCEx_PeriphCLKConfig library code, xf0013mb masked
+080034bc HAL_RCC_ClockConfig library code, xf0013mb masked
+08003690 HAL_RCC_GetSysClockFreq library code, xf0013mb masked
+08003768 HAL_RCC_OscConfig library code, xf0013mb masked
+08003d40 hal_irq2_irqhandler library code, xf0013mb exact
+08003dbc HAL_SuspendTick library code, xf0013mb exact
+08003dd0 hal_syscfg_4498 library code, xf0013mb exact
+08003de0 HAL_SYSTICK_Config library code, xf0013mb masked
+08003e18 HAL_ResumeTick library code, xf0013mb exact
+08003e30 HAL_TIM_Base_DeInit body identical to HAL_TIM_PWM_DeInit; ARMCC places Base_* before PWM_*
+08003e80 HAL_TIM_Base_Init body identical to HAL_TIM_PWM_Init; ARMCC places Base_* before PWM_*
+08003f2a HAL_TIM_IRQHandler TIM3 IRQ body (size matches the sibling projects)
+080040f4 HAL_TIM_PWM_ConfigChannel library code, xf0013mb masked
+08004208 HAL_TIM_PWM_DeInit library code
+08004258 HAL_TIM_PWM_Init library code
+08004298 HAL_TIM_PWM_Start library code, xf0013mb masked
+08004300 HAL_TIM_PWM_Stop library code, xf0013mb masked
+080043a0 gesture_dispatch_ calls pb6_gesture_task off the main state machine
+080043b6 HardFault_Handler
+080043bc iwdg_init library code, xf0013mb masked
+080043e4 iwdg_init_sleep library code, xf0013mb masked
+08004420 pb5_exti_init PB5 draw sensor: EXTI rising, re-armed on wake
+08004464 fire_state_machine main state machine (event bit 1): PB5 draw -> coil_check -> heater_compute_duty -> heater_set_duty
+08004758 LPTIM1_IRQHandler
+0800482c iwdg_task event bit 2: IWDG refresh
+080048f8 NMI_Handler
+080048fc NVIC_SetPriority_ library code, xf0013mb exact
+08004974 heater_compute_duty constant-power duty = (ARR/100) x f(setpoint, batt mV), LUT 1000*sqrt(1-i/100) at 0x08005964
+08004a10 heater_off explicit heater off (CCR4 = ARR)
+08004a38 heater_set_duty TIM1 CCR4 = ARR - v (PA1, idle-high P-FET: v = 0 is off)
+08004a58 heater_tim1_init TIM1 CH4 PWM1 on PA1 (AF13), ~3000 Hz from SystemCoreClock, MOE; handle 0x20000100
+08004bf8 PendSV_Handler
+08004bfc gpio_init GPIO clocks + pins
+08004d2c cfg_load library code, xf0013mb masked
+08004d80 RCC_GetHSIFreq_ library code, xf0013mb masked
+08004d9c RTC_IRQHandler
+08004dac gpio_park_a_ library code, xf0013mb masked
+08004dfc gpio_park_b_ library code, xf0013mb masked
+08004e34 SVC_Handler
+08004ed0 SystemClock_Config library code, xf0013mb masked
+08004fb0 SystemClock_Config_sleep library code, xf0013mb masked
+0800502c board_init clocks, IWDG (0x64 ~ 98.6 ms), gpio_init, heater TIM1, TIM3, ADC, PB5 EXTI, PA3 enable
+08005054 SysTick_Handler
+0800512c enter_sleep sleep entry (event bit 5 counter -> bit 7): LPTIM wake timer, IWDG re-init for sleep
+08005280 SystemInit library code, xf0013mb exact
+080052b0 TIM1_BRK_UP_TRG_COM_IRQHandler
+080052d0 TIM3_IRQHandler
+080052e0 TIM_Base_SetConfig library code, xf0013mb exact
+08005370 TIM_CCxChannelCmd library code, xf0013mb exact
+08005394 TIM_OC1_SetConfig library code, xf0013mb exact
+08005430 TIM_OC2_SetConfig library code, xf0013mb exact
+080054e0 TIM_OC3_SetConfig library code, xf0013mb exact
+0800558c TIM_OC4_SetConfig library code, xf0013mb exact
+08005604 delay_unit library code, xf0013mb exact
+08005674 __ARM_common_switch8 library code, xf0013mb exact
+08005690 __scatterload_copy library code, xf0013mb exact
+080056a0 __scatterload_zeroinit library code, bd0053 exact
+080056b0 adc_sort_average sorts the samples and averages the middle two
+08005744 usage_pct library code, xf0013mb masked
+08005774 app_main event-flag dispatcher on byte 0x200001AC (bits 0..7), never returns
+08005964 heater_lut constant-power table: 100 x u16 = 1000*sqrt(1-k/100), k = 0..99 (heater_duty_from_ratio)

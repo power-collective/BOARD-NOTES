@@ -1,0 +1,51 @@
+08004464 fire_state_machine  # 5 ms draw state machine: PB5 edge/held/released, 6 s cut-off, 500 ms re-arm
+08001e04 coil_check  # drive coil 100 %, avg 4 PA0 samples: < g_short_thresh short (sig 5), > 4029 open (sig 6)
+08004974 heater_compute_duty  # 20 ms regulation step on g_load_mv: setpoint -200 below 3100 / +100 above 3200, duty
+08001c6c heater_duty_from_ratio  # duty % = ~100*(target/vbat)^2 via 1000*sqrt(1-k/100) LUT
+08004a10 heater_off  # CCR4 = period, CNT = period-1, clear 0x200000DC
+08004a38 heater_set_duty  # CCR4 = period - min(on, period)
+08004a58 heater_tim1_init  # TIM1 CH4 PWM1 on PA1 AF13, 3 kHz (ARR 15999 @48 MHz), update IRQ on
+08001424 adc_init  # ADC ch12+ch0 backward scan, circular DMA x8, AWD on VREFINT, calibration retry
+08001630 battery_mv  # DMA-complete: snapshot, mV = 4914000/median VREFINT, load sample, 2850 mV cut-off
+080056b0 adc_median4  # median-of-4 of one snapshot column (mean of middle two)
+0800130c ADC_DMAError  # HAL: -> HAL_ADC_ErrorCallback(hdma->Parent)
+08001ff0 HAL_ADC_ConvCpltCallback  # -> battery_mv
+08001ffa HAL_ADC_ErrorCallback  # weak, empty
+08001ffc HAL_ADC_ConvHalfCpltCallback  # weak, empty
+08001ffe HAL_ADC_MspDeInit  # weak, empty
+08004d2c cfg_load  # read 0x0800F000 config (magic 0x55AA55AA/0x12345678, usage > 1000); never written here
+08005744 usage_pct  # 100 % to 800 tenths, -1 %/212, 0 at 22000
+08001c34 pa3_write  # PA3 open-drain: arg != 0 -> low, 0 -> released (always called with 1)
+08004ba8 heater_pins_park  # sleep: PWM stop/deinit, TIM1 clock off, PA1 OUT_PP high
+080046fc pb5_wake_config  # sleep: PB5 EXTI rising (or plain input if inhibited), IRQ 7
+08004768 lptim_wake_start  # sleep: LPTIM1 single shot after n*256 clocks
+080047c0 pa2_wake_config  # sleep: PA3 low, park port B, PA2 EXTI falling+PU (dock wake), IRQ 6
+08004e38 base_signal  # PB7 open-drain pulse code to the base (1 end, 2 fire, 3 lowbatt, 4 timeout, 5 short, 6 open, 7, 8)
+08005614 setpoint_pick  # g_setpoint_max = 3000, or 3350/3100 in gesture mode (3100 after 20000 tenths)
+200000d9 g_lowbatt_cnt  # u8 consecutive < 2850 mV samples (trips at 1)
+200000da g_pwm_period  # u16 TIM1 period counts (16000), NOT a duty
+200000dc g_heater_on_  # u16 cleared by heater_off, no reader found
+200000de g_setpoint_max  # u16 RMS setpoint ceiling, mV
+200000e0 g_setpoint_mv  # u16 current RMS setpoint, mV
+200001ad g_flags  # u8 bit1 low batt, bit2 short, bit3 open
+200001ae g_fault_latch  # u8 bit1 low batt, bit3 short, bit4 timeout, bit5 open
+200001b8 g_sleep_idle  # u16 sleep counter, cleared by draw activity
+200001ba g_short_thresh  # u16 coil-check short threshold (3780)
+200001bc g_long_puffs  # u16 draws >= 600 ms
+200001c0 g_usage_counter  # u32 heated time, 0.1 s units
+200001d4 g_adc_snap  # u16[8] battery_mv's copy of the DMA buffer [VREFINT, PA0] x 4
+20000238 g_fire_armed  # u8 1 = may fire
+20000239 g_draw_inhibit  # u8 non-zero: PB5 ignored
+2000023a g_input_edges  # u8 rising edges (bit1 = PB5)
+2000023b g_input_prev  # u8 previous inputs
+2000023c g_draw_ms  # u16 ms into the draw (5 ms steps, cap 20010)
+20000240 g_idle_ms  # u16 ms since release (cap 4020)
+20000244 g_sys_flags  # u8 bit0 2850 mV cut-off enable (no setter found), bit1 docked, bit2 TIM1 update
+20000247 g_usage_pct  # u8
+20000248 g_batt_mv  # u16 battery mV (4914000/VREFINT)
+2000024a g_rest_mv  # u16 battery mV at the draw edge
+2000024c g_load_mv  # u16 battery mV under load (regulation input)
+2000024e g_awd_vref_high  # u16 ADC watchdog high threshold on VREFINT (0x69E ~ 2900 mV)
+20000250 g_usage_counter2  # u32 copy of heated time, never read (remnant of config save)
+20000260 g_cfg_rd  # u32[3] cfg_load's copy of 0x0800F000
+200002d4 g_sig_flags  # u8 base-signal state; bit0 battery not full, bit1 mode

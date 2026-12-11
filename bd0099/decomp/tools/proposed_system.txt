@@ -1,0 +1,62 @@
+080011b4 main  # vector table -> SRAM 0x20000000, VTOR, app_main
+08005774 app_main  # boot + SysTick event-flag dispatcher (never returns)
+0800502c board_init  # clocks, IWDG 98 ms, GPIO, TIM1, TIM3 link tick, ADC, PB5 EXTI, PA3 low
+08004bfc gpio_init  # GPIO/ADC/DMA/SYSCFG clocks; PB6/7 in, unused pins pull-down, PA2 pull-up, PA0 analog
+08001b60 link_tim3_init  # PB6 in, PB7 open-drain released, TIM3 10 kHz update IRQ (link tick)
+08004420 pb5_exti_init  # PB5 draw sensor rising-edge EXTI, EXTI4_15 prio 1
+0800512c enter_sleep  # STOP-mode sleep with PB6/PA2/PB5 wake, LPTIM 4 s IWDG refresh, full re-init
+08004e38 link_send  # start a PB7 one-wire TX of a status code 1..8 (pulse code x 10 ms)
+08005614 power_level_select  # setpoint 3000/3100/3350 from link class 2 + link up + usage counter
+08004ed0 SystemClock_Config  # HSI 24 MHz trimmed -> PLL 48 MHz, LSI -> LPTIM
+08004fb0 SystemClock_Config_sleep  # SYSCLK = HSI 24 MHz, PLL off
+080043bc iwdg_init  # IWDG LSI/32, reload arg (100 = ~98 ms)
+080043e4 iwdg_init_sleep  # IWDG LSI/256, reload 125 x s capped 0xFFF (5 -> 4.9 s)
+0800482c draw_guard_task  # 100 Hz: PB5 edge-burst lockout, 14 s continuous-draw lockout + sleep
+08001754 lptim_wake_init  # LPTIM1 LSI/128 = 256 Hz, IRQ 17 prio 1, clock on
+0800207c reset_cause_capture  # RCC_CSR[31:24] -> 0x200000D0, RMVF
+08004dac gpio_swd_restore  # PA13/PA14 back to AF0 (SWD) after wake
+08004dfc gpio_swd_park  # PA14/PA13 input pull-down for sleep
+08001dee delay_loop  # n x delay_unit
+08005604 delay_unit  # 44-iteration nop loop
+08001ca8 dock_sense_task  # 10 Hz: PA2 low = docked; heartbeat code 1; undock -> code 8 if full
+080017b0 link_tick  # 10 kHz PB6/PB7 one-wire link RX/TX state machine, 5 long frames -> DFU
+080043a0 HAL_TIM_PeriodElapsedCallback  # TIM3 -> link_tick
+08001708 dfu_erase_boot_marker  # erase page 0x08000F80 (boot marker) -> bootloader stays after reset
+08001f48 link_sleep_prepare  # TIM3 stop/deinit/clock off, PB6 both-edge EXTI wake, PB7 released
+08002e9c HAL_GPIO_EXTI_Callback  # PB6 / PA2 / PB5 (unless locked) clear the STOP flag
+08003ebc HAL_TIM_Base_Start_IT  # HAL (old, no state checks)
+08003ee8 HAL_TIM_Base_Stop_IT  # HAL (old, no state checks)
+0800274c HAL_ADC_LevelOutOfWindowCallback  # APP: VDD sag -> heater off, link code 5 (batt > 3900) or 3
+080046fc pb5_wake_exti  # sleep: PB5 rising-edge wake unless locked out (fire module)
+080047c0 sleep_pins_prepare  # sleep: PA3 OD low, SWD park, PA2 falling-edge wake (fire module)
+08004768 lptim_single_shot  # LPTIM ARR = n << 8, enable, SNGSTRT (fire module)
+08004ba8 heater_sleep_off  # TIM1 PWM stop/deinit, clock off, PA1 high (fire module)
+200000d0 g_reset_cause  # RCC_CSR reset flags at boot
+200000de g_power_base  # power level 3000/3100/3350 before copy to g_setpoint
+200000e4 g_last_exti_pin  # last pin mask in HAL_GPIO_EXTI_Callback
+200001ad g_sys_flags  # bit1 cleared on dock, bit2 cleared at sleep entry, set by AWD callback
+200001af g_pb5_edges  # PB5 rising edges (EXTI4_15), lockout gesture
+200001b0 g_pb5_low_ticks  # 10 ms ticks PB5 low, 50 resets the draw guard
+200001b2 g_lock_window  # 10 ms ticks of the edge-burst window
+200001b4 g_draw_hold  # 10 ms ticks of continuous draw (1400 = 14 s cut-off)
+200001b6 g_tick_div  # SysTick divider 1..10000
+200001b8 g_idle_secs  # seconds without activity, > 5 -> sleep
+200001ba g_ram_01ba  # = 3780 at boot (coil_check)
+200001c0 g_usage_counter  # cfg_load() result
+20000239 g_locked  # draw lockout (PB5 ignored, no PB5 wake); cleared on dock
+20000244 g_pwr_flags  # bit1 docked/charging, bit2 TIM1 update seen
+20000245 g_dock_low_cnt  # PA2 low debounce (sat. 5)
+20000246 g_dock_high_cnt  # PA2 high debounce (sat. 6)
+20000247 g_usage_pct  # usage_pct(g_usage_counter)
+20000248 g_batt_mv  # battery mV
+2000024e g_awd_high_raw  # ADC watchdog high threshold on VREFINT raw (1694 = 2.9 V)
+200002d4 g_link_flags  # bit0 line dead, bit1 link up, bit2 PB6 level, bit3 TX active
+200002d5 g_link_ack  # 1 after a TX data pulse
+200002d6 g_link_class  # last RX data class (1 <= 15 ms, 2 15..40 ms)
+200002d8 g_link_state  # link RX/TX state 0..6
+200002d9 g_link_code  # TX code 1..8
+200002da g_link_long_cnt  # consecutive > 40 ms RX frames (5 -> DFU)
+200002dc g_link_holdoff  # 100 ms ticks to the next docked heartbeat
+200002de g_link_high  # 0.1 ms ticks PB6 high (sat. 5005)
+200002e0 g_link_low  # 0.1 ms ticks PB6 low (sat. 5005)
+200002e2 g_link_tx_len  # TX data pulse length, 0.1 ms ticks

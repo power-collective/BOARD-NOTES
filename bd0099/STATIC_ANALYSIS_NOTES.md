@@ -9,6 +9,20 @@ that board's notes are the best cross-reference.
 > Live-verified items are marked ✔. Everything else is static inference and should
 > be confirmed against a running-app snapshot (§3) before being relied on.
 
+> **Corrections from the C port, 2026-12-10 (`decomp/`, see `decomp/README.md` and
+> `decomp/tools/notes_*.md`).** Re-derived from the code and checked by emulator equivalence;
+> hardware confirmation still pending.
+>
+> - **There IS an app-level link to the base:** one-wire pulse width, PB6 sense + PB7 open-drain
+>   drive (inferred same wire), timed in TIM3 10 kHz ticks. The "PB6 gesture" below is this link:
+>   its counts are 0.1 ms, not ms. DFU = 5 consecutive base frames with a 40-500 ms data low, then
+>   marker erase + reset. The pod sends status codes (1 heartbeat, 3 low batt, 5 short/sag, 6 open,
+>   7 hello, 8 full) as code x 10 ms lows on PB7.
+> - **PA2 = dock sense** (low on the base), a wake source. PA3 is only ever driven low.
+> - **ADC slot order is `[VREFINT, PA0] x4`** (backward scan); the "unreliable" caveat below is resolved.
+> - **Config page 0x0800F000 exists but is only read**, never written.
+> - Draw refused below 3600 mV, hard cut-off at 6 s; separate draw guard (30 edges / 14 s continuous).
+
 ## Live identity ✔
 
 Powered from the Glasgow rail into the LiPo pads at **4.2 V** (Vsense not
