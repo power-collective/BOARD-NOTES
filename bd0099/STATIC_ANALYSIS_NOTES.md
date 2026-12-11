@@ -13,7 +13,7 @@ that board's notes are the best cross-reference.
 > `decomp/tools/notes_*.md`).** Re-derived from the code and checked by emulator equivalence;
 > hardware confirmation still pending.
 >
-> - **There IS an app-level link to the base:** one-wire pulse width, PB6 sense + PB7 open-drain
+> - **There IS an app-level link to the base** (full protocol: [`PROTOCOL.md`](PROTOCOL.md)): one-wire pulse width, PB6 sense + PB7 open-drain
 >   drive (inferred same wire), timed in TIM3 10 kHz ticks. The "PB6 gesture" below is this link:
 >   its counts are 0.1 ms, not ms. DFU = 5 consecutive base frames with a 40-500 ms data low, then
 >   marker erase + reset. The pod sends status codes (1 heartbeat, 3 low batt, 5 short/sag, 6 open,

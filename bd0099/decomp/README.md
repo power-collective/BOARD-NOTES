@@ -34,7 +34,8 @@ Proposed names not yet applied: `tools/proposed_{fire,system}.txt`.
 
 ## What the port found (corrections to `../STATIC_ANALYSIS_NOTES.md`)
 
-- **The app does talk to the base: a one-wire pulse-width link**, PB6 = sense, PB7 = open-drain
+- **The app does talk to the base: a one-wire pulse-width link** (full write-up with links into the
+  C: [`../PROTOCOL.md`](../PROTOCOL.md)), PB6 = sense, PB7 = open-drain
   drive (inferred to share the wire; check continuity). It runs from the TIM3 10 kHz callback, so the
   counts the static notes read as ms are 0.1 ms.
   - **Base to pod:** sync low 2–4 ms, gap high 2.5–3.5 ms, data low. Data ≤ 15 ms = class 1,
