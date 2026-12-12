@@ -1,0 +1,27 @@
+# Unidentified LiHV device (attached 2026-12-12) — board marking not yet recorded
+
+First contact over SWD, read-only. Not a Geekbar Clio.
+
+| | |
+|---|---|
+| Core | Cortex-M0+ (CPUID 410cc601, DPIDR 0bc11477), Puya PY32F030-style memory map |
+| Flash | 64K, 0xF080 bytes used, not read-protected; `dumps/flash.bin` (read twice, identical, md5 e7f6355738d5352f102576f6192ed1d5) |
+| RAM | 8K (0x20000000-0x20001FFF readable, 0x20002000 faults); stock SP 0x200011B8 |
+| Vectors | reset 0x080000D5, NMI 0x08005001, HardFault 0x08004D03 |
+| Option bytes @1FFF0E80 | 4155BEAA FF0000FF |
+| UID @1FFF0E00 | 4150354C 3539390D 00973D61 4705D678 |
+| IWDG | running, PR=3 RLR=0xFA0 (~3.9 s) |
+| DMA ch1 | ADC (CPAR 40012440) -> 0x200008A8, circular |
+| Clocks on | GPIOA/B/F; PWR, DBG, TIM3 on APB1 |
+| GPIO MODER | A 6955F174, B 0001555A, F 00000010 |
+
+Closest known firmware by shared code (12-byte windows): bd0073 43 %, bd0053 41 %,
+xf0013mb 31 %, puya-vape 31 %, bd0099 31 %, geekbar-clio 28 %. Same vendor code
+family as the BD00xx boards, but not a copy of any dump in this repo.
+
+Wake: silent on SWD until its supply (CEE channel A) was switched off and on.
+Probe: RP2350-Zero debugprobe with SWCLK/SWDIO exchanged (vendor MODE command, swap=1).
+
+Two attempts to load the Clio watch RAM image at 0x20000100 failed verification and
+never ran (the image overlaps this firmware's stack at 0x200011xx, and the 4.3 s halt
+outlasts the watchdog). The device reset to stock each time; flash was not written.
