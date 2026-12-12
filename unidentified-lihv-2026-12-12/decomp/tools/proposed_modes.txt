@@ -1,0 +1,64 @@
+08005ed0 mode_idle  # idle mode step (1 ms): switch, taps, puff start, screen timeline, battery % bookkeeping, sleep
+08000ddc switch_poll  # 3-way slide switch on PA2 (300 / 1000 counts, > 50 reads debounce) + coarse zone
+080050f0 mode_fire  # firing step (1 ms): constant-RMS duty every 5 ms, short / 9 s / low-V / release ends, cfg_save
+08001d6c mode_notify  # notify step: cutoff / open / short / lowbat / empty / tap-combo / boot screens, then idle
+080008a0 charger_poll  # PF3 or PF0 low = charging; attach / detach edges, +10 ms charge accumulator
+08001134 chg_pins_drive  # PA0 + PF1 push-pull high (charger unplugged)
+08001cdc chg_pins_release  # PA0 + PF1 floating inputs (charger plugged)
+08000878 batt_pct_from_mv  # 5 % steps from the LiHV ladder at 0x0800731E (3703..4284 mV)
+080011e6 leds_off  # fn_08001494(0): all 27 LEDs off
+08000730 coil_check  # both gates 100 %, trimmed means of PA7 / PA6 -> 0 short / 800 ok / 9999 open
+08000478 adc_trimmed_mean  # (sum - max - min) / 2 of one DMA slot over the 4 rounds
+08005c74 prefire_check  # low battery / coil check before a puff; sets NT_* and returns 1 = may fire
+08005d58 tap_detect  # count PA5 taps with the switch OFF; >= 3 taps with 301..1499 ms gap -> g_tap_combo
+08005e84 lowv_guard  # battery < 3150 mV for 9 consecutive firing ms -> NT_LOWBAT, 0 = cut off
+08006cb8 fire_time_weight  # g_mode_ms *= 460/256 for dual-coil puffs before crediting usage
+08000244 adc_init  # ADC1 calibrate, backward scan ch12/7/6/2, AWD on VREFINT (sag ~900 mV), DMA x16
+080023c8 adc_awd_config  # HAL_ADC_AnalogWDGConfig wrapper (single channel, IT)
+08000618 ADC_DMAHalfConvCplt  # DMA half-transfer -> HAL_ADC_ConvHalfCpltCallback(hdma->Parent)
+080068b8 tim3_pwm_init  # TIM3 2.53 kHz PWM, CH3 PB0 coil A, CH4 PB1 coil B (both active-low gates)
+08002424 tim3_set_ccr3  # TIM3->CCR3 = v
+08002430 tim3_set_ccr4  # TIM3->CCR4 = v
+08005a98 heaters_off  # CCR3 = 500, CCR4 = 0, CNT = 499
+08000b3c const_rms_pct  # (other module) duty % = 107 * target^2 / batt^2, 100 if batt <= target
+08001670 liquid_pct  # (other module) 100 - (usage - 80000) / 23000
+080019c4 ui_dispatch  # (other module) screen selector
+0800660c enter_sleep  # (other module) STOP mode
+08004c50 tim16_tick  # (other module) HAL_TIM_PeriodElapsedCallback: 1 ms / 20 ms flags, PA5 high-time, tap gap
+200000e8 g_ev  # event bits: 0 woke, 1 puff armed, 2 tap window, 4 sw changed (2), 6 coil B, 7 sw changed
+200000ec g_fault  # notify reason: 0 short, 1 open, 2 lowbat, 3 boot, 4 empty, 5 9 s cutoff (word)
+200000f0 g_sys  # 2 re-read % after wake, 3 re-read % on charger attach, 4 re-read % on switch zone change, 5 charge-done screen pending
+200000f4 g_mode  # 0 idle, 1 fire, 2 notify (app_main dispatch)
+200000f5 g_sw_debounce  # switch debounce count
+200000f6 g_sw_pos  # 0 OFF (300..1000), 1 HIGH single coil (> 1000), 2 LOW dual coil (< 300)
+200000f8 g_idle_ms  # sleep timer, +1/ms by TIM16, 0 while PA5 high / charging; STOP > 20000 (OFF > 3000)
+200000fd g_liquid_pct  # remaining liquid %
+20000108 g_mode_ms  # ms in the current mode
+2000010c g_puff_hi_ms  # ms PA5 has been high (TIM16), puff needs > 50
+20000110 g_tap_gap_ms  # ms since the last tap (TIM16 while g_ev bit2)
+20000112 g_tap_count  # taps counted with the switch OFF
+20000113 g_tap_combo  # 1 = >= 3 quick taps seen (expires 3 s)
+20000114 g_usage_ms  # lifetime heating ms (config page word 1)
+20000118 g_coil_a_puffs  # single/dual coil alternation counter A
+2000011a g_coil_b_puffs  # alternation counter B
+2000011c g_lowv_ms  # consecutive firing ms below 3150 mV
+2000011e g_batt_pct  # displayed battery %
+20000120 g_batt_pct_now  # measured battery % (ladder)
+20000124 g_drain_acc  # fired ms not yet turned into a displayed-% decrement
+20000128 g_drain_step  # fired ms per -1 % (boot 7000)
+2000012c g_charge_acc  # charging ms not yet turned into +1 %
+20000130 g_charge_step  # charging ms per +1 % (boot 36000)
+20000134 g_resample_i  # loop counter of the 10-sample battery re-read
+20000138 g_batt_mv  # battery mV, 8-sample mean of vdd_mv (u32, not u16)
+20000140 g_coil_check  # last coil_check result 0 / 800 / 9999
+20000144 g_heater_pct  # last duty % from const_rms_pct
+20000164 g_batt_mv_fire  # g_batt_mv at puff start (sag > 500 mV -> single coil in dual mode)
+2000016a g_ui_state  # screen selector for ui_dispatch
+2000017d g_off_drawn  # OFF screen drawn once
+20000220 g_flat_fire_ms  # ms fired with the displayed % at 0; >= 60000 blocks firing until charged
+20000224 g_sw_zone  # PA2 coarse zone 1 (< 200) / 3 (201..999) / 2
+20000225 g_sw_zone_prev  # previous zone
+200009d0 g_cfg_ram  # 128-byte config page RAM image
+20000938 adc_chconf  # ADC_ChannelConfTypeDef used by adc_init
+20000b9c adc_awdconf  # ADC_AnalogWDGConfTypeDef used by adc_awd_config
+20000840 tim3_oc  # TIM_OC_InitTypeDef used by tim3_pwm_init

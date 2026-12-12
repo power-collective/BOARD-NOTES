@@ -25,3 +25,12 @@ Probe: RP2350-Zero debugprobe with SWCLK/SWDIO exchanged (vendor MODE command, s
 Two attempts to load the Clio watch RAM image at 0x20000100 failed verification and
 never ran (the image overlaps this firmware's stack at 0x200011xx, and the 4.3 s halt
 outlasts the watchdog). The device reset to stock each time; flash was not written.
+
+## Firmware analysis and rebuildable source (2026-12-12)
+
+See [`decomp/README.md`](decomp/README.md): `src/fw.S` rebuilds the dump byte-identical and all 113
+application functions are ported to C, checked against stock by emulation. Summary: dual-coil LiHV
+device; PA5 puff, PA2 three-position slide switch (LOW both coils / OFF / HIGH single coil), PF0 5 V
+present + PF3 second charger input (either low = charging), PB0/PB1 heater gates on TIM3 (active
+low, 2.53 kHz), PB6/PB7 PLS916H LED driver (27 RGB LEDs + 63 segments), config page at 0x0800F000
+holding usage ms. Module notes with every threshold: `decomp/tools/notes_*.md`.

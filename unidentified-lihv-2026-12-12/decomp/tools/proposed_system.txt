@@ -1,0 +1,41 @@
+08006e20 app_main  # boot defaults, 10 battery samples, PLS init, superloop: g_mode dispatch, 1 ms vdd sample / 8-avg, 20 ms IWDG kick
+08005904 gpio_init  # GPIOA/B/F + ADC clocks; PB0/PB1 AF1 TIM3 CH3/CH4, PB6/PB7 out high, PA5 in PD, PF3/PF0 in PU, PA7/PA6/PA2 analog, PA8 out low
+0800660c enter_sleep  # de-init, HSI clocks, park pins, EXTI wake pins, STOP loop with 0.4 s LPTIM IWDG refresh, full re-init, SWD back
+0800243c sleep_park_pins  # PB8..PB2, PA15 PA12..PA9, PA4 PA3 PA1 PA0, PF2 outputs low; PA8 output high
+08004da0 sleep_wake_pins  # PA0/PF1 inputs, PA8 high, PB0/PB1 out high; EXTI PF3/PF0 falling PU, PA5 rising PD, PA2 both; IRQ5/6/7 prio 1
+08004c50 HAL_TIM_PeriodElapsedCallback  # TIM16 1 ms: g_flags bit0+bit5 every tick, bit6 every 20; idle ms; PA5 puff ms (sat 65000)
+08004634 HAL_TIM_Base_Init  # Puya HAL (calls the MSP, TIM_Base_SetConfig)
+08004670 HAL_TIM_Base_MspInit  # user MSP: only for handle 0x20000BC8 (LED-strip TIM) -> ws_tim_dma_msp_init; no-op for htim16
+08006d58 ws_tim_dma_msp_init  # DMA1 ch2 mem->TIM1 CCR2, byte->halfword, circular, very high, request TIM1_CH2; dead (handle never initialised)
+08002f64 HAL_DMA_ChannelMap  # Puya HAL: SYSCFG_CFGR3 request map for a DMA channel
+080045e4 HAL_TIM_Base_DeInit  # Puya HAL
+0800466c HAL_TIM_Base_MspDeInit  # weak, empty
+08004990 HAL_TIM_PWM_DeInit  # Puya HAL
+08004a18 HAL_TIM_PWM_MspDeInit  # weak, empty
+080049e0 HAL_TIM_PWM_Init  # Puya HAL (from the TIM3 heater init fn_080068b8)
+08004a1a HAL_TIM_PWM_MspInit  # weak, empty
+08004a1c HAL_TIM_PWM_PulseFinishedCallback  # user: LED-strip handle -> CCR2 = 0, HAL_TIM_PWM_Stop_DMA(CH2); dead
+08004b44 HAL_TIM_PWM_Stop_DMA  # Puya HAL
+08000874 board_init_stub  # empty, called from board_init
+08001cdc sleep_pa0_pf1_release  # PA0, PF1 -> inputs, no pull (before STOP)
+08001134 wake_pa0_pf1_drive  # PA0, PF1 -> outputs driven high (after wake, if 0xF0 bit3)
+200000cc g_flags  # bit0 1 ms tick, bit5 vdd sample due (1 ms), bit6 20 ms (IWDG kick + mode-0 task)
+200000e0 g_sleep_e0  # write-only, zeroed after every wake
+200000e4 g_sleep_flags  # bit4 SLP_IN_STOP (cleared by EXTI ISRs = wake), bit3 cleared after wake
+200000f4 g_mode  # app_main dispatch: 0 fn_08005ed0 (idle, sleeps), 1 fn_080050f0, 2 fn_08001d6c (boot)
+200000f8 g_idle_ms  # ms since PA5 was last high; 13000 at boot; sleep when > 20000 (or > 3000 if 0xF6 == 0)
+2000010c g_puff_ms  # PA5-high duration in ms, saturates at 65000
+20000110 g_ms_e8b2  # u16, ms counted while 0xE8 bit2 is set
+20000114 g_puff_total  # cfg_load() at boot: cumulative (puff ms) from the 0x0800F000 record
+20000118 g_boot_i  # u16 loop counter of the 10 boot battery samples
+2000011e g_batt_pct_max  # u16, highest battery % over the boot samples
+20000120 g_batt_pct_now  # u16, battery % of the last boot sample
+20000138 g_vdd_mv  # supply mV, 8-sample average (written as a word)
+2000013c g_vdd_idx  # u8 index into g_vdd_hist
+20000146 g_tick20_div  # u8 TIM16 tick divider for g_flags bit6
+20000180 g_reset_cause  # RCC_CSR[31:24] captured by board_init (write-only)
+200001ac g_sleep_1ac  # write-only, zeroed after every wake
+20000868 g_vdd_hist  # u32[8] raw vdd_mv() samples (1 per ms)
+200007a4 htim1_unused  # TIM handle never initialised (Instance 0); enter_sleep stops PWM CH3/CH4 on it (BD0053 leftover)
+20000bc8 htim_ws  # TIM handle of the dead TIM1-CH2 DMA LED-strip driver (fw_ram.h calls it a DMA handle: wrong)
+20000c08 hdma_ws  # its DMA1 channel 2 handle (htim_ws.hdma[CC2] at 0x20000BF0)

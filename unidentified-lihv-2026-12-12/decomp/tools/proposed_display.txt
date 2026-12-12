@@ -1,0 +1,59 @@
+08000a90 pls_clk_write  # PB6 (PLS916H CLK) = level != 0 via HAL_GPIO_WritePin
+08000ab4 pls_din_write  # PB7 (PLS916H DIN) = level != 0 via HAL_GPIO_WritePin (pls_init only)
+080056d8 pls_send_byte  # 8 bits MSB first on PB7, CLK PB6 rising edge, BSRR/BRR
+08005698 pls_tick  # pls_send_chunk(g_pls_frame): next 16 data bytes
+08001a10 display_refresh  # main-loop hook (once per g_flags bit5 = 1 ms): pls_tick
+08000d60 bcd_split  # n -> g_bcd[5] decimal digits
+08000ae8 ring_sample_wheel  # g_ring_colors[i] = g_color_wheel[((b-a+270)%270*i/26 + a) % 270], i<27
+08000b3c power_curve  # (x*107*x/full)/full as u8, 100 when x >= full (fn_080050f0)
+08000b68 batt_bar_breathing  # charging battery bar: full segments 255, next one breathes 2 s, icon 0x46
+080011f0 show_batt_pct  # readout A = battery %, icon 0x46, "1" 0x5B+0x57, tens blanked < 10
+08001270 show_code_a  # readout A two plain digits ("09"), 0x5C off, 0x57+0x56 for 100
+080012d4 digit_a  # 7-seg digit on readout A (map 0x080072F6), pos 0 tens / 7 ones
+0800131c charging_screen_tick  # rainbow ring, both readouts, breathing bar, mode icon; 600 s at 100 % -> blank
+08001494 ring_fill  # all 27 RGB LEDs = 0x00RRGGBB
+080014d4 ui_fill  # frame[list[i]] = level, i < n
+080014f0 show_mode  # mode 2 orange ring + icon2, mode 1 green ring + icon1, else off
+080015ac shutdown_sweep_tick  # screen 4: all singles on, 29 groups off every 100 ms, blank at 3 s, -> idle
+08001628 digit_b  # 7-seg digit on readout B (map 0x080072E8)
+08001670 liquid_remaining_pct  # 100 - (usage-80000)/23000, >= 0
+080016a4 show_liquid_pct  # readout B = liquid %, icon 0x47 + liquid bar, "1" 0x8F+0x8E
+08001734 show_code_b  # readout B two plain digits ("15"), 0x76 off
+0800179c ring_show_colors  # RGB LED i = g_ring_colors[i] at 255
+080017c0 ring_set  # RGB LED k = color*level/256 via triplet table 0x08007110 (26 LEDs, k=26 -> output 0)
+08001818 boot_rainbow_tick  # 4 s battery bar + rainbow ring, then g_idle_timeout = 30000
+08001890 puff_wipe_tick  # ring fills from both ends in theme colour over 1.3 s, period 2.1 s
+0800190c ring_fade_tick  # ring in theme colour fades 255 -> 2 over 1 s, 100 ms off, repeat
+08001998 ring_theme  # ring = theme colour (orange / green)
+080019c4 ui_screen_tick  # dispatch g_ui_state: 0 clear, 1 intro, 4 shutdown sweep, else nothing
+08001a18 ring_wipe_in  # RGB pairs light from the centre + outer pairs, 100 ms per step, t<700
+08001b10 ring_wipe_out  # reverse of ring_wipe_in
+08001c2c ring_fill_from_ends  # RGB pairs (0,25)..(12,13) light one per 100 ms, t<1300
+08004ea8 home_screen  # blank + battery/liquid readouts + bars + mode icon/ring (or all off in mode 0)
+08004f00 power_on_intro_tick  # screen 1: 6 icon groups fade in + ring wipe in/out, 1.5 s, -> home_screen
+0800507c liquid_bar  # 5-segment liquid bar 0x4F..0x4B from liquid_remaining_pct
+08005ab8 batt_bar  # 5-segment battery bar 0x5F 0x5E 0x5D 0x5C 0x56 from g_batt_pct
+08007054 rotate_right_u32  # arr[n-1] -> arr[0], rest shifted up one
+0800707c gamma_pct  # gamma[pct] (0..100 -> 2..255), 255 above 100
+2000021a g_pls_tx_pos  # u8 next data byte of the frame to send
+2000021b g_pls_tx_sum  # u8 running sum8 of the data bytes
+20000228 g_ring_colors  # u32[27] 0x00RRGGBB sampled from the wheel (the "rainbow" in the live dump)
+20000294 g_color_wheel  # u32[270] 0x00RRGGBB full-saturation hue circle, rotated every 20 ms
+200006cc g_bcd  # u8[5] bcd_split digits 10^4..10^0
+2000073c g_pls_cfg_packed  # u8[4] packed config 24 21 3D 01
+20000a50 g_pls_cfg  # pls_cfg_t[21] unpacked driver config
+20000a65 g_pls_frame  # u8[144] PLS916H frame, one PWM byte per output
+200000f6 g_mode  # u8 0 = off, 1 = green theme, 2 = orange theme (power mode?)
+2000011e g_batt_pct  # u16 battery %
+20000114 g_usage  # u32 weighted puff time; liquid % = 100 - (usage-80000)/23000
+2000014a g_anim_ms  # u16 shutdown sweep / puff wipe counter
+2000014c g_fade_ms  # u16 ring fade counter
+20000150 g_rainbow_div  # u16 charging screen 20 ms divider
+2000015a g_intro_ms  # u16 power-on intro counter
+2000015c g_full_ms  # u32 ms at 100 % while charging (600000 -> blank display)
+20000160 g_rainbow_intro_ms  # u16 boot rainbow counter (4000)
+20000168 g_breath_ms  # u16 battery-bar breathing counter (0..2000)
+2000016a g_ui_state  # u8 screen id for ui_screen_tick (6 = idle)
+2000017c g_intro_done  # u8 power-on intro finished
+2000017d g_rainbow_intro_done  # u8 boot rainbow finished
+2000017e g_puff_anim_done  # u8 one puff wipe pass finished

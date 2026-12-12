@@ -1,0 +1,227 @@
+# this image -> BD0073 (../../bd0073/bd0073.bin) functions with identical bytes (exact) or equal up to
+# bl targets and address literals (masked). BD0073 addresses are the fcn.XXXXXXXX names used in
+# ../../bd0073/STATIC_ANALYSIS_NOTES.md and STATIC_DEEP_DIVE_20261126.md.
+080000c0 -                            bd0073 fcn.080000c0 exact
+080000c8 __main_after_scatterload     bd0073 fcn.080000c8 masked
+080000d4 Reset_Handler                bd0073 fcn.080000d4 exact
+080000e6 Default_Handler              (no bd0073 match, 10 bytes)
+080000f0 __rt_uidivmod                bd0073 fcn.080000f0 exact
+0800011c __rt_idivmod                 bd0073 fcn.0800011c exact
+08000144 __aeabi_memcpy               bd0073 fcn.08000144 exact
+08000168 __aeabi_memset               bd0073 fcn.08000168 exact
+08000176 __aeabi_memclr               bd0073 fcn.08000176 exact
+0800017a memset                       bd0073 fcn.0800017a exact
+0800018c __scatterload                bd0073 fcn.0800018c masked
+080001b0 -                            (no bd0073 match, 96 bytes)
+08000210 main                         bd0073 fcn.080001ec masked
+08000244 -                            (no bd0073 match, 564 bytes)
+08000478 -                            (no bd0073 match, 128 bytes)
+080004f8 ADC_COMP_IRQHandler          bd0073 fcn.08000458 fcn.08005948 fcn.0800635c fcn.080068f8 fcn.080076e8 masked
+08000508 ADC_Enable                   bd0073 fcn.08000468 masked
+08000574 ADC_DMAConvCplt              bd0073 fcn.080004d4 masked
+080005fa ADC_DMAError                 bd0073 fcn.0800055a masked
+08000618 -                            bd0073 fcn.08000578 masked
+08000626 ADC_Disable                  bd0073 fcn.08000586 masked
+080006b4 ADC_DelayFromClock_          bd0073 fcn.08000614 masked
+08000730 -                            (no bd0073 match, 152 bytes)
+080007c8 Error_Handler                bd0073 fcn.08000728 exact
+080007cc cfg_blank_check              bd0073 fcn.0800072c exact
+080007f0 cfg_erase_page               bd0073 fcn.08000750 masked
+0800081c cfg_program                  bd0073 fcn.0800077c masked
+08000848 cfg_verify                   bd0073 fcn.080007a8 masked
+08000874 -                            bd0073 fcn.080007d4 fcn.08003688 fcn.08003ac4 fcn.0800440c fcn.08005758 fcn.08005b60 fcn.080065c4 fcn.08006a34 exact
+08000878 -                            (no bd0073 match, 40 bytes)
+080008a0 -                            (no bd0073 match, 496 bytes)
+08000a90 -                            bd0073 fcn.08000a2c masked
+08000ab4 -                            bd0073 fcn.08000a50 masked
+08000ad8 pls_latch_delay              bd0073 fcn.08000a74 exact
+08000ae8 -                            (no bd0073 match, 84 bytes)
+08000b3c -                            (no bd0073 match, 44 bytes)
+08000b68 -                            (no bd0073 match, 504 bytes)
+08000d60 bcd_split                    bd0073 fcn.08000ac0 masked
+08000ddc -                            (no bd0073 match, 856 bytes)
+08001134 -                            (no bd0073 match, 84 bytes)
+08001188 DMA1_Channel1_IRQHandler     bd0073 fcn.08000de8 masked
+08001198 DMA1_Channel2_3_IRQHandler   (no bd0073 match, 16 bytes)
+080011a8 DMA_SetConfig                bd0073 fcn.08000df8 exact
+080011d2 delay_loop                   (no bd0073 match, 20 bytes)
+080011e6 -                            (no bd0073 match, 10 bytes)
+080011f0 -                            (no bd0073 match, 128 bytes)
+08001270 -                            (no bd0073 match, 100 bytes)
+080012d4 -                            (no bd0073 match, 72 bytes)
+0800131c -                            (no bd0073 match, 376 bytes)
+08001494 -                            (no bd0073 match, 64 bytes)
+080014d4 -                            bd0073 fcn.0800167c masked
+080014f0 -                            (no bd0073 match, 188 bytes)
+080015ac -                            (no bd0073 match, 124 bytes)
+08001628 -                            (no bd0073 match, 72 bytes)
+08001670 -                            (no bd0073 match, 52 bytes)
+080016a4 -                            (no bd0073 match, 144 bytes)
+08001734 -                            (no bd0073 match, 104 bytes)
+0800179c -                            (no bd0073 match, 36 bytes)
+080017c0 -                            (no bd0073 match, 88 bytes)
+08001818 -                            (no bd0073 match, 120 bytes)
+08001890 -                            (no bd0073 match, 124 bytes)
+0800190c -                            (no bd0073 match, 140 bytes)
+08001998 -                            (no bd0073 match, 44 bytes)
+080019c4 -                            (no bd0073 match, 76 bytes)
+08001a10 -                            bd0073 fcn.08002a50 masked
+08001a18 -                            (no bd0073 match, 248 bytes)
+08001b10 -                            (no bd0073 match, 284 bytes)
+08001c2c -                            (no bd0073 match, 176 bytes)
+08001cdc -                            (no bd0073 match, 56 bytes)
+08001d14 EXTI0_1_IRQHandler           bd0073 fcn.08002a8c masked
+08001d30 EXTI2_3_IRQHandler           bd0073 fcn.08002aa8 masked
+08001d50 EXTI4_15_IRQHandler          bd0073 fcn.08002ac8 masked
+08001d6c -                            (no bd0073 match, 1388 bytes)
+080022d8 FLASH_Program_Page_          bd0073 fcn.08003020 masked
+08002300 FLASH_Program_Word_          bd0073 fcn.08003048 masked
+08002320 FLASH_PageErase_             bd0073 fcn.08003068 exact
+08002374 FLASH_SectorErase_           bd0073 fcn.080030bc exact
+0800238c FLASH_WaitForLastOperation   bd0073 fcn.080030d4 masked
+080023c8 -                            (no bd0073 match, 52 bytes)
+080023fc reset_cause_capture          bd0073 fcn.08003194 masked
+08002424 -                            bd0073 fcn.080031ec exact
+08002430 -                            (no bd0073 match, 12 bytes)
+0800243c -                            (no bd0073 match, 488 bytes)
+08002624 HAL_ADC_AnalogWDGConfig      bd0073 fcn.08003370 exact
+080026f8 HAL_ADCEx_Calibration_Start  bd0073 fcn.08003444 masked
+080027b8 HAL_ADC_ConfigChannel        bd0073 fcn.08003504 masked
+0800293c -                            bd0073 fcn.080007d4 fcn.08003688 fcn.08003ac4 fcn.0800440c fcn.08005758 fcn.08005b60 fcn.080065c4 fcn.08006a34 exact
+08002940 HAL_ADC_ConvHalfCpltCallback bd0073 fcn.0800368c masked
+080029cc HAL_ADC_DeInit               bd0073 fcn.08003718 masked
+08002aa8 -                            bd0073 fcn.080037f4 fcn.0800470c fcn.0800477c fcn.0800477e fcn.08005244 fcn.08005246 fcn.080052c2 fcn.08005334 fcn.08005336 fcn.080053c0 fcn.080053c2 fcn.080053ee fcn.080055b8 fcn.08005754 fcn.08005756 fcn.08005914 exact
+08002aaa HAL_ADC_IRQHandler           bd0073 fcn.080037f6 exact
+08002bc0 HAL_ADC_Init                 bd0073 fcn.0800390c exact
+08002d5c HAL_ADC_LevelOutOfWindowCallback bd0073 fcn.08003aa8 masked
+08002d78 -                            bd0073 fcn.080007d4 fcn.08003688 fcn.08003ac4 fcn.0800440c fcn.08005758 fcn.08005b60 fcn.080065c4 fcn.08006a34 exact
+08002d7c HAL_ADC_MspInit              bd0073 fcn.08003ac8 masked
+08002e30 HAL_ADC_Start_DMA            bd0073 fcn.08003b7c masked
+08002eec HAL_DMA_Abort_IT             (no bd0073 match, 120 bytes)
+08002f64 -                            (no bd0073 match, 92 bytes)
+08002fc0 HAL_DMA_DeInit               bd0073 fcn.08003d14 masked
+0800302c HAL_DMA_IRQHandler           bd0073 fcn.08003d80 exact
+08003154 HAL_DMA_Init                 bd0073 fcn.08003ea8 masked
+080031c4 HAL_DMA_Start_IT             bd0073 fcn.08003f18 masked
+08003260 HAL_FLASHEx_Erase            bd0073 fcn.08003fb4 masked
+080034a8 HAL_FLASH_Lock               bd0073 fcn.080041fc exact
+080034cc HAL_FLASH_Program            bd0073 fcn.08004220 masked
+08003684 HAL_FLASH_Unlock             bd0073 fcn.080043d8 exact
+080036b8 -                            bd0073 fcn.080007d4 fcn.08003688 fcn.08003ac4 fcn.0800440c fcn.08005758 fcn.08005b60 fcn.080065c4 fcn.08006a34 exact
+080036bc HAL_GPIO_EXTI_IRQHandler     bd0073 fcn.08004410 exact
+080036dc HAL_GPIO_Init                bd0073 fcn.08004430 exact
+08003890 HAL_GPIO_ReadPin             bd0073 fcn.080045e4 exact
+080038a2 HAL_GPIO_WritePin            bd0073 fcn.080045f6 exact
+080038b0 -                            bd0073 fcn.08004604 masked
+080038bc HAL_IWDG_Init                bd0073 fcn.08004610 exact
+08003914 HAL_IWDG_Refresh             bd0073 fcn.08004668 exact
+08003924 HAL_IncTick                  bd0073 fcn.08004678 masked
+0800393c HAL_Init                     bd0073 fcn.08004690 exact
+08003958 HAL_InitTick                 bd0073 fcn.080046ac masked
+080039b8 -                            bd0073 fcn.080037f4 fcn.0800470c fcn.0800477c fcn.0800477e fcn.08005244 fcn.08005246 fcn.080052c2 fcn.08005334 fcn.08005336 fcn.080053c0 fcn.080053c2 fcn.080053ee fcn.080055b8 fcn.08005754 fcn.08005756 fcn.08005914 exact
+080039ba HAL_LPTIM_IRQHandler         bd0073 fcn.0800470e exact
+080039e8 HAL_LPTIM_Init               bd0073 fcn.0800473c exact
+08003a28 -                            bd0073 fcn.080037f4 fcn.0800470c fcn.0800477c fcn.0800477e fcn.08005244 fcn.08005246 fcn.080052c2 fcn.08005334 fcn.08005336 fcn.080053c0 fcn.080053c2 fcn.080053ee fcn.080055b8 fcn.08005754 fcn.08005756 fcn.08005914 exact
+08003a2a -                            bd0073 fcn.080037f4 fcn.0800470c fcn.0800477c fcn.0800477e fcn.08005244 fcn.08005246 fcn.080052c2 fcn.08005334 fcn.08005336 fcn.080053c0 fcn.080053c2 fcn.080053ee fcn.080055b8 fcn.08005754 fcn.08005756 fcn.08005914 exact
+08003a2c HAL_NVIC_DisableIRQ          bd0073 fcn.08004780 exact
+08003a44 HAL_NVIC_EnableIRQ           bd0073 fcn.08004798 exact
+08003a5c HAL_NVIC_SetPriority         bd0073 fcn.080047b0 masked
+08003a70 HAL_PWR_EnterSTOPMode        bd0073 fcn.080047c4 exact
+08003ac4 HAL_RCCEx_PeriphCLKConfig    bd0073 fcn.08004818 exact
+08003c70 HAL_RCC_ClockConfig          bd0073 fcn.080049c4 masked
+08003e44 HAL_RCC_GetSysClockFreq      bd0073 fcn.08004b98 masked
+08003f1c HAL_RCC_OscConfig            bd0073 fcn.08004c70 masked
+080044f0 -                            bd0073 fcn.080037f4 fcn.0800470c fcn.0800477c fcn.0800477e fcn.08005244 fcn.08005246 fcn.080052c2 fcn.08005334 fcn.08005336 fcn.080053c0 fcn.080053c2 fcn.080053ee fcn.080055b8 fcn.08005754 fcn.08005756 fcn.08005914 exact
+080044f2 -                            bd0073 fcn.080037f4 fcn.0800470c fcn.0800477c fcn.0800477e fcn.08005244 fcn.08005246 fcn.080052c2 fcn.08005334 fcn.08005336 fcn.080053c0 fcn.080053c2 fcn.080053ee fcn.080055b8 fcn.08005754 fcn.08005756 fcn.08005914 exact
+080044f4 HAL_RTC_IRQHandler_          bd0073 fcn.08005248 exact
+0800456e -                            bd0073 fcn.080037f4 fcn.0800470c fcn.0800477c fcn.0800477e fcn.08005244 fcn.08005246 fcn.080052c2 fcn.08005334 fcn.08005336 fcn.080053c0 fcn.080053c2 fcn.080053ee fcn.080055b8 fcn.08005754 fcn.08005756 fcn.08005914 exact
+08004570 HAL_SuspendTick              bd0073 fcn.080052c4 exact
+08004584 HAL_SYSCFG_4498_             bd0073 fcn.080052d8 exact
+08004594 HAL_SYSTICK_Config           bd0073 fcn.080052e8 masked
+080045cc HAL_ResumeTick               bd0073 fcn.08005320 exact
+080045e0 -                            bd0073 fcn.080037f4 fcn.0800470c fcn.0800477c fcn.0800477e fcn.08005244 fcn.08005246 fcn.080052c2 fcn.08005334 fcn.08005336 fcn.080053c0 fcn.080053c2 fcn.080053ee fcn.080055b8 fcn.08005754 fcn.08005756 fcn.08005914 exact
+080045e2 -                            bd0073 fcn.080037f4 fcn.0800470c fcn.0800477c fcn.0800477e fcn.08005244 fcn.08005246 fcn.080052c2 fcn.08005334 fcn.08005336 fcn.080053c0 fcn.080053c2 fcn.080053ee fcn.080055b8 fcn.08005754 fcn.08005756 fcn.08005914 exact
+080045e4 -                            bd0073 fcn.08005338 fcn.080056cc exact
+08004634 -                            bd0073 fcn.08005388 fcn.0800571c masked
+0800466c -                            bd0073 fcn.080007d4 fcn.08003688 fcn.08003ac4 fcn.0800440c fcn.08005758 fcn.08005b60 fcn.080065c4 fcn.08006a34 exact
+08004670 -                            (no bd0073 match, 24 bytes)
+08004688 HAL_TIM_Base_Start_IT        bd0073 fcn.080053c4 exact
+080046b2 -                            bd0073 fcn.080037f4 fcn.0800470c fcn.0800477c fcn.0800477e fcn.08005244 fcn.08005246 fcn.080052c2 fcn.08005334 fcn.08005336 fcn.080053c0 fcn.080053c2 fcn.080053ee fcn.080055b8 fcn.08005754 fcn.08005756 fcn.08005914 exact
+080046b4 HAL_TIM_IRQHandler           bd0073 fcn.080053f0 masked
+0800487c -                            bd0073 fcn.080037f4 fcn.0800470c fcn.0800477c fcn.0800477e fcn.08005244 fcn.08005246 fcn.080052c2 fcn.08005334 fcn.08005336 fcn.080053c0 fcn.080053c2 fcn.080053ee fcn.080055b8 fcn.08005754 fcn.08005756 fcn.08005914 exact
+0800487e HAL_TIM_PWM_ConfigChannel    bd0073 fcn.080055ba masked
+08004990 -                            bd0073 fcn.08005338 fcn.080056cc exact
+080049e0 -                            bd0073 fcn.08005388 fcn.0800571c masked
+08004a18 -                            bd0073 fcn.080037f4 fcn.0800470c fcn.0800477c fcn.0800477e fcn.08005244 fcn.08005246 fcn.080052c2 fcn.08005334 fcn.08005336 fcn.080053c0 fcn.080053c2 fcn.080053ee fcn.080055b8 fcn.08005754 fcn.08005756 fcn.08005914 exact
+08004a1a -                            bd0073 fcn.080037f4 fcn.0800470c fcn.0800477c fcn.0800477e fcn.08005244 fcn.08005246 fcn.080052c2 fcn.08005334 fcn.08005336 fcn.080053c0 fcn.080053c2 fcn.080053ee fcn.080055b8 fcn.08005754 fcn.08005756 fcn.08005914 exact
+08004a1c -                            (no bd0073 match, 32 bytes)
+08004a3c HAL_TIM_PWM_Start            bd0073 fcn.0800575c masked
+08004aa4 HAL_TIM_PWM_Stop             bd0073 fcn.080057c4 masked
+08004b44 -                            (no bd0073 match, 268 bytes)
+08004c50 -                            (no bd0073 match, 176 bytes)
+08004d00 -                            bd0073 fcn.080037f4 fcn.0800470c fcn.0800477c fcn.0800477e fcn.08005244 fcn.08005246 fcn.080052c2 fcn.08005334 fcn.08005336 fcn.080053c0 fcn.080053c2 fcn.080053ee fcn.080055b8 fcn.08005754 fcn.08005756 fcn.08005914 exact
+08004d02 HardFault_Handler            bd0073 fcn.08005916 exact
+08004d08 iwdg_init                    bd0073 fcn.0800591c masked
+08004d34 LPTIM1_IRQHandler            bd0073 fcn.08000458 fcn.08005948 fcn.0800635c fcn.080068f8 fcn.080076e8 masked
+08004d44 lptim_init                   bd0073 fcn.08005958 masked
+08004da0 -                            (no bd0073 match, 264 bytes)
+08004ea8 -                            (no bd0073 match, 88 bytes)
+08004f00 -                            (no bd0073 match, 256 bytes)
+08005000 NMI_Handler                  bd0073 fcn.080007d4 fcn.08003688 fcn.08003ac4 fcn.0800440c fcn.08005758 fcn.08005b60 fcn.080065c4 fcn.08006a34 exact
+08005004 NVIC_SetPriority_            bd0073 fcn.08005b64 exact
+0800507c -                            (no bd0073 match, 116 bytes)
+080050f0 -                            (no bd0073 match, 1316 bytes)
+08005614 pls_cfg_defaults             bd0073 fcn.080062d8 masked
+0800565c pls_fill                     bd0073 fcn.08006320 masked
+08005698 -                            bd0073 fcn.08000458 fcn.08005948 fcn.0800635c fcn.080068f8 fcn.080076e8 masked
+080056a8 pls_init                     bd0073 fcn.0800636c masked
+080056d8 -                            bd0073 fcn.0800639c exact
+08005714 pls_send_marker              bd0073 fcn.080063d8 masked
+08005750 pls_send_chunk               bd0073 fcn.08006414 masked
+080057f0 pls_send_config              bd0073 fcn.080064b4 masked
+08005838 pls_cfg_pack3                bd0073 fcn.080064fc masked
+08005884 pls_cfg_pack0                bd0073 fcn.08006548 masked
+08005898 pls_cfg_pack2                bd0073 fcn.0800655c masked
+080058d4 pls_cfg_pack1                bd0073 fcn.08006598 masked
+08005900 PendSV_Handler               bd0073 fcn.080007d4 fcn.08003688 fcn.08003ac4 fcn.0800440c fcn.08005758 fcn.08005b60 fcn.080065c4 fcn.08006a34 exact
+08005904 -                            (no bd0073 match, 404 bytes)
+08005a98 -                            (no bd0073 match, 32 bytes)
+08005ab8 -                            (no bd0073 match, 124 bytes)
+08005b34 cfg_save                     bd0073 fcn.08006850 masked
+08005b6c cfg_load                     bd0073 fcn.08006888 masked
+08005bc0 RCC_GetHSIFreq_              bd0073 fcn.080068dc masked
+08005bdc RTC_IRQHandler               bd0073 fcn.08000458 fcn.08005948 fcn.0800635c fcn.080068f8 fcn.080076e8 masked
+08005bec swd_pins_on                  bd0073 fcn.08006908 masked
+08005c3c swd_pins_off                 bd0073 fcn.08006958 masked
+08005c74 -                            (no bd0073 match, 188 bytes)
+08005d30 SVC_Handler                  bd0073 fcn.080007d4 fcn.08003688 fcn.08003ac4 fcn.0800440c fcn.08005758 fcn.08005b60 fcn.080065c4 fcn.08006a34 exact
+08005d34 switch_adc_avg               bd0073 fcn.08006a38 masked
+08005d58 -                            (no bd0073 match, 248 bytes)
+08005e50 heater_a_set_pct             bd0073 fcn.08006b8a masked
+08005e6c heater_b_set_pct             (no bd0073 match, 24 bytes)
+08005e84 -                            (no bd0073 match, 76 bytes)
+08005ed0 -                            (no bd0073 match, 1448 bytes)
+08006478 SystemClock_Config           bd0073 fcn.0800732c masked
+08006558 SystemClock_Config_sleep     bd0073 fcn.0800740c masked
+080065d4 board_init                   (no bd0073 match, 46 bytes)
+08006602 SysTick_Handler              bd0073 fcn.080074ba masked
+0800660c -                            (no bd0073 match, 500 bytes)
+08006800 SystemInit                   bd0073 fcn.080076bc exact
+0800682c TIM16_IRQHandler             bd0073 fcn.08000458 fcn.08005948 fcn.0800635c fcn.080068f8 fcn.080076e8 masked
+0800683c tim16_init                   bd0073 fcn.080076f8 masked
+080068b8 -                            (no bd0073 match, 204 bytes)
+08006984 TIM_Base_SetConfig           bd0073 fcn.08007930 exact
+08006a14 TIM_CCxChannelCmd            bd0073 fcn.080079c0 exact
+08006a38 TIM_OC1_SetConfig            bd0073 fcn.080079e4 exact
+08006ad4 TIM_OC2_SetConfig            bd0073 fcn.08007a80 exact
+08006b84 TIM_OC3_SetConfig            bd0073 fcn.08007b30 exact
+08006c30 TIM_OC4_SetConfig            bd0073 fcn.08007bdc exact
+08006ca8 delay_unit                   bd0073 fcn.08007c54 exact
+08006cb8 -                            (no bd0073 match, 56 bytes)
+08006cf0 vdd_mv                       bd0073 fcn.08007c64 masked
+08006d58 -                            (no bd0073 match, 140 bytes)
+08006de4 __ARM_common_switch8         (no bd0073 match, 28 bytes)
+08006e00 __scatterload_copy           (no bd0073 match, 16 bytes)
+08006e10 __scatterload_zeroinit       bd0073 fcn.08007cf8 exact
+08006e20 -                            (no bd0073 match, 564 bytes)
+08007054 -                            (no bd0073 match, 40 bytes)

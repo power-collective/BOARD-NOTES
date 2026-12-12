@@ -1,0 +1,135 @@
+# address name [comment]  -- used by tools/gen.py; run `make regen` after editing
+# Library names carried over from the bd0053 / xf0013mb / bd0099 / geekbar-clio decomps by byte
+# matching (tools/xfer_names.py, "masked" = equal up to bl targets and address literals).
+080000c8 __main_after_scatterload
+080000d4 Reset_Handler
+080000e6 Default_Handler shared by WWDG_IRQHandler, PVD_IRQHandler, FLASH_IRQHandler, RCC_IRQHandler, TIM1_BRK_UP_TRG_COM_IRQHandler, TIM1_CC_IRQHandler, TIM3_IRQHandler, TIM14_IRQHandler, TIM17_IRQHandler, I2C1_IRQHandler, SPI1_IRQHandler, SPI2_IRQHandler, USART1_IRQHandler, USART2_IRQHandler, LED_IRQHandler
+080000f0 __rt_uidivmod from bd0053 exact
+0800011c __rt_idivmod from bd0053 exact
+08000144 __aeabi_memcpy from bd0053 exact
+08000168 __aeabi_memset from bd0053 exact
+08000176 __aeabi_memclr from xf0013mb exact
+0800017a memset from xf0013mb exact
+0800018c __scatterload from bd0053 masked
+080001b0 __scatterload_decompress ARMCC LZ-style .data decompressor (reads back its own output)
+08000210 main from bd0053 masked
+080004f8 ADC_COMP_IRQHandler
+08000508 ADC_Enable from bd0053 masked
+08000574 ADC_DMAConvCplt from bd0053 masked
+080005fa ADC_DMAError from bd0053 masked
+08000626 ADC_Disable from bd0053 masked
+080006b4 ADC_DelayFromClock_ from bd0053 masked
+080007c8 Error_Handler from bd0053 exact
+080007cc cfg_blank_check from bd0053 exact
+080007f0 cfg_erase_page from bd0053 masked
+0800081c cfg_program from bd0053 masked
+08000848 cfg_verify from bd0053 masked
+08000ad8 pls_latch_delay from bd0053 exact
+08000d60 bcd_split from bd0053 masked
+08001188 DMA1_Channel1_IRQHandler
+08001198 DMA1_Channel2_3_IRQHandler
+080011a8 DMA_SetConfig from bd0053 exact
+080011d2 delay_loop from xf0013mb masked
+08001d14 EXTI0_1_IRQHandler
+08001d30 EXTI2_3_IRQHandler
+08001d50 EXTI4_15_IRQHandler
+080022d8 FLASH_Program_Page_ from bd0053 masked
+08002300 FLASH_Program_Word_ from bd0053 masked
+08002320 FLASH_PageErase_ from bd0053 exact
+08002374 FLASH_SectorErase_ from bd0053 exact
+0800238c FLASH_WaitForLastOperation from bd0053 masked
+080023fc reset_cause_capture from bd0053 masked
+08002624 HAL_ADC_AnalogWDGConfig from bd0053 exact
+080026f8 HAL_ADCEx_Calibration_Start from bd0053 masked
+080027b8 HAL_ADC_ConfigChannel from bd0053 masked
+08002940 HAL_ADC_ConvHalfCpltCallback from bd0053 masked
+080029cc HAL_ADC_DeInit from bd0053 masked
+08002aaa HAL_ADC_IRQHandler from bd0053 exact
+08002bc0 HAL_ADC_Init from bd0053 exact
+08002d5c HAL_ADC_LevelOutOfWindowCallback from bd0053 masked
+08002d7c HAL_ADC_MspInit from bd0053 masked
+08002e30 HAL_ADC_Start_DMA from bd0053 masked
+08002eec HAL_DMA_Abort_IT from xf0013mb exact
+08002fc0 HAL_DMA_DeInit from bd0053 masked
+0800302c HAL_DMA_IRQHandler from bd0053 exact
+08003154 HAL_DMA_Init from bd0053 masked
+080031c4 HAL_DMA_Start_IT from bd0053 masked
+08003260 HAL_FLASHEx_Erase from bd0053 masked
+080034a8 HAL_FLASH_Lock from bd0053 exact
+080034cc HAL_FLASH_Program from bd0053 masked
+08003684 HAL_FLASH_Unlock from bd0053 exact
+080036bc HAL_GPIO_EXTI_IRQHandler from bd0053 exact
+080036dc HAL_GPIO_Init from bd0053 exact
+08003890 HAL_GPIO_ReadPin from bd0053 exact
+080038a2 HAL_GPIO_WritePin from bd0053 exact
+080038b0 HAL_GetTick returns uwTick (12-byte body, matched with BD0053)
+080038bc HAL_IWDG_Init from bd0053 exact
+08003914 HAL_IWDG_Refresh from bd0053 exact
+08003924 HAL_IncTick from bd0053 masked
+0800393c HAL_Init from bd0053 exact
+08003958 HAL_InitTick from bd0053 masked
+080039ba HAL_LPTIM_IRQHandler from bd0053 exact
+080039e8 HAL_LPTIM_Init from bd0053 exact
+08003a2c HAL_NVIC_DisableIRQ from bd0053 exact
+08003a44 HAL_NVIC_EnableIRQ from bd0053 exact
+08003a5c HAL_NVIC_SetPriority from bd0053 masked
+08003a70 HAL_PWR_EnterSTOPMode from bd0053 exact
+08003ac4 HAL_RCCEx_PeriphCLKConfig from bd0053 exact
+08003c70 HAL_RCC_ClockConfig from bd0053 masked
+08003e44 HAL_RCC_GetSysClockFreq from bd0053 masked
+08003f1c HAL_RCC_OscConfig from bd0053 masked
+080044f4 HAL_RTC_IRQHandler_ from bd0053 exact
+08004570 HAL_SuspendTick from bd0053 exact
+08004584 HAL_SYSCFG_4498_ from bd0053 exact
+08004594 HAL_SYSTICK_Config from bd0053 masked
+080045cc HAL_ResumeTick from bd0053 exact
+08004688 HAL_TIM_Base_Start_IT from bd0053 exact
+080046b4 HAL_TIM_IRQHandler from bd0053 masked
+0800487e HAL_TIM_PWM_ConfigChannel from bd0053 masked
+08004a3c HAL_TIM_PWM_Start from bd0053 masked
+08004aa4 HAL_TIM_PWM_Stop from bd0053 masked
+08004d02 HardFault_Handler
+08004d08 iwdg_init from bd0053 masked
+08004d34 LPTIM1_IRQHandler
+08004d44 lptim_init from bd0053 masked
+08005000 NMI_Handler
+08005004 NVIC_SetPriority_ from bd0053 exact
+08005614 pls_cfg_defaults from bd0053 masked
+0800565c pls_fill from bd0053 masked
+080056a8 pls_init from bd0053 masked
+08005714 pls_send_marker from bd0053 masked
+08005750 pls_send_chunk from bd0053 masked
+080057f0 pls_send_config from bd0053 masked
+08005838 pls_cfg_pack3 from bd0053 masked
+08005884 pls_cfg_pack0 from bd0053 masked
+08005898 pls_cfg_pack2 from bd0053 masked
+080058d4 pls_cfg_pack1 from bd0053 masked
+08005900 PendSV_Handler
+08005b34 cfg_save from bd0053 masked
+08005b6c cfg_load from bd0053 masked
+08005bc0 RCC_GetHSIFreq_ from bd0053 masked
+08005bdc RTC_IRQHandler
+08005bec swd_pins_on from bd0053 masked
+08005c3c swd_pins_off from bd0053 masked
+08005d30 SVC_Handler
+08005d34 switch_adc_avg from bd0053 masked
+08005e50 heater_a_set_pct from bd0053 masked
+08005e6c heater_b_set_pct from bd0053 masked
+08006478 SystemClock_Config from bd0053 masked
+08006558 SystemClock_Config_sleep from bd0053 masked
+080065d4 board_init from bd0053 masked
+08006602 SysTick_Handler
+08006800 SystemInit from bd0053 exact
+0800682c TIM16_IRQHandler
+0800683c tim16_init from bd0053 masked
+08006984 TIM_Base_SetConfig from bd0053 exact
+08006a14 TIM_CCxChannelCmd from bd0053 exact
+08006a38 TIM_OC1_SetConfig from bd0053 exact
+08006ad4 TIM_OC2_SetConfig from bd0053 exact
+08006b84 TIM_OC3_SetConfig from bd0053 exact
+08006c30 TIM_OC4_SetConfig from bd0053 exact
+08006ca8 delay_unit from bd0053 exact
+08006cf0 vdd_mv from bd0053 masked
+08006de4 __ARM_common_switch8 from xf0013mb exact
+08006e00 __scatterload_copy from xf0013mb exact
+08006e10 __scatterload_zeroinit from bd0053 exact
