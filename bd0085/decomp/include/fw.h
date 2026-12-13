@@ -1,5 +1,5 @@
 /*
- * fw.h -- C view of the unidentified LiHV board firmware: register map, SRAM variables,
+ * fw.h -- C view of the BD0085 board firmware: register map, SRAM variables,
  * and prototypes for every function in src/fw.S (vendor HAL, runtime, application).
  *
  * Handles are passed as void * (hadc, htim3, htim16, ... from fw_ram.h); their layout is the Puya HAL one

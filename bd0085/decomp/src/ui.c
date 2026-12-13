@@ -1,7 +1,7 @@
 /* REPLACES: bcd_split fn_08000ae8 fn_08000b3c fn_08000b68 fn_080011f0 fn_08001270 fn_080012d4 fn_0800131c fn_08001494 fn_080014d4 fn_080014f0 fn_080015ac fn_08001628 fn_08001670 fn_080016a4 fn_08001734 fn_0800179c fn_080017c0 fn_08001818 fn_08001890 fn_0800190c fn_08001998 fn_080019c4 fn_08001a18 fn_08001b10 fn_08001c2c fn_08004ea8 fn_08004f00 fn_0800507c fn_08005ab8 fn_08007054 fn_0800707c */
 
 /*
- * ui.c -- screens and animations of the unidentified LiHV board.
+ * ui.c -- screens and animations of the BD0085 board.
  *
  * Everything here writes PWM bytes into the PLS916H frame g_pls_frame[144] (0x20000A65); the
  * driver (src/display.c) streams it to the chip from the main loop. The panel:

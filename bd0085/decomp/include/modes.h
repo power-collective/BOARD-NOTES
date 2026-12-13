@@ -1,5 +1,5 @@
 /*
- * modes.h -- operating modes of the unidentified LiHV board (src/modes.c, src/fire.c):
+ * modes.h -- operating modes of the BD0085 board (src/modes.c, src/fire.c):
  * RAM variables (correctly typed views of stock SRAM), flag bits, thresholds, and precise
  * prototypes of the functions this module owns and of the external ones it calls.
  *

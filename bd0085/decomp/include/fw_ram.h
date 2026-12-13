@@ -1,5 +1,5 @@
 /*
- * fw_ram.h -- the stock firmware's SRAM variables (unidentified LiHV board), at fixed addresses.
+ * fw_ram.h -- the stock firmware's SRAM variables (BD0085 board), at fixed addresses.
  *
  * Layout (ARMCC scatter table at 0x0800737C):
  *   0x20000000..0x20000763  .data (RLE-compressed image at 0x0800739C; 0x000..0x0BF = vector table copy)

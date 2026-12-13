@@ -1,4 +1,4 @@
-# Unidentified LiHV board firmware -- rebuildable source
+# BD0085 board firmware -- rebuildable source
 #
 #   make            build build/app.bin (+ build/full.bin = new app + stock config page, 64 KB)
 #   make verify     build with every C replacement off and check it is byte-identical to ../dumps/flash.bin

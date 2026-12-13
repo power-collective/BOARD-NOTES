@@ -1,5 +1,5 @@
 /*
- * display.h -- PLS916H 144-channel LED driver of the unidentified LiHV board: wire protocol
+ * display.h -- PLS916H 144-channel LED driver of the BD0085 board: wire protocol
  * constants, the stock configuration structure, frame buffer and driver state (src/display.c).
  *
  * Same driver code as BD0053 (bytes match modulo addresses), but bit-banged on GPIOB:

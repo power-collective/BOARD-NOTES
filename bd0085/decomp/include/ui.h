@@ -1,5 +1,5 @@
 /*
- * ui.h -- screens and animations of the unidentified LiHV board (src/ui.c): RAM variables,
+ * ui.h -- screens and animations of the BD0085 board (src/ui.c): RAM variables,
  * ROM tables and prototypes.
  *
  * The PLS916H frame g_pls_frame[144] (0x20000A65, include/display.h) holds one PWM byte per

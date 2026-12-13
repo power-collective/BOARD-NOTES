@@ -1,7 +1,7 @@
 /* REPLACES: fn_08000a90 fn_08000ab4 pls_latch_delay pls_cfg_defaults pls_fill fn_08005698 pls_init fn_080056d8 pls_send_marker pls_send_chunk pls_send_config pls_cfg_pack3 pls_cfg_pack0 pls_cfg_pack2 pls_cfg_pack1 fn_08001a10 */
 
 /*
- * display.c -- PLS916H 144-channel LED driver of the unidentified LiHV board, bit-banged on GPIOB.
+ * display.c -- PLS916H 144-channel LED driver of the BD0085 board, bit-banged on GPIOB.
  * The code is BD0053's driver (../../bd0053/decomp/src/display.c) with the pins moved:
  *
  *   PB6   CLK   idles low between bytes; data is taken on the rising edge

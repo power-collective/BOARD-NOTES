@@ -1,6 +1,9 @@
-# Unidentified LiHV device (attached 2026-12-12) — board marking not yet recorded
+# BD0085 v0.4 — Geekbar Pulse 2
 
-First contact over SWD, read-only. Not a Geekbar Clio.
+PCB marking: `BD0085 V0.4`, date `20250811`. Found in: Geekbar Pulse 2 (dual-coil, LiHV cell).
+This folder was first pushed as `unidentified-lihv-2026-12-12`, before the marking was read.
+
+First contact over SWD on 2026-12-12, read-only.
 
 | | |
 |---|---|

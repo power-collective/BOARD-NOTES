@@ -1,4 +1,4 @@
-/* Unidentified LiHV board firmware image. No bootloader: the vector table is at 0x08000000.
+/* BD0085 board firmware image. No bootloader: the vector table is at 0x08000000.
  * 0x0800F000 is the config page (128 B record, written by the firmware) -- the app must end below it. */
 MEMORY
 {
