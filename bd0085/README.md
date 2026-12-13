@@ -18,6 +18,15 @@ First contact over SWD on 2026-12-12, read-only.
 | Clocks on | GPIOA/B/F; PWR, DBG, TIM3 on APB1 |
 | GPIO MODER | A 6955F174, B 0001555A, F 00000010 |
 
+
+## Photos
+
+| | |
+|---|---|
+| [`photos/bd0085_mainboard_top.jpg`](photos/bd0085_mainboard_top.jpg) | Main board `BD0085_MB_V0.4`: USB-C, slide switch SW1, Q1/Q2 heater FETs with TV+1/TV+2/TB+/TB+2 pads, U3 = Puya MCU |
+| [`photos/bd0085_assembly_top.jpg`](photos/bd0085_assembly_top.jpg) | Assembly from above: mic/contact board, 13450 3.85 V 3.1 Wh LiHV cell, LED strip with the PLS916H at its end (RGB LED pads) |
+| [`photos/bd0085_assembly_angle.jpg`](photos/bd0085_assembly_angle.jpg) | Angled: microphone (puff sensor, `MIC_WK` net = PA5), contact springs, LED row along the strip edge |
+
 Closest known firmware by shared code (12-byte windows): bd0073 43 %, bd0053 41 %,
 xf0013mb 31 %, puya-vape 31 %, bd0099 31 %, geekbar-clio 28 %. Same vendor code
 family as the BD00xx boards, but not a copy of any dump in this repo.
