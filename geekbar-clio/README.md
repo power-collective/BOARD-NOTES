@@ -5,22 +5,22 @@ The reusable battery pod of a Geekbar Clio Platinum: one button, an 80x160 NV302
 daughter board that carries the coil, puff sensor and its own MCU. This board never drives a coil.
 The 64 KB internal flash was dumped and fully reviewed, and turned into rebuildable source in
 [`decomp/`](decomp/) (all 102 application functions in C, emulator-verified, byte-identical asm
-rebuild). Later corrections from the port are listed in [`decomp/README.md`](decomp/README.md) and
-are marked "(superseded: ...)" in the text below.
+rebuild). Corrections from the port are folded into the text below; each one is listed in the
+Corrections log at the end and in [`decomp/README.md`](decomp/README.md).
 
 ## At a glance
 
 | | |
 |---|---|
 | PCB marking | not recorded (MCU U4 marked Puya `F030EK48`; charger U8 `ETA6912`) |
-| Product | Geekbar Clio Platinum, detachable battery pod (coil is on the pogo-connected daughter board) |
+| Sold as | Geekbar Clio Platinum (the detachable battery pod; the coil is on the pogo-connected daughter board) |
 | MCU | Puya PY32F030x8 class (`F030EK48`, 32-pin QFN), Cortex-M0+ r0p1, 48 MHz (HSI ×2 PLL), 64 KB flash / 8 KB SRAM (measured); DBGMCU IDCODE `0x60001000`; G0-style RCC but F1-style USART |
 | Protection | none: `FLASH_OPTR` RDP `0xAA` (level 0), `FLASH_SDKR = 0x1F` (empty range), `WRPR = 0xFFFF` |
 | Firmware dump | [`dumps/flash.bin`](dumps/flash.bin) md5 `52124cfe20686fbeaad017bcc5e0a794`, read twice, identical. External P25Q16: `dumps/ext_flash.bin` md5 `2ba6e24018e892fdbfb0a2c25c187918` per the notes (read twice with per-4 KB checksums), **not present in this repo** |
-| Firmware status | rebuildable source in [`decomp/`](decomp/): all 102 application functions in C (134 HAL / runtime functions still asm), `make verify` rebuilds byte-identical, C build checked by Unicorn equivalence and boot-trace tests; not run on hardware |
-| Key pins | PA2 + PA3 = single-wire USART2 pod link (57600 8E1); PA6 = pod power (VIN2); PA0 = button; PA11 = charger status (active low, gates STOP); LCD on SPI1: PB3 SCK, PA12 MOSI, PA15 CS, PB5 DC, PB4 RESET; P25Q16 on SPI2: PF0 SCK, PB7 MOSI, PB6 MISO, PB8 CS; ADC ch5 = PA5, ch9 = PB1 (which one is the battery is disputed) |
+| Firmware status | rebuildable source in [`decomp/`](decomp/) (entry `app_main` `0x08008D40`, [decomp/src/fw.S:20075](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/fw.S#L20075)): all 102 application functions in C (134 HAL / runtime functions still asm), `make verify` rebuilds byte-identical, C build checked by Unicorn equivalence and boot-trace tests; not run on hardware |
+| Key pins | PA2 + PA3 = single-wire USART2 pod link (57600 8E1); PA6 = pod power (VIN2); PA0 = button; PA11 = charger status (active low, gates STOP); LCD on SPI1: PB3 SCK, PA12 MOSI, PA15 CS, PB5 DC, PB4 RESET; P25Q16 on SPI2: PF0 SCK, PB7 MOSI, PB6 MISO, PB8 CS; PA4 = output driven high by `bl_on` ([decomp/src/display.c:633](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/display.c#L633)), **not** the backlight (bench 2026-12-02); ADC ch5 = PA5, ch9 = PB1 (which one is the battery is open) |
 | Bring-up | IWDG (~3.9 s) has no DBGMCU freeze: halts longer than ~4 s reset the chip. BMP works via GDB scripts (pyrsp attach fails on this BMP); Debugprobe + probe-rs `--chip PY32F030x8` reads without halting. SWD dies in STOP (stock parks PA13/PA14) |
-| Open questions | which ADC channel is the battery (PA5 vs PB1) and what the ≈5.1 V node is; PA4 function; PB0 / PF1 / PA8 rails; ETA6912 role (charger only or VIN2 boost); BOOT0 location; NOR size (2 MB measured vs 4 MB in decomp notes) |
+| Open questions | which ADC channel is the battery: the live 2026-09-29 reading took the even DMA slots as ch5 / PA5, the code scans backward ([decomp/src/power.c:67](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/power.c#L67)) so the even slots `battery_read` averages ([decomp/src/power.c:171](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/power.c#L171)) are ch9 / PB1; needs a probe. What the ≈5.1 V node is; what PA4 drives (not the backlight); PB0 / PF1 / PA8 rails; ETA6912 role (charger only or VIN2 boost); BOOT0 location |
 
 ## Documents
 
@@ -37,14 +37,14 @@ are marked "(superseded: ...)" in the text below.
 - [`tools/snapshot.gdb`](tools/snapshot.gdb), [`tools/oneframe.gdb`](tools/oneframe.gdb), [`tools/frames.gdb`](tools/frames.gdb) — live peripheral / GPIO frame capture over the BMP
 - [`tools/funcs.py`](tools/funcs.py), [`tools/gpio_census.py`](tools/gpio_census.py) — function inventory / call graph and GPIO call-site census from the objdump listing
 - [`tools/frames.py`](tools/frames.py) — pyrsp frame capture; does not work with this BMP, kept for reference
-- Referenced in the text but **not in this repo**: `photos/`, `tools/stub/` (RAM stub, `lcdtest`, `rtc_test.py`, `dap.py`, `dump_ext.py`, `extract_assets.py`), `watch/`, `dumps/ext_flash.bin`
+- Referenced in the text but **not in this repo**, and not found anywhere in the parent py32-board-tools workspace either (searched 2026-12-16): `photos/`, `tools/stub/` (RAM stub, `lcdtest`, `rtc_test.py`, `dap.py`, `dump_ext.py`, `extract_assets.py`), `watch/` (the Clio port), `dumps/ext_flash.bin`. The original N32G031 watch app the port started from is `n32g031-tools/st7735-driver/watch/` (in the parent py32-board-tools workspace).
 
 ## Notes
 
 **Original heading:** Geekbar Clio Platinum — detachable battery pod
 
-Unmarked ARM MCU on a Geekbar Clio Platinum reusable battery pod. (superseded: the PCB
-photos show U4 marked Puya `F030EK48` — see "PCB") One button,
+Puya PY32F030 (U4 marked `F030EK48`, read from the PCB photos; the first pass took it for
+unmarked) on a Geekbar Clio Platinum reusable battery pod. One button,
 three pogo pins to a **daughter board that carries the coil, the puff sensor and
 its own MCU**, one colour TFT. This board never drives a coil; it talks to the
 daughter MCU over a single-wire UART on the pogo pins (see Firmware review).
@@ -129,10 +129,10 @@ TIM16 (PSC 47, ARR 3999) = **250 Hz** and TIM17 (PSC 23, ARR 199) = **10 kHz**.
 
 ## Display — 0.96" 80x160 RGB565 IPS TFT, **NV3023** controller, on SPI1
 
-It is a backlit TFT, not an OLED, and not an ST7735 (so `../st7735-driver` does not
-apply as-is: same geometry and window commands, different init and ID).
+It is a backlit TFT, not an OLED, and not an ST7735 (so `n32g031-tools/st7735-driver`, in the
+parent py32-board-tools workspace, does not apply as-is: same geometry and window commands, different init and ID).
 
-**Identified by reading the controller**, not inferred: `tools/stub` bit-bangs the
+**Identified by reading the controller**, not inferred: `tools/stub` (not in this repo) bit-bangs the
 3-wire-style read on the shared SDA line while the stock firmware is frozen.
 
 | Read | Result | Meaning |
@@ -153,7 +153,7 @@ Wiring (code **and** the live read, which only works with exactly this assignmen
 | CS | **PA15** | active low, pulsed per byte in `lcd_cmd`/`lcd_data`, held low for pixel streams |
 | DC | **PB5** | 0 = command, 1 = data |
 | RESET | **PB4** | 1 → 0 (500 ms) → 1 at init, low in STOP |
-| ~~Backlight~~ | PA4 | **not the backlight** (2026-12-02: driven low, the backlight stayed on). `0x0800236C` drives it high, and stock calls that before STOP together with pod-power-off, so high is the idle level; function unknown |
+| (not the backlight) | PA4 | `bl_on` (`0x0800236C`, [decomp/src/display.c:633](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/display.c#L633)) makes it a push-pull output and drives it high; stock calls it at boot, on wake, on screen-on and on the way into STOP together with pod-power-off ([decomp/src/system.c:537](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/system.c#L537)), so high is the idle level. **Not the backlight**: bench 2026-12-02, PA4 driven low, the backlight stayed on. Function unknown; the backlight enable is not identified (PB0 / PF1 are candidates) |
 | PB0, PF1 | outputs | low while running, high in STOP: active-low rail enables for backlight / panel / flash (not separated). Stock parks all panel and flash signals low or pulled down before raising them and re-inits the panel on wake |
 
 Other facts:
@@ -169,7 +169,9 @@ Other facts:
   `21`, `36=00`, clear, `29`.
 - Pixel data is big-endian RGB565, same wire order as the ST7735 boards.
 
-### Test pattern / orientation workflow (`tools/stub/lcdtest.*`)
+### Test pattern / orientation workflow (`tools/stub/lcdtest.*`, not in this repo)
+
+The stub sources and the `photos/` named below are not in this repo, and not found anywhere in the parent py32-board-tools workspace.
 
 `lcdtest.c` is a 2.6 KB RAM image (same slot, mailbox and injector as `stub.c`) that
 takes the display over from the frozen stock firmware: its own SPI1 setup (polled,
@@ -237,10 +239,10 @@ load. `clio_stub.py inject` now clears `EN` on all three DMA channels first.
 
 ## ADC — battery sense
 
-(superseded in part: the ADC scans backward and the DMA buffer holds 12 samples, so the
-even slots that `battery_read` averages are **ch9 / PB1**, not ch5 / PA5; which pin carries
-the battery needs a probe — see [`decomp/README.md`](decomp/README.md) and
-[`decomp/tools/notes_power.md`](decomp/tools/notes_power.md))
+The ADC scans **backward** ([decomp/src/power.c:67](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/power.c#L67)) into a **12-sample** DMA ring ([decomp/include/power.h:89](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/include/power.h#L89)),
+so the even slots that `battery_read` averages ([decomp/src/power.c:171](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/power.c#L171)) are **ch9 / PB1**, not ch5 /
+PA5 as this section first assumed. Which pin carries the battery still needs a probe (see
+[`decomp/tools/notes_power.md`](decomp/tools/notes_power.md)).
 
 `CHSELR = 0x220` → **channels 5 and 9**, matching the init at `0x080003E6`/`0x08000404`
 (`movs r0,#5` / `movs r0,#9`). `CFGR1 = 0x24C07007`: CONT=1, DMAEN=1, 12-bit, AWDEN=1.
@@ -261,15 +263,16 @@ results land in the **DMA1 CH1 circular buffer**:
 
 `CCR=0x35AF` (CIRC set), `CPAR=0x40012440` (ADC_DR), `CMAR=0x20000AD0`, `CNDTR=11`.
 
-Buffer at `0x20000AD0` holds 11 half-words, channels interleaved:
+Buffer at `0x20000AD0` holds **12** half-words ([decomp/include/power.h:89](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/include/power.h#L89)), channels interleaved
+(the live `CNDTR=11` is the down-counter mid-transfer, not the length; 11 slots were captured):
 
 ```
 0B7A 0D9E 0B7B 0D9B 0B7B 0DA8 0B7A 0D9E 0B7B 0D9E 0B7A
- ^ch5      ^ch9      (even index = ch5, odd index = ch9)
+ ^ch9      ^ch5      (backward scan: even index = ch9, odd index = ch5)
 ```
 
-Because the count is odd (11), the phase rotates — which is exactly why raw `DR`
-looked erratic. (superseded: the buffer holds 12 samples, not 11 — [`decomp/README.md`](decomp/README.md))
+Raw `DR` looked erratic because two channels alternate into it, not because of the
+buffer phase.
 
 ### Scaling — millivolts, from the firmware's own constant
 
@@ -277,7 +280,7 @@ looked erratic. (superseded: the buffer holds 12 samples, not 11 — [`decomp/RE
 
 ```c
 sum = 0;
-for (i = 0; i < 4; i++) sum += buf[2*i];   // EVEN index = ch5
+for (i = 0; i < 4; i++) sum += buf[2*i];   // EVEN index = ch9 (backward scan)
 avg = sum >> 2;
 if (avg > 0x0FFF) return cached;
 cached = avg;
@@ -341,6 +344,9 @@ buffer and DMA out of SPI1 (DMA ch2/ch3 `CPAR` = `SPI2_DR` / `SPI1_DR`, IRQ 9/10
 
 `dumps/ext_flash.bin` is the full 2 MB image, md5 `2ba6e24018e892fdbfb0a2c25c187918`
 (read twice through the stub with per-4 KB checksums; both passes identical). `tools/stub/extract_assets.py` cuts it into PNGs.
+Neither the image nor the script is in this repo or the parent workspace. The size is the chip's own
+answer (JEDEC capacity byte `0x15` = 2^21 bytes); the firmware's `0x003FFFFF` address mask
+([decomp/include/display.h:114](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/include/display.h#L114)) is only the 22-bit width of its address field, not the part size.
 
 ### Asset map (raw big-endian RGB565, no headers; offsets are the firmware's constants)
 
@@ -373,7 +379,7 @@ graphical UI, not "text only".
 > `decomp/tools/notes_*.md`).** Every claim below was re-derived from the code and checked by
 > emulator equivalence; hardware confirmation is still pending where noted.
 >
-> - **An external asset flash exists.** A 4 MB SPI NOR on SPI2 (PB6/PB7/PF0 AF pins, CS = PB8) holds
+> - **An external asset flash exists.** A 2 MB SPI NOR (P25Q16, JEDEC `85 60 15`) on SPI2 (PB6/PB7/PF0 AF pins, CS = PB8) holds
 >   all graphics. `fill_rect`'s fifth argument is a NOR address, not an RGB colour; the blit task
 >   DMAs NOR bytes straight into `SPI1->DR`. Only opcode 0x03 is used, which is why the RDID/SFDP
 >   search found nothing. The "no asset ROM / procedural UI" conclusion below is wrong.
@@ -398,9 +404,9 @@ Bare-metal superloop. **No RTOS**: `SVC` and `PendSV` vectors point at `bx lr` s
 nothing else in the array is executable. But `main()` (`0x0800020C`) copies the 48-word
 vector table to `0x20000000` and sets **`VTOR = 0x20000000`** — the image is built
 bootloader-ready (position-independent vector table) even though none is installed.
-Startup: `Reset → SystemInit 0x08007EF0 (reads factory trim at 0x1FFF0F00) → __main
+Startup: `Reset → SystemInit 0x08007EF0 (HSI trim halfword at 0x1FFF0F04: base 0x1FFF0F00 + 4) → __main
 0x080000C0 (scatter-load: RW image 0x08009274, 0x6F8 B compressed by 0x080001B4; ZI
-0x14A0 B) → main → app_main 0x08008D38` (never returns).
+0x14A0 B) → main → app_main 0x08008D40` (never returns). Trim read: [decomp/src/fw.S:18034](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/fw.S#L18034); `app_main` entry: [decomp/src/fw.S:20075](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/fw.S#L20075) (`0x08008D38` is the literal pool of the function before it).
 
 Stack: `0x20001B98`–`0x20002000` (1128 B). RAM `0x20000000`–`0x200000BF` is the vector
 table copy; app variables start at `0x200000C0`.
@@ -419,7 +425,7 @@ table copy; app variables start at `0x200000C0`.
 | 5/6/7 | `0x0800239D/23D9/2429` | EXTI0_1 / EXTI2_3 / EXTI4_15 — **enabled only around STOP** (wake sources), which is why EXTI looked unconfigured while running |
 | SysTick | `0x08007BB1` | 1 ms `HAL_IncTick` (tick var `0x200006EC`) |
 
-### Main loop (`app_main 0x08008D38`)
+### Main loop (`app_main 0x08008D40`)
 
 Init: `HAL_Init`, clocks (`0x08007B5C`), IWDG, NVM (`nvm_find_latest 0x08006B6C`),
 then a **warm-restart path**: if `RCC_CSR` bit 29 (IWDGRSTF) is set *and* the RAM
@@ -440,7 +446,7 @@ function: pod power on/off ×8, nvm load/save ×6, thresholds 0x5DC/0xBB8/0xD7A/
 | 0 | `0x08007430` (1456 B) | home screen; owns the **sleep decision** |
 | 1 | `0x0800623C` | screen with 3-colour bars (0xD6B8/0x8A6B8/0x1076B8) |
 | 2 | `0x080024A0` | fill-only screen, `bl_on`, timing 750/5000 |
-| 4 | `0x08006874` | **initial state at boot**; drops PB0/PF1 low, reads a pin (superseded: the boot screen drives no GPIO — [`decomp/README.md`](decomp/README.md)) |
+| 4 | `0x08006874` | **initial state at boot**; boot splash, then UI state 0 after 800 ticks; drives no GPIO ([decomp/src/ui.c:397](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/ui.c#L397)) |
 | 7 | `0x0800714C` | timed screen (`tick/250`, `tick/25` phases) |
 | 8 | `0x08000D34` | battery-% screen using the mV tables at `0x080091A0` |
 | 3,5,6 | none | |
@@ -464,9 +470,9 @@ Two byte paths to the panel exist: blocking (`0x08008C40/CE0`) and interrupt-dri
 (`lcd_cmd 0x08005A84`, `lcd_data 0x08005AD4`, used by the LCD init).
 
 Display control pins: **PA15 = CS, PB5 = DC, PB3 = SCK, PA12 = MOSI, PB4 = RESET**
-(1-0-1 pulse in LCD init, held low in STOP), **PA4 = backlight / panel enable**
-(`bl_on 0x0800236C`, 11 callers: boot, wake, screen-on) (contradicted 2026-12-02: with PA4
-driven low the backlight stayed on — see the Display wiring table), PB0 and PF1 are driven
+(1-0-1 pulse in LCD init, held low in STOP). **PA4** is driven high by `bl_on 0x0800236C`
+([decomp/src/display.c:633](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/display.c#L633); 11 callers: boot, wake, screen-on, STOP entry) but is **not the backlight**
+(bench 2026-12-02: PA4 driven low, backlight stayed on); its load is unknown. PB0 and PF1 are driven
 **high before STOP and low while running**.
 
 ### Pogo link — single-wire UART, 57600 8E1
@@ -477,8 +483,7 @@ driven low the backlight stayed on — see the Display wiring table), PB0 and PF
   `0x0800596A` sets PA2=IN/PA3=AF4 to listen. `rx_enable 0x2000016E` gates the ISR so
   the transmitter ignores its own echo.
 * **Pod → battery, 13 bytes** (ISR `0x08008814`): `5C` header … byte 12 = `33`.
-  Parsed fields: `[1]` = percentage (clamped ≤100 — superseded: not clamped, see
-  [`decomp/tools/notes_comms.md`](decomp/tools/notes_comms.md); `/10` → 0–10 bars; live copy
+  Parsed fields: `[1]` = percentage (not clamped, [decomp/src/comms.c:246](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/comms.c#L246); `/10` → 0–10 bars; live copy
   `0x20000352`), `[2]` → `0x200002D4`, `[3..4]` 16-bit → `0x200002D4`, `[5..8]` 32-bit
   big-endian → `0x20000374` (pod identity; a change triggers `level = value /
   ((([9]<<8|[10]) - 150) * 500)` clamped 0–4 into `0x20000378` — a 5-step gauge),
@@ -510,9 +515,8 @@ configures PA0 as input with pull-up; the pull-nudge test found no external pull
 While running it is sampled, not interrupt-driven: the 250 Hz tick (`0x08005414`)
 keeps a pressed counter `0x200002AC` and a released counter `0x200002B0`, and
 `button_task 0x080019CC` acts on them. In STOP it becomes **EXTI0, falling edge** (a
-wake source), and the power manager will not enter STOP while it is held.
-(superseded: the STOP gate is PA11 (charger status) reading high, not PA0 — see
-[`decomp/tools/notes_system.md`](decomp/tools/notes_system.md))
+wake source). STOP entry is gated on **PA11** (charger status) reading high, not on PA0
+([decomp/src/system.c:688](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/system.c#L688)).
 
 What a press does: held for > 5 ticks (≈ 24 ms) = one click (`0x200002BC`), which
 also zeroes the idle counter (keeps the screen awake). Once released for > 9 ticks
@@ -556,12 +560,11 @@ the bench/charger). Sequence: DeInit SPI1/SPI2/DMA/ADC/USART2/TIM16/TIM17; drop 
 clock to HSI (`0x08007AE0`); GPIO to low-power + **EXTI wake sources** (`0x08005BD4`):
 **PA0** (button, EXTI0_1), **PA2/PA3** (pod line activity, EXTI2_3 — the handler calls
 `0x08008B7C` to re-arm the UART), **pin 11** (charger status, EXTI4_15 — its handler
-clears the charger flag `0x200001E5`); LCD reset low, backlight off (superseded: the code calls
-`bl_on()` = PA4 high on the way into STOP — see
-[`decomp/tools/notes_system.md`](decomp/tools/notes_system.md)), PB0/PF1 high,
+clears the charger flag `0x200001E5`); LCD reset low, `bl_on()` = PA4 high ([decomp/src/system.c:537](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/system.c#L537); nothing
+here switches a backlight off), PB0/PF1 high,
 `pod_power_off`; then `HAL_PWR_EnterSTOPMode 0x08003DB0` (SLEEPDEEP + WFI). On wake:
 IWDG kick, re-init everything, `bl_on`. LPTIM1 is clocked and configured
-(CFGR=0xE00) but not running — possibly a periodic wake that is currently unused.
+(CFGR=0xE00) but not running while awake; `enter_stop` arms it as a single-shot each STOP round ([decomp/src/system.c:685](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/system.c#L685)).
 Display timeouts held in RAM: `0x2000037C` (7000 ms at init, 40000 live) and
 `0x20000384` (36000 / 35000).
 
@@ -608,7 +611,7 @@ no flash write/erase or RDID opcodes (read-only `03h` driver), no CRC use beyond
 clock enable, no I2C, no RTC use (the RTC is unclocked), no coil/heater control, no
 PWM output of any kind.
 
-## PCB (photos 2026-12-01, `photos/`)
+## PCB (photos 2026-12-01, `photos/`, not in this repo)
 
 Read off the silk and package markings; nothing here was probed.
 
@@ -627,7 +630,10 @@ Read off the silk and package markings; nothing here was probed.
 - ESD1 at the USB side, ESD2 at the RX pin. `B+1` / `B-1` are the cell pads.
 - The button and the SWD pads are not on the visible side.
 
-## Porting the `watch` app (`../st7735-driver/watch`) — feasibility
+## Porting the `watch` app — feasibility
+
+The app is `n32g031-tools/st7735-driver/watch/` (in the parent py32-board-tools workspace); the
+Clio port itself (`watch/`) and `tools/stub/` are not in this repo, and not found anywhere in the parent py32-board-tools workspace.
 
 **Verdict: feasible, and a slightly better host than the RAZ board it was written for.**
 It is a port of the hardware layer (four small files), not of the application.
@@ -637,10 +643,10 @@ It is a port of the hardware layer (four small files), not of the application.
 | MCU | Nations N32G031, M0, 64K/8K | PY32F030x8-class, M0+, 64K/8K | all register addresses change (GPIO `0x50000000`, G0-style RCC); same size budget — `watch_flash.bin` is 5.4 KB |
 | Panel | ST7735, 80x160, col +24 | NV3023, 80x160, col +24, row 0 | same geometry, same `2A/2B/2C` + big-endian RGB565; replace init table with the stock NV3023 sequence, `MADCTL` base `0x00` instead of `0xC8` |
 | Display bus | SPI1 mode 3, PB3/PB5, DC PB7, CS PA15, RST PB6 | SPI1 **mode 0**, PB3/**PA12**, DC **PB5**, CS PA15, RST **PB4** | pin table + CPOL/CPHA |
-| Backlight | PA6, active low | PA4, active **high** | one line |
+| Backlight | PA6, active low | **not identified** (PA4 is not it, bench 2026-12-02; PB0 / PF1 active-low rail enables are candidates) | find the pin first |
 | RTC | STM32-style BCD calendar, DIVS coarse (833 ppm/step) + `RTC_CALIB` | **F1-style 32-bit seconds counter**, 20-bit prescaler, `BKP_RTCCR.CAL` | `rtc.c` rewrite (see below) |
 | Wake / input | puff sensor on PA0 | **real button on PA0** (EXTI0 falling, pull-up) | simpler, and allows on-device time set |
-| ADC | ch1 battery, ch12 temp, ch13 vref | ch5 battery (PA5, `x6000>>12` = mV) (superseded: battery may be ch9 / PB1 — [`decomp/README.md`](decomp/README.md)), ch11 temp, ch12 vref | `adc.c` rewrite (G0-style ADC, `CHSELR`) |
+| ADC | ch1 battery, ch12 temp, ch13 vref | battery on ch9 / PB1 or ch5 / PA5 (open; `battery_read` averages ch9, [decomp/src/power.c:171](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/power.c#L171)), `x6000>>12` = mV, ch11 temp, ch12 vref | `adc.c` rewrite (G0-style ADC, `CHSELR`) |
 | Watchdog when RAM-injected | stock arms WWDG | stock arms **IWDG** (LSI, ≈3.9 s) | feed `0xAAAA`; `tools/stub` already does |
 | Debug / flashing | Glasgow, SWD gated in STOP | Debugprobe + probe-rs `PY32F030x8`, RDP level 0 | works today; stock is restorable from `dumps/flash.bin` |
 
@@ -723,8 +729,8 @@ the existing inject path, which exercises everything except the RTC.
 | PA1 | AN | |
 | PA2 | IN | **USART2_TX (AF4 when transmitting)** — same net as PA3 |
 | PA3 | AF4 | **USART2_RX** — pogo data wire; the pogo pin silk-screened "RX" |
-| PA4 | OUT, high | **backlight / LCD power enable** (`bl_on`) (contradicted 2026-12-02: not the backlight — see the Display wiring table) |
-| PA5 | AN | **ADC ch5 = battery sense** (superseded: may be inverted with PB1, the ADC scans backward — [`decomp/README.md`](decomp/README.md)) |
+| PA4 | OUT, high | driven high by `bl_on` ([decomp/src/display.c:633](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/display.c#L633)); **not the backlight** (bench 2026-12-02); load unknown |
+| PA5 | AN | **ADC ch5**: battery or the ≈5.1 V node (open; the backward scan makes `battery_read` average ch9, [decomp/src/power.c:171](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/power.c#L171)) |
 | PA6 | OUT, low | **pod power switch** (`pod_power_on/off`), low = off |
 | PA7–PA10 | AN | |
 | PA8 | OUT, low | driven low at boot and before STOP; purpose unknown |
@@ -734,7 +740,7 @@ the existing inject path, which exercises everything except the RTC.
 | PA14 | AF0 | **SWCLK — debug, not a board feature** |
 | PA15 | OUT | **display CS** (active low) |
 | PB0 | OUT, low | high in STOP, low in run — active-low enable (display/flash supply?) |
-| PB1 | AN | **ADC ch9** ≈5.1 V — VBUS vs pogo rail **unconfirmed** (needs Glasgow rail sweep) (superseded: per the backward scan ch9 / PB1 may be the battery — [`decomp/README.md`](decomp/README.md)) |
+| PB1 | AN | **ADC ch9**: the channel `battery_read` averages ([decomp/src/power.c:171](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/power.c#L171)); the live read put ≈5.1 V on it under the forward-scan assumption. Which pin is battery vs ≈5.1 V needs a probe |
 | PB2 | AN | |
 | PB3 | AF0 | **SPI1_SCK** |
 | PB4 | OUT, high | **LCD RESET** (1-0-1 at init, low in STOP) |
@@ -785,8 +791,9 @@ What this board taught that transfers to the next one. Process mistakes are in
    board; this board's only heater-relevant line is the **PA6 power switch**. No
    PWM exists anywhere. The safety focus moves from "gate pins" to "the pin that
    powers the other MCU".
-7. **ADC: read the DMA buffer, never `DR`; identify slots by value.** Two scanned
-   channels alternate into `DR`; the 11-slot circular buffer rotates phase. Scale
+7. **ADC: read the DMA buffer, never `DR`; identify slots from the scan direction.** Two
+   scanned channels alternate into `DR`; the 12-slot ring holds them in a fixed order, and
+   `CFGR1.SCANDIR` (backward here) decides which channel is the even slot. Scale
    comes from the firmware's own constant (`×6000>>12` ⇒ mV, ≈1.82:1 divider).
 8. **The cell is LiHV.** 4.30 V at rest is normal; the firmware's ladders end at
    4320/4350 mV. Don't read 4.3 V as "charging" on this class.
@@ -796,7 +803,7 @@ What this board taught that transfers to the next one. Process mistakes are in
     RAMWR plus a +24 offset is common to all 80x160 parts; the `0xFF A5` unlock hints
     at the family, but `RDDID` read back over the bidirectional SDA line (`33 30 23`)
     settles it in one transaction. Control pins: PA15 CS, PB5 DC, PB3 SCK, PA12 SDA,
-    PB4 RESET, PA4 backlight/enable (PA4 contradicted 2026-12-02: not the backlight).
+    PB4 RESET. PA4 is driven high by `bl_on` but is not the backlight (bench 2026-12-02).
 11. **There IS an asset store** (retraction of the earlier lesson). A 2 MB P25Q16 on
     SPI2 holds every pixel the unit shows. The earlier "no flash" argument stacked
     three weak negatives: an opcode search that could only find `9F/AB/90/5A` (the
@@ -888,8 +895,11 @@ Recorded so they are not repeated:
   switched-power pin is controlled by **PA6** via `pod_power_on/off()` (established from
   code); whether PA6 drives a FET directly or an enable is not known. Ground is the third.
 - **Where display assets come from** — resolved: external P25Q16 on SPI2, dumped
-  (`dumps/ext_flash.bin`).
-- **ADC ch9 / PB1 — UNCONFIRMED.** Reads ≈5.1 V. The unit **was on USB for the whole
+  (`dumps/ext_flash.bin`, not in this repo).
+- **Battery vs ≈5.1 V channel — UNCONFIRMED.** Live, the odd DMA slots read ≈5.1 V and the
+  even ones ≈4.29 V. The code scans backward ([decomp/src/power.c:67](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/power.c#L67)), so even = ch9 / PB1
+  and `battery_read` averages ch9; the 2026-09-29 pass assumed the opposite. Only a probe on
+  PA5 / PB1 settles which pin is which. For the ≈5.1 V node: the unit **was on USB for the whole
   session** (owner confirmed), so VBUS is the natural candidate, but that is
   correlation only: a boosted pogo rail would read the same while the charger is
   present, and the pod task's "ch9 > 2400 mV after asserting PA6" check fits either.
@@ -903,6 +913,8 @@ Recorded so they are not repeated:
 - **ETA6912 role** — charger only, or also the VIN2 boost? Needs the datasheet or a scope.
 - **PB0, PF1, PA8** — driven as outputs around STOP; which rail each gates is unknown.
 - **BOOT0** — not located (only matters for UART ISP; SWD is open).
+- **PA4** — driven high by `bl_on` ([decomp/src/display.c:633](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/display.c#L633)), including on the way into STOP, but
+  not the backlight (bench 2026-12-02). What it powers, and which pin does switch the backlight, is open.
 
 ## Tools
 
@@ -916,7 +928,7 @@ Recorded so they are not repeated:
 - `tools/frames.py` — pyrsp version, **does not work with this BMP**: pyrsp's attach
   expects a bare `T05` and this probe returns `T05thread:1;`. Kept for reference.
 
-- `tools/stub/` — **RAM stub + host driver** (2026-12-01). `stub.c` is a ~1 KB image
+- `tools/stub/` — **RAM stub + host driver** (2026-12-01; not in this repo, and not found anywhere in the parent py32-board-tools workspace). `stub.c` is a ~1 KB image
   loaded at `0x20000100` that masks interrupts, feeds the IWDG, and serves a mailbox
   (`0x20000BE0`, 4 KB buffer at `0x20000C00`): raw SPI-flash transactions, `03h`
   reads with a checksum, and bit-banged display register reads. `clio_stub.py
@@ -930,9 +942,10 @@ Recorded so they are not repeated:
   and `stoptest.c` — RTC and STOP-wake bench tests, see the porting section.
   `dap.py` — minimal CMSIS-DAP v2 SWD client over pyusb: one persistent session
   (sub-millisecond memory access, no halt) and probe-side timestamps per transfer.
-- `watch/` — **the watch app ported and running as a RAM image**; see `watch/README.md`.
+- `watch/` — **the watch app ported and running as a RAM image** (not in this repo, and not found anywhere in the parent py32-board-tools workspace).
+  The upstream N32G031 app is `n32g031-tools/st7735-driver/watch/` (in the parent py32-board-tools workspace).
   `watch_mock.py OUT.png [HH:MM] [--tier ...]` renders the `watch` time screen
-  pixel-for-pixel (font header and word tables read from `../st7735-driver`), for
+  pixel-for-pixel (font header and word tables read from `n32g031-tools/st7735-driver`), for
   `lcdtest.py image OUT.png -o 5`.
 - Ghidra headless (`-processor ARM:LE:32:Cortex`, base `0x08000000`) decompiles this
   image well once functions are seeded from the vector table and every `push {..,lr}`;
@@ -948,3 +961,24 @@ Note several other `/dev/cu.usbmodem*` devices are present; only 1101 is the BMP
 Capturing frames via `continue &` + `interrupt` in a single GDB session races
 ("Cannot execute this command while the target is running"). Use N independent
 short GDB invocations instead.
+
+## Corrections log
+
+| Date | File | Was | Now | Evidence |
+|---|---|---|---|---|
+| 2026-12-16 | README.md | SystemInit reads trim at `0x1FFF0F00` | reads the halfword at `0x1FFF0F04` (literal base `0x1FFF0F00`, `ldrh [r1,#4]`) | [decomp/src/fw.S:18034](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/fw.S#L18034) |
+| 2026-12-16 | README.md | `app_main 0x08008D38` | `app_main 0x08008D40` (`0x08008D38` is a literal pool word) | [decomp/src/fw.S:20075](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/fw.S#L20075) |
+| 2026-12-16 | README.md | PA4 = backlight / panel enable (with "contradicted" markers) | PA4 is driven high by `bl_on`, also before STOP; not the backlight; load unknown | [decomp/src/display.c:633](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/display.c#L633); bench test 2026-12-02 (Display wiring table) |
+| 2026-12-16 | README.md | watch-port table: backlight PA4 active high | backlight pin not identified | bench test 2026-12-02 |
+| 2026-12-16 | README.md | firmware-review corrections box: 4 MB SPI NOR | 2 MB P25Q16 (JEDEC `85 60 15`); `0x3FFFFF` is the firmware's 22-bit address mask | JEDEC read (SPI2 section); [decomp/include/display.h:114](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/include/display.h#L114) |
+| 2026-12-16 | README.md | ADC: even DMA slots = ch5 / PA5, 11-slot buffer (with "superseded" markers) | backward scan: even slots = ch9 / PB1, 12-slot ring; which pin is the battery stays open | [decomp/src/power.c:67](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/power.c#L67), [decomp/include/power.h:89](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/include/power.h#L89), [decomp/src/power.c:171](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/power.c#L171) |
+| 2026-12-16 | README.md | button: STOP not entered while PA0 held | STOP is gated on PA11 reading high | [decomp/src/system.c:688](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/system.c#L688) |
+| 2026-12-16 | README.md | STOP entry: "backlight off" | `bl_on()` (PA4 high); nothing switches a backlight off | [decomp/src/system.c:537](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/system.c#L537) |
+| 2026-12-16 | README.md | UI state 4 drops PB0/PF1 low and reads a pin | boot splash, no GPIO writes | [decomp/src/ui.c:397](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/ui.c#L397) |
+| 2026-12-16 | README.md | pod frame `[1]` percentage clamped ≤100 | not clamped | [decomp/src/comms.c:246](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/comms.c#L246) |
+| 2026-12-16 | README.md | LPTIM1 "possibly an unused periodic wake" | armed single-shot in every STOP round | [decomp/src/system.c:685](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/system.c#L685) |
+| 2026-12-16 | README.md | MCU "unmarked" | U4 marked Puya `F030EK48` | PCB photos 2026-12-01 (PCB section) |
+| 2026-12-16 | README.md | `photos/`, `tools/stub/`, `watch/`, `dumps/ext_flash.bin` referenced as present; `../st7735-driver` | marked "not in this repo" (not found in the parent workspace either); upstream watch app named as `n32g031-tools/st7735-driver/watch/` | workspace search 2026-12-16 |
+| 2026-12-16 | decomp/README.md | 4 MB SPI NOR; PA4 = backlight | 2 MB P25Q16; PA4 driven by `bl_on`, not the backlight | JEDEC `85 60 15`; bench 2026-12-02 |
+| 2026-12-16 | decomp/tools/notes_display.md | `0x003FFFFF` mask ⇒ 4 MB device (W25Q32 class); PA4 = backlight / panel supply | mask is 22 address bits; device is a 2 MB P25Q16; PA4 not the backlight | JEDEC `85 60 15`; [decomp/include/display.h:114](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/include/display.h#L114); bench 2026-12-02 |
+| 2026-12-16 | decomp/tools/notes_system.md | PA4 = backlight/LCD power; "backlight stays powered in STOP" | PA4 load unknown (not the backlight) | bench 2026-12-02; [decomp/src/system.c:537](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/system.c#L537) |

@@ -42,7 +42,9 @@ exists, the UI is drawn procedurally". The code says otherwise:
 
 So the "24-bit RGB colour constants" in the UI code are **byte addresses in an external SPI-NOR
 asset flash**, and `nbytes = w*h*2` is the sprite size. The address mask stored by `fn_08006584`
-(`nor_cfg_init`) is `0x003FFFFF`: a 22-bit, **4 MB** device (W25Q32 class), 3 address bytes.
+(`nor_cfg_init`) is `0x003FFFFF` ([decomp/include/display.h:114](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/include/display.h#L114)): a 22-bit address field, 3 address bytes. The
+mask is not the part size: the chip answers JEDEC `85 60 15` = Puya **P25Q16, 2 MB**
+(`../../README.md`, SPI2 section), and the asset data ends at `0x1E95E1`.
 Only opcode 0x03 (READ) is ever issued: no RDID (0x9F), no status reads, no writes, which is why
 the README's opcode search found no NOR driver.
 
@@ -58,7 +60,7 @@ write-only panel; the MOSI pin is not configured in this module (see open questi
 | **PA15** | **LCD chip select** (active low) | low at the start of every command frame and of every pixel stream, high only at the end of a frame (`lcd_write_cmd`, `lcd_write_data`, `lcd_cmd`, `lcd_data`, `lcd_clear`) |
 | **PB5**  | **LCD D/C** | low while the command byte goes out, high for its parameters (`lcd_write_cmd`), high during pixel streams; `lcd_cmd` drives it low, `lcd_data` drives it high -- these two are otherwise identical |
 | PB4  | LCD reset | 1 -> 0 -> 1 pulse at the top of `lcd_init`, delays 10 / 500 / 100 `delay_loop` units |
-| PA4  | backlight / panel supply enable | `bl_on`: output PP, speed 2, then high |
+| PA4  | output, driven high; **not the backlight** (bench 2026-12-02: PA4 low, backlight stayed on); load unknown | `bl_on`: output PP, speed 2, then high ([decomp/src/display.c:633](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/display.c#L633)) |
 | **PB8**  | **asset-flash chip select** | low in `fn_080065e4`, high in `fn_080028c4` before each job and in `HAL_SPI_MspInit` |
 | PB6 / PB7 / PF0 | SPI2 (AF3 / AF1 / AF3) | `HAL_SPI_MspInit`, SPI2 branch; speed 3 |
 | PB3 | SPI1 SCK (AF0) | board notes; not touched by this module |

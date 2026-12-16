@@ -1,5 +1,9 @@
 # Display path (src/lcd.c) — RAZ XD0007, N32G031
 
+> **Checked against `../../XD0007_BOARD.md` (2026-12-16):** the ms counter `ram_078` and the bus-watchdog counter
+> `ram_058` are incremented once per 1.008 ms fast tick ([decomp/src/system.c:853](https://github.com/power-collective/BOARD-NOTES/blob/main/raz-xd0007/decomp/src/system.c#L853)), so the
+> times in this note are already right; no ×2 correction applies. PB2 plays no part in the display path.
+
 Static analysis of the stock code (variants a, g1, w), checked by emulator equivalence tests.
 Addresses are image-a addresses.
 

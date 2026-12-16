@@ -21,7 +21,7 @@ The firmware has **two** distinct selector bytes (earlier drafts conflated them)
 
 | Var | Name | Values | Dispatched by |
 |---|---|---|---|
-| `0x200000f0` | **top-level MODE** | 0=idle/standby, 1=firing/heating, 2=charging | main loop `fcn.080068a8` |
+| `0x200000f0` | **top-level MODE** | 0=idle/standby (charging handled here), 1=firing/heating, 2=notify: timed fault/status screen ([decomp/src/modes.c:30](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0053/decomp/src/modes.c#L30)) | main loop `fcn.080068a8` |
 | `0x2000014d` | **UI/display sub-state** | 0–13 | `fcn.08001c98` (jump table) |
 | `0x200000f2` | **3-way switch position** | 0/1/2 (from PA2 ADC) | gates behavior everywhere |
 
@@ -130,14 +130,17 @@ void heater_set_power(int pct) {          // pct = 0..100
   `[TIM1+0x2C]` at `0x08006528/2c`. The immediates are **PSC = 0x2F = 47** (`0x0800642e`) and
   **ARR = 0x1F3 = 499** (`0x08006426`, `0xFF+0xF4`). (The duty math's 0x1F4=500 is the CCR
   full-scale = ARR+1.) So the counter runs at `TIM1_clk/48` and rolls over every 500 counts.
-- **Clock tree (resolved — SYSCLK = 24 MHz, confirmed on hardware):** `HAL_RCC_GetSysClockFreq`
+- **Clock tree: SYSCLK = 48 MHz** (HSI 24 MHz, PLL ×2; the C port shows `SystemClock_Config` turning
+  the PLL on with HSI as its source, [decomp/src/system.c:237](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0053/decomp/src/system.c#L237)). This section first read 24 MHz,
+  from the HSI setting alone, and called it "confirmed on hardware", but no measurement is recorded.
+  What that reading found: `HAL_RCC_GetSysClockFreq`
   returns one of two inline literals — **24000000** (`0x08003dd4`) or 48000000 (`0x08003dd8`) —
   selected by `RCC_CFGR[15:13]` (`>>0xd`, read at `0x08003d26`), the PY32 HSI_FS field. Boot OscConfig
   (`fcn.080060c0`, `0x08006100`) loads the factory HSI calibration halfword and OR's in bit15,
-  programming the **24 MHz** HSI point. APB/timer prescaler = 1 (no timer-clock doubling), so
-  timer_clk = SYSCLK = 24 MHz. Consistent with TIM16 (PSC=47/ARR=1000): 24e6/48/1000 = **500 Hz**.
-- **Heater PWM frequency = 1.000 kHz** (verified): 24 MHz / (PSC+1=48) / (ARR+1=500) = 1000 Hz,
-  active-low, per-channel duty `CCR = 500 − pct×5`. Coil current is chopped at 1 kHz.
+  programming the **24 MHz** HSI point, which is the PLL input. APB/timer prescaler = 1, so
+  timer_clk = SYSCLK = 48 MHz. TIM16 (PSC=47/ARR=1000): 48e6/48/1001 ≈ **1 kHz** (1.001 ms).
+- **Heater PWM frequency = 2 kHz**: 48 MHz / (PSC+1=48) / (ARR+1=500) ([decomp/src/fire.c:70](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0053/decomp/src/fire.c#L70)),
+  active-low at the gates; coil A (CH2) `CCR2 = 500 − pct×5`, coil B (CH4, low polarity) `CCR4 = pct×5`.
 - The "IRQ9" armed at fire-start (`fcn.08003904(9)`) is **DMA_CH1 = ADC-via-DMA** (IRQ9 on this
   part is DMA_CH1, confirmed by the vector table), i.e. it starts continuous coil/battery ADC
   sampling during the puff — **not** the heater drive, which is autonomous TIM1 hardware PWM.
@@ -175,7 +178,8 @@ positively located (*likely enabled*).
 - EXTI0 = a port-F pin, falling edge (charger/VIN-related, *inferred*).
 
 **Tick timebases:** SysTick = 1 ms (`SysTick_Config` @0x08004454, LOAD = SystemCoreClock/1000 − 1 =
-**23999** at 24 MHz, CTRL=7).
+**23999** as first read; that value is the 24 MHz HSI figure, so it is likely the HAL_Init setting from before the PLL switch, not re-checked; CTRL=7).
+The ms thresholds in §5b are counted in TIM16 ticks (1.001 ms at 48 MHz), not SysTick.
 TIM16 = 1 kHz second cadence. LPTIM1 = Stop-mode wake. `HAL_GetTick` = `0x08003770` reads
 `@0x20000218`. ISR→main handoff: EXTI writes state byte + edge counter `@0x20000104` + flags
 `@0x200000cc`; main polls those.
@@ -188,10 +192,10 @@ TIM16 = 1 kHz second cadence. LPTIM1 = Stop-mode wake. `HAL_GetTick` = `0x080037
 
 ---
 
-## 5b. Real-world timing (SYSCLK = 24 MHz, 1 ms SysTick — confirmed)
+## 5b. Real-world timing (SYSCLK = 48 MHz, 1 ms TIM16 tick)
 
 The state-machine thresholds are counted in loop "ticks" gated by the tick-pending flag
-(`0x200000cc` bit0), set once per ms by SysTick. They resolve to clean round seconds, which both
+(`0x200000cc` bit0), set once per ms by the TIM16 callback ([decomp/src/system.c:131](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0053/decomp/src/system.c#L131)). They resolve to clean round seconds, which both
 confirms 1 tick = 1 ms and reveals the real timeouts:
 
 | Threshold (ticks) | Seconds | Meaning |
@@ -204,7 +208,7 @@ confirms 1 tick = 1 ms and reveals the real timeouts:
 | 3000 / 5000 | 3 / 5 s | charging animation frame cadence |
 | 60000→20000 wrap | 60 s | free-running idle counter `ctr104` |
 
-Heater PWM: **1.000 kHz**, 1.00 ms period, active-low, 500-count resolution (duty = `pct×5`, so 1%
+Heater PWM: **2 kHz**, 0.5 ms period, active-low, 500-count resolution (duty = `pct×5`, so 1%
 power = 5 counts = clean 1%-of-full duty granularity).
 
 ---

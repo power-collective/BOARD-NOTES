@@ -21,7 +21,7 @@ dimmed by a software PWM in the TIM1 10 kHz interrupt, of which only one is ever
 | PA4 / PA3 / PA1 | RGB LED A, channels 0/1/2, **active high** | TIM1 IRQ via `HAL_GPIO_WritePin` |
 | PA10 / PA9 / PA8 | RGB LED B, channels 0/1/2, **active low** | TIM1 IRQ (always off, see below) |
 | PB6 / PB7 | PLS916H CLK / DIN of the inherited driver | only at boot (`pls_init`, `pls_fill(0)`) |
-| PA5 | sense input read every 1 ms in the TIM16 callback (high resets the idle timer; charger/VBUS?) | |
+| PA5 | **puff / airflow switch**, high while drawing ([modes.c:524](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0084/decomp/src/modes.c#L524), see `notes_modes.md`); also read every 1 ms in the TIM16 callback (high resets the idle timer) | |
 
 - The charlieplex pin table is ROM `0x080080D0`: 5 x `{GPIO port, u16 pin, u16 pad}`. `cp_init`
   (fn_08006574) ORs it into `g_cp_mask_a` (0x20000774 = 0x8000) and `g_cp_mask_b` (0x20000776 =
@@ -193,5 +193,4 @@ step.
 
 - RGB channel colours (is PA4 red?) and whether LED B is populated.
 - What the "01"/"04" code screen means (fn_080020C0, 0x200000E8 bit7).
-- PA5: charger/VBUS sense or the puff switch? (It only resets the idle timer here.)
 - The physical arrangement of the icon and of the 2-LED marker.

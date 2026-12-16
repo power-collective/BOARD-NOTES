@@ -3,9 +3,8 @@
 The board: BD0084 V0.3 (Geekbar family, same vendor code as BD0085 = Geekbar Pulse 2, BD0073, BD0053),
 PY32F030x8-class (64 KB flash, 8 KB SRAM), 48 MHz (SysTick RVR 47999). Live facts:
 `../live_snapshot_1.txt` (one-attach register dump) and the dumps in `../dumps/` (flash read twice,
-identical; SRAM dumped twice while halted). Project root: `BOARD_NOTES/bd0084/decomp/` inside the
-git worktree `/Users/name/blackmagic/py32-board-tools/BOARD_NOTES-wip-lihv` (never cd elsewhere, never
-run git commands).
+identical; SRAM dumped twice while halted). Project root: `BOARD_NOTES/bd0084/decomp/` in the
+BOARD-NOTES repository.
 
 **Closest sibling: BD0085 (`../../bd0085/decomp/`)** -- 171 of 226 functions match a BD0085 function
 byte-for-byte or up to addresses. `tools/bd0085_map.txt` lists, for every function here, its BD0085

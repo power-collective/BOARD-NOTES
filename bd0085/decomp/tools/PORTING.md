@@ -1,9 +1,9 @@
 # Porting the BD0085 board firmware to C: conventions
 
-The board: BD0085 v0.4 (Geekbar Pulse 2) LiHV vape board, PY32F030x8-class (64 KB flash, 8 KB SRAM), 48 MHz
+The board: BD0085_MB_V0.4 (Geekbar Pulse 2) LiHV vape board, PY32F030x8-class (64 KB flash, 8 KB SRAM), 48 MHz
 (SysTick RVR 47999). Live facts: `../README.md` and `../live_snapshot_2026-12-12.txt` (register
 dump, 20 GPIO frames, two RAM dumps `../dumps/sram_{1,2}.bin` 4 s apart). Project root:
-`BOARD_NOTES/bd0085/decomp/` (git worktree on branch wip/unidentified-lihv).
+`BOARD_NOTES/bd0085/decomp/` in the BOARD-NOTES repository.
 
 What is known so far:
 - PB6/PB7 toggle constantly: a **PLS916H 144-channel LED driver**, same driver code as BD0053

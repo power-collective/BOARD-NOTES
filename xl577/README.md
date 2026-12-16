@@ -7,7 +7,7 @@ Board found in a NORTH BAR disposable. Only bench observations so far: SWD acces
 | | |
 |---|---|
 | PCB marking | XL577 (date code not recorded) |
-| Product | NORTH BAR |
+| Sold as | NORTH BAR (model name not recorded) |
 | MCU | PY32F002Bx, Cortex-M0+, 24 KB flash / 3 KB RAM; clock not noted |
 | Protection | SDK protection programmed (`SDK_STRT`); RDP not recorded |
 | Firmware dump | none |
@@ -37,3 +37,8 @@ no pass-through behavior (doesn't trigger puff detector when powered via USB bus
 slightly unreliable SWD behavior with 5V SWD/SWC, more reliable with ~4v
 
 SDK_STRT programmed
+
+Searched 2026-12-16: the parent py32-board-tools workspace holds only a copy of these notes
+(`BOARD_NOTES-wip-lihv/XL577.md`) and mentions in the vapeusb research (`vapeusb/PLAN.md`,
+`vapeusb/research/R6_pullup_levels.md`) that cite the "SWD on CC1/CC2" line. No dump attempt,
+SDK range or further pins are recorded anywhere.

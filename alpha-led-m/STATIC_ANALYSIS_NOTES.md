@@ -3,9 +3,10 @@
 Target: PuyaSemi **PY32F002B / PY32C641**, Cortex-M0+ (ARMv6-M, Thumb).
 Board silkscreen `alpha-LED-M-V0.2`, date code 250820.
 **Product category: vape** (different brand/form factor from the BD0053/BD0073 boards, same
-category). See §4 — this image is the **display/indicator controller half**: it owns the LED
-array, the battery gauge, the puff *accounting* and the UI state machine, but it contains
-**no heater drive at all** (§4.5), which is a hard, exhaustively-checked negative result.
+category). See §4 — this image runs the whole board: the LED array, the battery gauge, the puff
+*accounting*, the UI state machine and the **two coil gates PA1 / PB0**, which it switches in
+software from the SysTick handler after a coil open / short check (§4.5; gates bench-confirmed in
+the README). No firing path gated on the puff flag `0x2000000a` was found (open, §4.5).
 Image: `alpha_led_m.bin`, 24 KB, md5 `04b782ece051e42d8f1ad81e15e52af7`, load `0x08000000`,
 **single program** (no bootloader split; one vector table at `0x08000000`, VTOR never relocated).
 Code+rodata end `0x08003c7e`; a lone 16-byte **config page at `0x08005f80`** sits in the last
@@ -14,8 +15,8 @@ Method: `../../RE_METHODOLOGY.md` §4 (static, radare2). Date: 2026-09-18.
 Sibling notes: `../bd0073/`, `../bd0099/`, `../xf0013mb/` — those are **PY32F030x8** parts with a
 different memory map. What carries over: the PLS916H-class LED bit-bang, the `Vrefcal*4095/raw`
 battery formula, the mV→% interpolation table, the flash-backed cumulative counter, and the
-low-battery lockout. What does **not**: BD0073's TIM1 heater channels, its ADC analog-watchdog
-sag cut-off, its DMA, and its puff-triggered coil drive — none of which exist here (§4.5).
+low-battery lockout. What does **not**: BD0073's TIM1 heater channels (the coils here are
+switched by GPIO in software), its ADC analog-watchdog sag cut-off and its DMA (§4.5).
 
 > **Static inference vs live-confirmed.** Everything below is static unless marked **[LIVE ✔]**
 > (agrees with the register snapshot taken on the running board, `snapshot_live_1.json`,
@@ -51,11 +52,11 @@ pin table; `tools/r2_show_fn.sh` = per-function listing helper.
 | **TIM1 CH3 on PB5 (AF2)**, PSC 2399, ARR 99, PWM1, CC3E, CC3P=0, MOE | `fcn.080006b0` (GPIOB pin 0x20 → AF2), `fcn.08000704` | CCMR2=0x0070, CCER=0x0100, PSC=0x95F, ARR=0x63, BDTR=0x8000 | ✔ |
 | TIM1 CH3 duty CCR3 is **software-animated** — the sole writer is `0x08002bd6` | animation engine `fcn.080033f0`, table `0x08003b38` | CCR3=0x2E=46 (mid-ramp) | ✔ (§4.2) |
 | **Breathing ramp period 3.0 s** (idle animation id 5: hold 1500 ms + fade 1500 ms, repeat 0xFF) | `0x08003b74` | measured **3.07 s** trough-to-trough | ✔ |
-| **No heater drive anywhere** — every GPIO drive site accounted for | 8 driver functions, exhaustive census §4.5 | only TIM1 CH3 enabled, no other timer running | ✔ |
+| **Coil gates PA1 / PB0 switched in software**, no timer channel on them | gate writes in `fcn.08002ec0` / `fcn.08002cf8`, modulator `fcn.08002e20` from SysTick, §4.5 | only TIM1 CH3 enabled; README bench test: PA1 / PB0 are the coil gates | ✔ |
 | **ADC ch9 → battery gauge**, two 11-entry mV→% tables | `fcn.08000c24`/`fcn.08000cdc` → `fcn.08000c38` | DR 1274–1281 → 3839–3860 mV | ✔ |
 | **Cell is 4.2 V type** (tables top out at 4120 / 4220 mV) | `0x08003a08`, `0x08003a1e` | — | ✔ static |
 | **Low-battery lockout** ≤3600 mV, clears ≥3760 mV | `fcn.08000a58` | — | ✔ static |
-| **Puff input = PB2** (polled, not EXTI) | `fcn.080009e0` reads `GPIOB_IDR & 4` | PB2 IN, idle 1 | ✔ |
+| **PB2 polled into flag `0x2000000a`** (not EXTI); firing requires PB2 LOW | `fcn.080009e0` reads `GPIOB_IDR & 4`; `fcn.08000fec` | PB2 IN, always 1; the mic is **PB3** (README bench test) | ✔ read / meaning open |
 | ADC: polled, CHSELR one channel at a time, SMPR=7, VREFEN | `fcn.08000468` (ADSTART→poll EOC→ADSTP→DR), `fcn.080005d4` init | CR=1, SMPR=7, CCR=0x00400000, CHSELR=0x200 | ✔ |
 | **ADC ch9 = VREFINT (internal)**, `VDD_mV = Vrefcal*4095/raw` | `fcn.08000b60`; `Vrefcal` from UID `0x1FFF0022/23` | DR=1299 → 4914000/1299 = 3783 mV | ✔ |
 | ADC also uses **ch1 and ch2** (external) | `fcn.080019d0` (mask 0x002), `fcn.08001958` (mask 0x004) | not visible in one snapshot (CHSELR left at 0x200) | ✔ consistent |
@@ -104,9 +105,9 @@ reset 0x080000E1  (fcn.080000de)
 | `0x2000005d` | **tick flag** | `fcn.08003170` IWDG kick → `fcn.08001ef0` buttons → `fcn.08000fec` animation step → `fcn.08001384` mode state machine |
 | `0x2000005e` | secondary | `fcn.08000b88` |
 
-Every iteration first calls `fcn.08002da8` (§4). There is **no interrupt anywhere** — SysTick's
-`CSR.TICKINT` is set but the SysTick vector slot is `0x00000000`, so the flags are set by polling
-`SYST_CSR.COUNTFLAG`, not by an ISR (§2).
+Every iteration first calls `fcn.08002da8` (§4). No NVIC interrupt is enabled; the one
+exception that runs is **SysTick** (`CSR.TICKINT` set, vector `0x08002F29` → `fcn.08002f28` →
+`fcn.080030ec`), which also runs the coil-gate modulator `fcn.08002e20` (§2, §4.5).
 
 `fcn.08002f78` — **peripheral init**, in order:
 
@@ -151,7 +152,7 @@ Function inventory (the ones that matter):
 | `fcn.08000ca8` / `fcn.08000ad4` | battery re-read + rate-limit / **10-sample battery average** |
 | `fcn.08000a58` | **low-battery lockout** — 3600 mV trip, 3760 mV release |
 | `fcn.08000c08` / `fcn.08000ab4` / `fcn.08000b30` | liquid counter set / read as % / **debit** |
-| `fcn.080009e0` | **puff detect** — polled PB2 + debounce, sets `0x2000000a` |
+| `fcn.080009e0` | polled PB2 + debounce, sets flag `0x2000000a` (PB2's meaning open, §4.3) |
 | `fcn.080033f0` | **LED animation engine**, table `0x08003b38` (the breathing ramp) |
 | `fcn.08002b40` | TIM channel config — contains the **sole `TIM1->CCR3` write** at `0x08002bd6` |
 | `fcn.080008fc` / `fcn.08000940` / `fcn.08000984` | LED-driver **START** / **STOP** / **byte** bit-bang (§10) |
@@ -167,7 +168,8 @@ Function inventory (the ones that matter):
 | `fcn.08001914` / `fcn.08000fec` | animation-step frame fetch / dispatch |
 | `fcn.08001384` | **mode state machine**, `switch` on `0x2000001a` via `fcn.08003360` |
 | `fcn.08003360` | `__ARM_common_switch8` |
-| `fcn.08002da8` | main-loop pre-step: in mode 10, sample PB0/PA1 and snapshot two percentages |
+| `fcn.08002da8` | main-loop pre-step: in mode 10, wait for both coil gates off (PB0/PA1 high) and snapshot two percentages |
+| `fcn.08002e20` / `fcn.08002ec0` / `fcn.08002cf8` | coil-gate modulator (from SysTick) / gate update / both gates off (§4.5) |
 | `fcn.0800304c` | **sleep entry** — §9 |
 | `fcn.08003184` | **wake / re-init** — §9 |
 | `fcn.08003028` | STOP loop body (LPTIM start, WFE, IWDG kick) |
@@ -206,9 +208,9 @@ Function inventory (the ones that matter):
 never run. The EXTI lines are armed as **events** (EMR), not interrupts, precisely because no
 IRQ is enabled (§9).
 
-SysTick is the one exception in principle (exception 15, not gated by ISER) and its `CSR.TICKINT`
-*is* set — but the SysTick slot points at `fcn.08002f28` → `fcn.080030ec`, and the loop flags are
-driven by polling. Treat the firmware as **fully polled, interrupt-free**.
+SysTick is the exception (exception 15, not gated by ISER): `CSR.TICKINT` is set and the slot
+points at `fcn.08002f28` → `fcn.080030ec`, which runs every 400 µs and calls the coil-gate
+modulator `fcn.08002e20` ([tools/full_disasm.txt:7132](https://github.com/power-collective/BOARD-NOTES/blob/main/alpha-led-m/tools/full_disasm.txt#L7132); §4.5). Everything else is polled.
 
 ## 3. Clocks, timing constants, peripheral census, and the pin map
 
@@ -256,7 +258,7 @@ The prompt's working assumption of a 1 ms tick gives 9.6 MHz; the code says othe
 
 | Peripheral | literal | inline | **total** | Verdict |
 |---|---:|---:|---:|---|
-| **GPIOA** | 6 | **30** | **36** | dominant — LED bit-bang CLK/DIN, indicators, sensor excitation |
+| **GPIOA** | 6 | **30** | **36** | dominant — LED bit-bang CLK/DIN, coil 2 gate (PA1), coil-sense excitation (PA5) |
 | GPIOB | 18 | 0 | 18 | TIM1 CH3 AF pin, buttons, one output |
 | EXTI | 14 | 0 | 14 | wake events only |
 | RCC | 14 | 0 | 14 | |
@@ -322,8 +324,8 @@ they are never written.
 
 **alpha-LED-M-V0.2 is a vape**, and this 24 KB image is its **UI and battery-management half**.
 It owns the 64-channel LED array, the battery gauge, the puff-time accounting, the liquid-remaining
-estimate, the button UI, and deep sleep. It contains **no heater drive** — see §4.5, which is an
-exhaustive negative result, not an absence of evidence.
+estimate, the button UI, deep sleep, and the **two coil gates** (switched in software, §4.5).
+The pin roles below are corrected to the README's bench-tested pin map.
 
 ### 4.1 Pin map
 
@@ -332,14 +334,14 @@ exhaustive negative result, not an absence of evidence.
 | **PA6** | OUT | **LED driver CLK** (bit-bang, §10) |
 | **PA7** | OUT | **LED driver DIN** (bit-bang, §10) |
 | **PB5** | AF2 | **TIM1_CH3 PWM**, 100 Hz, PWM1 active-high, duty = CCR3/100 — the **LED-array master brightness / dimming** line. §4.2 |
-| **PC1** | OUT | driven **high** once, inside the LED-driver START primitive `fcn.080008fc` — an LED-driver latch/enable strobe. Live low (idle). |
-| **PA1** | OUT | **battery/level indicator LED #2** — high when `level[1] > level[3]` (`fcn.08002ec0`). Live high. |
-| **PB0** | OUT | **battery/level indicator LED #1** — high when `level[1] > level[2]` (`fcn.08002ec0`). Live high. |
-| **PA5** | OUT | **analog-sensor excitation / divider pull** — held HIGH normally, driven LOW for a 20 ms settle across each ch1/ch2 conversion, then restored HIGH (`fcn.08001958`/`fcn.080019d0`). Live high (idle). |
-| **PB2** | IN | **puff / draw sensor** — polled level, §4.3. Idle 1 (no draw). |
-| **PB3** | IN | **button 1** / external hold (also blocks sleep). Idle 0. |
-| **PB1** | IN, pull-up | **button 2**, multi-press decoded. Idle 1 (released). |
-| **PA3, PA4** | ANALOG | ADC ch1 / ch2 (order open, §12.7) — resistive sense with PA5 excitation |
+| **PC1** | OUT | listed under `fcn.080008fc` in the census, but the README found no PC1 write in that function's disassembly; function **unknown** (bench: toggling it had no visible effect). Live low. |
+| **PA1** | OUT | **coil 2 gate**, active-low P-FET (README bench test); LOW = on. Driven by `fcn.08002ec0` (on while `[0x51] <= [0x53]`). Live high (off). |
+| **PB0** | OUT | **coil 1 gate**, active-low P-FET (README bench test); LOW = on. Driven by `fcn.08002ec0` (on while `[0x51] <= [0x52]`). Live high (off). |
+| **PA5** | OUT | **coil-sense excitation**: LOW for 20 ms across each ch1/ch2 conversion drives both outputs through a ≈6.8 Ω leg (README bench test), HIGH otherwise (`fcn.08001958`/`fcn.080019d0`). Live high (idle). |
+| **PB2** | IN | **open**: polled into flag `0x2000000a` (§4.3), and firing requires it LOW (§4.5). Always read 1. Likely the `det` / `ok` line from the charge board (README). |
+| **PB3** | IN | **mic / puff sensor**, idles LOW, asserts HIGH (README bench test). Also blocks sleep. |
+| **PB1** | IN, pull-up | **button**, cycles the power level (README bench test). Idle 1 (released). |
+| **PA3, PA4** | ANALOG | ADC ch1 / ch2 (order open, §12.7) — the coil-sense inputs read with PA5 excitation |
 | PA0, PB4, PB7 | ANALOG | reset default, never configured |
 | PA2, PC0 | AF0 | **SWD** pins, reset default |
 
@@ -349,7 +351,7 @@ The coordinator's measurement settles this, and the static image explains it exa
 
 - **The sole writer of `TIM1->CCR3`** in the entire image is `0x08002bd6`
   (`str r0, [r2, 0x3c]`, inside the generic TIM channel-config helper `fcn.08002b40`).
-  There is no puff-gated, kHz-rate, or duty-solver path anywhere.
+  No timer channel reaches the coil gates; the coils are switched in software (§4.5).
 - CCR3 is driven by an **animation engine**, `fcn.080033f0(anim_id)`, reading a
   **12-byte-per-entry table at `0x08003b38`**. Entry layout
   `{u8 n_steps, u16 fade_in, u16 hold, u16 fade_out, u16 gap, u8 repeats}`, all u16 fields
@@ -368,25 +370,24 @@ The coordinator's measurement settles this, and the static image explains it exa
 
   **Animation id 5 is 1500 + 1500 = 3000 ms trough-to-trough, repeating forever** — the measured
   **3.07 s breathing ramp** [LIVE ✔]. Live `CCR3 = 46` is a mid-ramp sample of exactly this.
-- A heater would need kHz-rate PWM (this is 100 Hz), a duty solver (BD0073 has
-  `fcn.08000a84`, a constant-RMS-voltage solver — there is **no equivalent here**), and a puff
-  gate on the timer. None of the three exists.
+- The coils are not on a timer at all: PA1 / PB0 are GPIO gates switched by a 50-step software
+  modulator from SysTick (§4.5).
 
-### 4.3 Puff detection — **PB2, polled**
+### 4.3 PB2 polled into flag `0x2000000a` (physical meaning open)
 
 `fcn.080009e0`, called every tick from `fcn.08000b88`:
 
 ```
 raw = (GPIOB->IDR & 4) ? 1 : 0             // PB2
 if (debounce(raw, state @0x20000011))      // fcn.08002cb6, 4-byte {last, timer, reload, stable}
-    if (state.stable == 1) {               // draw detected
+    if (state.stable == 1) {               // PB2 high
         if (0x20000015 == 0) {             // rising edge, once per puff
             0x20000015 = 1
             v = VDD_mV()                   // fcn.08000b60
             0x2000000b = battery_pct(v - 20) + 2   // fcn.08000c24
             fcn.08000c08()                 // recompute liquid counter
         }
-        0x2000000a = 1                     // PUFF ACTIVE flag
+        0x2000000a = 1                     // called the "puff flag" below
     } else
         0x2000000a = 0
 ```
@@ -398,8 +399,10 @@ The debounce helper `fcn.08002cb6(value, state4)` is shared with both buttons.
 1. the `0x080013e0` arm of the state machine — idle → active mode transition;
 2. the `0x080015de` arm — the **puff display/accounting** path (below).
 
-It never reaches a GPIO write or a timer register. **The puff flag drives the display and the
-counters, not a coil.**
+The flag itself never reaches a GPIO write or a timer register. PB2's level does matter to the
+coils: firing requires PB2 **LOW** (§4.5), and PB2 has read HIGH in every capture. The mic is
+PB3 (README bench test), so PB2 is probably a charge-board status line (`det` / `ok`), not a
+draw sensor; that is still open.
 
 ### 4.4 Puff accounting, liquid remaining, and the safety thresholds
 
@@ -441,52 +444,62 @@ counters, not a coil.**
 | **Post-puff hold** | `0x08001626`, `0x080015d0` | `0x96 = 150` ticks = **60 ms**; `0x32 = 50` ticks = **20 ms** |
 | **Battery-% rate limit** | `fcn.08000ca8` | the displayed % may only fall, and only if the new value is ≥ 25 below the old (`adds r0, 0x19`) — anti-flicker |
 
-Note what is **absent** versus BD0073: there is **no max-puff timeout** (no 9000 ms constant, and
-nothing that would need one — there is no coil to time out), **no coil open/short check**, and
+Note what is **absent** versus BD0073: there is **no max-puff timeout** (no 9000 ms constant) and
 **no ADC analog-watchdog sag cut-off** (`TR = 0x0fff0000`, `IER = 0`, AWD bits clear — §6.1).
-All three are heater-side protections, and all three are missing for the same reason.
+There **is** a coil open / short check: mode 9 flags `R <= 700` and `R >= 3000` (mΩ) before
+firing (§4.5).
 
-### 4.5 **No heater drive exists in this image** — the exhaustive check
+### 4.5 Coil drive — two gates switched in software, no timer channel
 
-This is the load-bearing negative result, so it was established four independent ways:
+Corrected 2026-12-16. The first pass called this a "no heater drive" image; the bench tests in
+the README (PA1 / PB0 are the coil gates, active-low P-FETs) overturned that, and a re-read of
+the listing finds the software path that switches them. Every pin write goes through four
+2-instruction thunks — `fcn.080023a8`/`fcn.080023ac`/`fcn.080023b0` write **BSRR (+0x18) =
+HIGH**, `fcn.080023a0`/`fcn.080023a4` write **BRR (+0x28) = LOW** — and a census of their call
+sites (29 sites, 8 calling functions) is complete:
 
-1. **Only one timer runs.** Live `APBENR2 = 0x00100800` = TIM1 + ADC only; TIM14 is unclocked and
-   its only literal is a dead capability test (§3.3). LPTIM is the sleep alarm (§7). TIM1 has
-   exactly one enabled channel, `CCER = 0x0100` = CC3E, and CH1/CH2/CH4 have `CCR = 0` with their
-   enable bits clear [LIVE ✔]. So there is no second PWM channel to be a coil driver.
-2. **Every GPIO output drive site is accounted for.** All pin set/reset traffic goes through four
-   2-instruction thunks — `fcn.080023a8`/`fcn.080023ac`/`fcn.080023b0` write
-   **BSRR (+0x18) = drive HIGH**, and `fcn.080023a0`/`fcn.080023a4` write
-   **BRR (+0x28) = drive LOW**. A complete census of their call sites
-   (29 sites, 8 calling functions, **no others anywhere in the image**):
+| Caller | Pins | Purpose |
+|---|---|---|
+| `fcn.080008fc` | PA6, PA7, **PC1** | LED-driver **START** framing |
+| `fcn.08000940` | PA6, PA7 | LED-driver **STOP** framing |
+| `fcn.08000984` | PA6, PA7 | LED-driver **byte shift-out** |
+| `fcn.080008d8` | PA6, PA7, PC1 | pre-sleep park |
+| `fcn.08001958` | PB0, PA1, **PA5** | coil-sense read, ADC ch2: both gates HIGH (off), PA5 LOW (excitation on) for 20 ms |
+| `fcn.080019d0` | PB0, PA1, **PA5** | coil-sense read, ADC ch1: same |
+| `fcn.08002cf8` | PB0, PA1 | **both gates HIGH = both coils off**, and clear the run flag `0x20000050[0]` ([tools/full_disasm.txt:6566](https://github.com/power-collective/BOARD-NOTES/blob/main/alpha-led-m/tools/full_disasm.txt#L6566)) |
+| `fcn.08002ec0` | PB0, PA1 | **gate update**: PB0 LOW (coil 1 on) while `[0x51] <= [0x52]`, PA1 LOW (coil 2 on) while `[0x51] <= [0x53]`, else HIGH ([tools/full_disasm.txt:6843](https://github.com/power-collective/BOARD-NOTES/blob/main/alpha-led-m/tools/full_disasm.txt#L6843)) |
 
-   | Caller | Pins | Purpose |
-   |---|---|---|
-   | `fcn.080008fc` | PA6, PA7, **PC1** | LED-driver **START** framing |
-   | `fcn.08000940` | PA6, PA7 | LED-driver **STOP** framing |
-   | `fcn.08000984` | PA6, PA7 | LED-driver **byte shift-out** |
-   | `fcn.080008d8` | PA6, PA7, PC1 | pre-sleep park |
-   | `fcn.08001958` | PB0, PA1, **PA5** | ADC ch2 read — 20 ms PA5-low settle |
-   | `fcn.080019d0` | PB0, PA1, **PA5** | ADC ch1 read — 20 ms PA5-low settle |
-   | `fcn.08002cf8` | PB0, PA1 | park the two indicator LEDs low |
-   | `fcn.08002ec0` | PB0, PA1 | **set the two indicator LEDs** from the level comparison |
+The firing chain, from the listing (static, not yet seen on hardware because the coils were
+removed):
 
-   Plus direct register writes only inside `MX_GPIO_Init` `fcn.080031d0` and the TIM1 teardown
-   `fcn.080039a4`. **Not one pin is held for a puff-length interval**, and not one drive site sits
-   downstream of the puff flag `0x2000000a`.
-3. **The four pins that idle HIGH are all explained.** PA1/PB0 are the indicator LEDs (driven high
-   by `fcn.08002ec0` because the pack is charged); PA5 is the sensor excitation left high after
-   the last ADC read; PA7 is the LED-driver DIN line, which idles high after `fcn.08000940`'s STOP
-   framing. PC1 idles low, consistent with being a strobe that is only pulsed. None of them is a
-   FET gate held on.
-4. **The heater-side software is absent too** — no duty solver, no coil-resistance check, no
-   max-puff timer, no over-current/AWD path, no COMP (§5).
+1. `fcn.08000fec` pops an input event from the queue that the button / mic handler
+   `fcn.08001ef0` fills. On an "asserted" event it fires **only if PB2 reads LOW**
+   ([tools/full_disasm.txt:2401](https://github.com/power-collective/BOARD-NOTES/blob/main/alpha-led-m/tools/full_disasm.txt#L2401)) and `0x2000003a[0x14] != 0`; then it turns both gates off and sets mode
+   **9** ([tools/full_disasm.txt:2422](https://github.com/power-collective/BOARD-NOTES/blob/main/alpha-led-m/tools/full_disasm.txt#L2422)). On the matching release event it calls `fcn.08002cf8` (gates off).
+   Which pin's event this is was not mapped; PB3 (the bench-confirmed mic) is the candidate.
+2. Mode 9 (`0x08001420`, in `fcn.08001384`) measures both coils (`fcn.08001958` / `fcn.080019d0`,
+   §6.4), flags `R <= 700` ([tools/full_disasm.txt:2948](https://github.com/power-collective/BOARD-NOTES/blob/main/alpha-led-m/tools/full_disasm.txt#L2948)) as short (`0x20000038` bit 0) and `R >= 3000` as
+   open (bit 3), loads the per-level targets from the table at `0x08003B2C`, sets both on-times
+   `0x2000003a[8]` / `[9]` to 100, starts the modulator with `fcn.08002e78` ([tools/full_disasm.txt:3035](https://github.com/power-collective/BOARD-NOTES/blob/main/alpha-led-m/tools/full_disasm.txt#L3035)),
+   applies the gates, and moves to mode 10 ([tools/full_disasm.txt:3037](https://github.com/power-collective/BOARD-NOTES/blob/main/alpha-led-m/tools/full_disasm.txt#L3037)).
+3. The modulator `fcn.08002e20` ([tools/full_disasm.txt:6735](https://github.com/power-collective/BOARD-NOTES/blob/main/alpha-led-m/tools/full_disasm.txt#L6735)) runs from the **SysTick handler**
+   `fcn.08002f28` → `fcn.080030ec` every 400 µs ([tools/full_disasm.txt:7132](https://github.com/power-collective/BOARD-NOTES/blob/main/alpha-led-m/tools/full_disasm.txt#L7132)): while `0x20000050[0]` is set
+   it counts `[0x51]` 0..49 (a **50-step, 20 ms frame**, [tools/full_disasm.txt:6751](https://github.com/power-collective/BOARD-NOTES/blob/main/alpha-led-m/tools/full_disasm.txt#L6751)), calls `fcn.08002ec0`
+   each step, and at the end of each frame reloads the two on-times as `[0x3a+8] / 2` and
+   `[0x3a+9] / 2`.
+4. Mode 10 waits in `fcn.08002da8` for both gates to be off between pulses (PB0 and PA1 HIGH,
+   `[0x51] >= 3`) before sampling VDD; `fcn.08001284` returning 1 stops the drive (gates off).
 
-**Interpretation.** This is a **two-chip vape**: the alpha-LED-M module is the display/gauge
-board, and the coil is driven by a separate controller (or a discrete draw-switch + FET) elsewhere
-in the device. The PB2 draw signal arrives here as an *input* so the module can animate the LEDs
-and debit the puff counter, while the actual firing happens off-board. That also explains why the
-part is a 24 KB PY32F002B with no DMA and one timer — it never needed heater-grade control.
+So there is no timer PWM on the coils (TIM1 runs only CH3, the LED dimming on PB5; TIM14 is
+unclocked), but there is a software on-time modulator with a coil open / short check. What is
+**not** in the image: a max-puff timeout constant like BD0073's 9000 ms and an ADC
+analog-watchdog sag cut-off (§4.4, §6.1).
+
+**Open:** no firing path was found that is gated on the puff flag `0x2000000a` (§4.3); firing
+is gated on an input event plus PB2 LOW. Which event (PB3 mic vs PB1 button) starts it, what
+`0x2000003a[0x14]` enables, and how `fcn.08002d50` (`V²/Vref² × 100`, the form of a
+constant-RMS duty) feeds `[0x3a+8]` / `[9]` were not traced. A puff with a coil or a
+0.8–1.8 Ω dummy load fitted settles all three.
 
 ### 4.6 The UI state machine
 
@@ -503,17 +516,20 @@ tick: `0x2000001c` (−1) and `0x20000020` (−20). Recovered arms:
   render the battery/liquid screen (`fcn.0800283c`); if set, render the live puff screen
   (`fcn.08002854`), refresh the settled battery % through table B every **6500 ticks (2.6 s)**,
   and debit the liquid counter.
-- **Mode 7 — sensor measure**: `fcn.08001958` (ch2) and `fcn.080019d0` (ch1) → `0x2000003a+4`/`+6`,
-  compared against `0xAF<<2 = 700`.
+- **Mode 9 — coil check and fire** (`0x08001420`; the first pass called this arm mode 7, but the
+  `switch8` table at `0x080013b5` sends index 9 here, and `fcn.08000fec` writes 9 before it,
+  [tools/full_disasm.txt:2422](https://github.com/power-collective/BOARD-NOTES/blob/main/alpha-led-m/tools/full_disasm.txt#L2422)): `fcn.08001958` (ch2) and `fcn.080019d0` (ch1) → `0x2000003a+4`/`+6`,
+  compared against `0xAF<<2 = 700` and `3000`; then the gate modulator starts and the mode
+  becomes 10 (§4.5). The other arm numbers were not re-checked against the table.
 - **Mode 10** is the live one [LIVE ✔] (PC anchor `0x08002dac`): `fcn.08002da8` sees `mode == 0xA`,
-  requires **PB0 and PA1 both high** (both indicator LEDs lit) and `0x20000050[1] >= 3`, then
-  snapshots VDD and two percentages and advances to mode 2.
+  requires **PB0 and PA1 both high** (both coil gates off, i.e. between pulses) and
+  `0x20000050[1] >= 3`, then snapshots VDD and two percentages and advances to mode 2.
 - Animation ids are dispatched with `fcn.080033f0(id)` from 12 sites: id 5 (breathe forever) is
   the idle state, id 12 the puff screen, ids 0–7 per the §4.2 table.
 
 `fcn.08002d50(sel)` is the **level-bar percentage**: `(V_sel² × 100) / V_ref²`, clamped 0..100 —
-a power ratio against the measured supply, which is what feeds the PB0/PA1 indicator comparison
-in `fcn.08002ec0`.
+a power ratio against the measured supply, the form of a constant-RMS duty; how it feeds the
+gate on-times `[0x3a+8]` / `[9]` that `fcn.08002ec0` compares against was not traced (§4.5).
 
 ### 4.7 The flash-pattern (blink) sequencer
 
@@ -669,30 +685,28 @@ mid-charge Li-ion cell, and the two mV→% tables (§4.4) bracket it at roughly 
 `fcn.08001958` (ch2) and `fcn.080019d0` (ch1) are byte-identical apart from the channel mask:
 
 ```
-PB0 = HIGH                       0x08001962  fcn.080023ac (BSRR)
-PA1 = HIGH                       0x0800196c  fcn.080023ac (BSRR)
-PA5 = LOW                        0x08001976  fcn.080023a0 (BRR)    ← excitation OFF, settle
+PB0 = HIGH                       0x08001962  fcn.080023ac (BSRR)   ← coil 1 gate off
+PA1 = HIGH                       0x0800196c  fcn.080023ac (BSRR)   ← coil 2 gate off
+PA5 = LOW                        0x08001976  fcn.080023a0 (BRR)    ← excitation ON, settle
 delay(50) = 20 ms                0x0800197c
 raw = ADC_read(ch)               0x08001982  fcn.08000468
-PA5 = HIGH                       0x0800198e  fcn.080023ac (BSRR)   ← excitation back ON
+PA5 = HIGH                       0x0800198e  fcn.080023ac (BSRR)   ← excitation off
 if (raw >= 0xFFE) return 0xFFFF                                    // rail / open circuit
 r = raw * 0x1CE8 (7400) / (0xFFF - raw)
 return (r >= 0xFFFF) ? 0xFFFF : (u16)r
 ```
 
-`raw × 7400 / (4095 − raw)` is the classic **resistive-divider inversion**: with a fixed 7.4 kΩ
-(or 7400-unit) top leg it returns the *lower* leg's resistance. PA5 is driven **low** for the 20 ms settle and restored high afterwards, so PA5 is the
-divider's switched leg, and combined with the two ANALOG pins PA3/PA4 this is a
-**two-channel switched resistive sensor read**.
+`raw × 7400 / (4095 − raw)` is the classic **resistive-divider inversion**: with a 7400 mΩ
+reference leg it returns the *lower* leg's resistance in mΩ. PA5 is driven **low** for the 20 ms
+settle and restored high afterwards: LOW switches the excitation on.
 The `0xFFE` guard returns a sentinel `0xFFFF` for an open circuit.
 
-In vape terms the natural reading is a **cartridge / pod identification and presence check** —
-a resistor-coded pod that tells the module which liquid type or capacity is fitted, with the
-open-circuit sentinel meaning "no pod". Mode 7 compares the ch2 result against **700** and the
-results feed `0x2000003a+4`/`+6`, which the display path uses. Note this is explicitly **not** a
-coil-resistance measurement in the BD0073 sense: BD0073 measured coil resistance by *pulsing the
-heater* and watching the sag, which requires a heater (§4.5). Here the sense is a passive divider
-read with a dedicated excitation pin and no power path.
+This is the **coil-resistance check** (corrected 2026-12-16; the first pass read it as a
+resistor-coded pod ID). The README's bench test found that PA5 weakly drives *both* coil
+outputs through a **≈6.8 Ω** leg, which matches the 7400 mΩ constant to about 9 %, and both
+gates are held off during the read. A 0.8–1.8 Ω coil lands mid-scale. Mode 9 flags
+`R <= 700` mΩ as short and `R >= 3000` mΩ as open before firing (§4.5); the results are kept in
+`0x2000003a+4`/`+6`. With the coils removed the reads return the open sentinel.
 
 ## 7. LPTIM — the sleep alarm, started only inside STOP
 
@@ -924,8 +938,9 @@ frame/init on PB6=CLK, PB7=DIN). Same four-function shape, same one-byte-per-bit
 - **`0x08003b38`, 8 × 12 B** — the **LED animation table** (§4.2); id 5 is the 3.0 s breathe.
 - **`0x08003b2c`** — a u16 table indexed by `0x2000003a[0x11] × 4 + sel × 2`, read by
   `fcn.08002f0c` from four call sites in the mode state machine: per-level threshold presets
-  (values `0x0de8` = 3560, `0x0ce4` = 3300, `0x0d48` = 3400 — all in the Li-ion mV range, so these
-  are **per-level battery thresholds** for the indicator bars).
+  (values `0x0de8` = 3560, `0x0ce4` = 3300, `0x0d48` = 3400). These are the **per-level, per-coil
+  target voltages in mV** (level 0 = one coil at 3560, levels 1 / 2 = both coils at 3300 / 3400),
+  read in the mode-9 firing arm (§4.5; README "Power levels").
 - **`0x08003bd4 .. 0x08003bf0`** — eight pointers to `0x1FFF011C` / `0x1FFF0130` (OTP trim words),
   referenced by the scatter-load table, not by application code.
 - **`0x08003bf4 .. 0x08003c14`** — the Keil scatter-load descriptor
@@ -955,8 +970,7 @@ frame/init on PB6=CLK, PB7=DIN). Same four-function shape, same one-byte-per-bit
   The **liquid-remaining** estimate is *not* stored here — it is recomputed at each boot and each
   puff from the battery percentage (`fcn.08000c08`: `liquid = battery_pct × 7300`) and debited by
   `fcn.08000b30` during use (§4.4). So unlike BD0073, this board derives "liquid %" from the
-  **battery state**, not from a persisted heating-milliseconds total — consistent with it having
-  no heater to time (§4.5).
+  **battery state**, not from a persisted heating-milliseconds total.
   Flash unlock keys `0x45670123` / `0xCDEF89AB` are at `0x08001eb8`/`0x08001ebc`, so the
   firmware self-programs this one page; nothing else in flash is ever written.
 - Everything from `0x08003c80` to `0x08005f7f` and `0x08005f90`… is erased `0xff`.
@@ -966,7 +980,7 @@ frame/init on PB6=CLK, PB7=DIN). Same four-function shape, same one-byte-per-bit
 **Resolved by the vape reframe** (these were open in the first pass): the TIM1 CH3 PWM is the
 **LED breathing animation**, not heater drive (§4.2, and the 3.07 s measurement matches animation
 id 5 exactly); ADC ch9 is the **battery gauge** via the Vrefint-ratiometric trick (§6.3); PB2 is
-the **puff/draw sensor** (§4.3); the `0x08005f80` page is the **cumulative puff-time counter**
+polled into flag `0x2000000a` and gates firing, physical meaning open (§4.3; the mic is PB3); the `0x08005f80` page is the **cumulative puff-time counter**
 (§11); and the two 11-entry tables at `0x08003a08`/`0x08003a1e` are the **battery mV→% curves**,
 topping out at 4120/4220 mV → a **4.2 V cell, not a 4.35 V one** (§4.4).
 
@@ -1005,32 +1019,27 @@ topping out at 4120/4220 mV → a **4.2 V cell, not a 4.35 V one** (§4.4).
    `GPIOA PIN_7` — suggests `chN → PA(N+3)`, which would give **ch1 = PA4, ch2 = PA5**; but PA5 is
    a digital output here, so that extrapolation fails. **Resolve by driving PA3 and PA4 to known
    voltages and reading `fcn.08001958`/`fcn.080019d0`'s results out of `0x2000003a+4`/`+6`.**
-8. **What the `raw × 7400 / (4095 − raw)` sense is physically.** The form is a divider inversion
-   returning the unknown leg's resistance against a 7.4 kΩ reference, with PA5 pulsed high for
-   20 ms as excitation. Best reading is a **resistor-coded pod ID / presence detect** (§6.4), with
-   the `0xFFFF` sentinel = no pod. Confirm by fitting/removing a pod and reading
-   `0x2000003a+4`/`+6`. It is **not** a coil-resistance check — that would require a heater.
-9. **Where the heater actually lives.** §4.5 establishes this image has no coil drive. The open
-   question is the system architecture: a second MCU on the same PCB, a separate driver board, or
-   a discrete draw-switch + FET with no firmware at all. **Resolve by tracing PB2 back to its
-   source and looking for a second controller on the board** — if PB2 comes from a pressure
-   sensor directly, the firing is probably discrete; if it comes from another IC, that IC is the
-   heater controller and is the next dump target.
+8. ~~What the `raw × 7400 / (4095 − raw)` sense is physically~~ **Resolved:** the coil-resistance
+   check, 7400 mΩ reference (README bench: ≈6.8 Ω leg from PA5 to both outputs), PA5 LOW =
+   excitation on (§6.4).
+9. **What starts firing.** The coils are on PA1 / PB0 and are switched here (§4.5). Open: no firing
+   path gated on the puff flag `0x2000000a` was found; firing starts from an input event in
+   `fcn.08000fec` and requires PB2 LOW ([tools/full_disasm.txt:2401](https://github.com/power-collective/BOARD-NOTES/blob/main/alpha-led-m/tools/full_disasm.txt#L2401)). Which event (PB3 mic or PB1 button), and
+   what PB2 is (`det` / `ok` from the charge board?), need a puff with a coil or dummy load fitted.
 10. **The exact LED-driver part.** The protocol shape (START/STOP framing, one byte per bit, the
    `0x1F/0x78/0x84/0x8C` command set, a 64-bit config frame, an 8 × 8 bit-plane push) matches the
    PLS916H family the sibling boards use, but the command bytes differ from BD0073's. The
    **64 channels** and the **8-byte frame buffer at `0x200000a4`** are solid; the channel→physical
    LED map is not recoverable statically.
-11. **PA1 / PB0 as indicator LEDs is inferred, not proven.** `fcn.08002ec0` sets each from a
-    separate level comparison (`level[1] > level[2]` and `level[1] > level[3]`), which is the
-    signature of a **two-segment bar**, and `fcn.08002da8` gates mode 10 on both being lit. But
-    they could equally be a two-bit mode output to the heater controller. **Resolve with a scope
-    or by covering the LEDs** — this matters, because if they are signals rather than LEDs they
-    are the link to the missing heater half (item 9).
+11. ~~PA1 / PB0 as indicator LEDs~~ **Resolved (README bench test):** they are the coil gates,
+    active-low P-FETs. `fcn.08002ec0`'s comparisons are a 50-step software on-time modulator
+    (`[0x51]` counts the step, `[0x52]` / `[0x53]` are the on-times), §4.5.
 12. **The mode state machine's full arm set.** `fcn.08001384`'s inline `switch8` table at
     `0x080013b6` confuses radare2's linear sweep (the table bytes disassemble as garbage), so
-    arms were recovered by following the reachable branch targets. Modes 0, 1, 7, 8 and 10 are
-    understood (§4.3); 3/4/5/6/9 and 11+ share a tail and were not individually traced.
+    arms were recovered by following the reachable branch targets. Decoding the table itself
+    (count byte `0x12` at `0x080013b4`, entries from `0x080013b5`, target = `0x080013b5 + 2 × entry`)
+    gives index 8 → `0x080013e0`, 9 → `0x08001420` (coil check + fire), 10 → `0x08001510`; the
+    first pass's numbering of the other arms (0, 1, 7, 8) was not re-checked against it.
 13. **`FLASH_OPTR` reads `0x00000000`.** The static image implies a *software* IWDG (it writes
     `KR = 0xCCCC` to start it, which is meaningless for a hardware IWDG), so `OPTR`'s all-zero
     read is far more likely an AP read failure on this part than a real option-byte value.

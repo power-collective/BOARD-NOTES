@@ -1,4 +1,4 @@
-# BD0085 board: rebuildable firmware source
+# BD0085_MB_V0.4 board: rebuildable firmware source
 
 This is `../dumps/flash.bin` (PY32F030x8-class part, Keil/ARMCC build, `0x08000000`–`0x08007633`,
 no bootloader) turned back into source you can edit and rebuild. The config page at `0x0800F000`

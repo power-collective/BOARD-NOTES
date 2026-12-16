@@ -1,5 +1,9 @@
 # spiflash: external SPI NOR + usage record (src/spiflash.c)
 
+> **Checked against `../../XD0007_BOARD.md` (2026-12-16):** the times here (~1 ms tick, ~11 ms slow tick, ~50 ms bus
+> guard, 905 slow ticks ≈ 10 s per usage step) already use the 1.008 ms / 11.09 ms ticks; no ×2 correction applies.
+> PB2 is not used by this module.
+
 ## Bus
 - SPI2 (0x40014400, APB2), master, **mode 3** (CPOL high, CPHA 2nd edge), 8 bit, MSB first, software NSS,
   baud prescaler /4 of PCLK2, CRC poly 7 (unused). Parameters live in an SPI_InitType at 0x2000021A.

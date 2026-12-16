@@ -1,5 +1,11 @@
 # fire module notes: PWM outputs, tick timer, draw/fire, heater regulation, LED/backlight
 
+> **Checked against `../../XD0007_BOARD.md` (2026-12-16):** the times in this note already use the 24 MHz TIM6
+> clock (504 µs ISR, 1.008 ms fast tick, 11.09 ms slow tick), so no ×2 correction applies here. **PB2** is the
+> charger-status input, **low = charging** (open-drain ~CHRG with pull-up, [decomp/src/power.c:16](https://github.com/power-collective/BOARD-NOTES/blob/main/raz-xd0007/decomp/src/power.c#L16)), not a
+> "charger present = high" line; the PB2 remark under "Differences" has been corrected. The `src/fire.c` header
+> comment still says "high = USB/charger present"; `XD0007_BOARD.md` wins.
+
 All from the static code (src/fire.c, checked against the stock asm by tools/equiv.py and tools/fire_cov.py).
 Clocks: SYSCLK = HCLK = 48 MHz (HSI 8 MHz x 6). PCLK2 = 48 MHz. PCLK1 starts at HCLK/2, and the tick init
 (fn_08004c54) sets it to HCLK/4 = 12 MHz, so the APB1 timer clock is 24 MHz (x2 rule, as on STM32; the
@@ -95,7 +101,8 @@ animation counter ram_029++, 10 s cutoff.
   backlight and also breathes.
 * PA0 is polled at 1 kHz with a 2-tick debounce. EXTI0 is not the firing trigger.
 * PB2: firmware only changes the LED on puff start/end, and only moves the charger pin at fire start, when PB2 is
-  **low**. This fits a "USB/charger present = high" input.
+  **low** ([decomp/src/fire.c:660](https://github.com/power-collective/BOARD-NOTES/blob/main/raz-xd0007/decomp/src/fire.c#L660)). PB2 is the charger status, low = charging (see `../../XD0007_BOARD.md`), so these LED and
+  charger-pin actions happen only while charging.
 * "PA6 near-100 % duty" = CCR 4001 = backlight fully on (pin low all the time).
 
 ## Variants

@@ -18,8 +18,10 @@ corrections below. Details are in `decomp/tools/notes_<module>.md`.
   - SystemInit sets HSI 8 MHz with factory trim. The HAL clock code later switches to 24 MHz; the
     README read ICSCR live, and the WS2812 timing fits 24 MHz.
   - **RAM is 2 KB.** That was measured, and the firmware's own layout ends at 0x200007FF.
-  - **Flash looks like 24 KB, not 64 KB.** Every dump reads zeros from 0x08006000 up. There is a stock
-    word at 0x08005FF0, which is the last 16 bytes of 24 KB. The build stays below 0x08005FF0.
+  - **Flash is 24 KB, not 64 KB.** Every dump reads erased `0xFF` up to 0x08005FFF and bus-zero
+    `0x00` from 0x08006000 up, the boundary that marks the end of the flash array. There is a stock
+    word at 0x08005FF0, in the last 16 bytes of 24 KB. The build stays below 0x08005FF0
+    ([decomp/link.ld:13](https://github.com/power-collective/BOARD-NOTES/blob/main/dxw-mn30/decomp/link.ld#L13)). The flash-size register has not been read.
 - **Three heater outputs ("coils" A, B, C).** Each is an active-low gate with its own sense pin. That
   pin doubles as the output's ADC channel.
   - Coil A always fires.
@@ -231,6 +233,8 @@ middle, the coil C fan upper middle, the battery arcs in the centre, and the sel
 
 ## Corrections to README.md
 
+What the 2026-09 README said, before it was corrected in place on 2026-12-16:
+
 | README said | Decompilation shows |
 |---|---|
 | Charlieplex on 4 pins, 12 LEDs | **9 pins, 68 LEDs** (adds PB3, PB4, PB5, PB6, PB8) |
@@ -241,7 +245,7 @@ middle, the coil C fan upper middle, the battery arcs in the centre, and the sel
 | T0H 333 ns, T1H 708 ns | **292 / 667 ns** (7 / 16 cycles; single-cycle IOPORT stores) |
 | `send_0` at 0x080030CA | 0x080030CC |
 | "led == 4 special case" | That is the charlieplex scan step run during the transmit |
-| Flash 64 KB | Probably 24 KB (see the summary) |
+| Flash 64 KB | 24 KB, measured by the `0xFF` → `0x00` boundary (see the summary) |
 | WS2812 colours unknown | GRB order; the palette is measured (see the WS2812 section) |
 | ADC: only channel 12 | Channel 12 (VREFINT) for the supply, plus channels 2, 4 and 5 (the coil sense pins) |
 

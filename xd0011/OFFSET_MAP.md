@@ -85,12 +85,11 @@ Recorded because the statistics looked convincing and were not.
 | big-endian (as the RAZ 1 MB notes specify) | 899 220 736 | no |
 | **little-endian** | **366 901** | yes |
 
-Same 5-byte format as the documented boards (4-byte count + `0xBB` validity tag), alone in
+Same 5-byte format as the documented boards (4-byte value + `0xBB` validity tag), alone in
 its own erasable sector, but **relocated to the last sector of the 4 MB part** and
-apparently **little-endian** rather than big-endian.
-
-> The little-endian reading is inference from plausibility, not proof. The second-dump
-> comparison (below) settles it.
+**little-endian** rather than big-endian. The little-endian order is proven by the
+firmware's read and write paths, and the second-module diff agrees ([COUNTER_NOTES.md:33](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/COUNTER_NOTES.md#L33)). The value is an
+accumulated duration, not a puff count ([COUNTER_NOTES.md:75](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/COUNTER_NOTES.md#L75)).
 
 ## What is **not** established
 
@@ -111,10 +110,12 @@ apparently **little-endian** rather than big-endian.
 - **What the 40 KB flat fill at `0x000000` is for.** A single repeated `0x0003`
   (near-black in RGB565). Possibly a cleared background buffer or unused reserved space.
 
-## Next step: the second-module dump
+## The second-module dump (done, see `COUNTER_NOTES.md`)
 
 Dumping the SPI NOR of a **second board of the same module** and differencing the two
-images separates static assets from mutable state:
+images separates static assets from mutable state. This was done on 2026-09-21: only 2
+bytes in the counter record at `0x3FF000` differ, and the byte order is settled as
+little-endian. The plan, as written before the dump:
 
 - **Identical regions** = the shipped asset set. Confirms the asset region boundary and
   gives a clean baseline.

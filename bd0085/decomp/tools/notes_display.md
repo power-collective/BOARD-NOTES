@@ -1,4 +1,4 @@
-# Display module: PLS916H driver and UI (BD0085 board)
+# Display module: PLS916H driver and UI (BD0085_MB_V0.4 board)
 
 Sources: `src/display.c`, `src/ui.c`, `include/display.h`, `include/ui.h`. The channel-map arrays
 are in `include/ui.h`; define `PLS_CHANNEL_MAP` before including it. Tests: `tools/args_display.py`,

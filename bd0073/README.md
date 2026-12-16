@@ -7,12 +7,12 @@ Successor of [BD0053](../bd0053/README.md): same 3-way switch, digital puff sens
 | | |
 |---|---|
 | PCB marking | BD0073_MB_V0.3, date code 20251121 |
-| Product | unknown (Geekbar Pulse-X-class board, per its BD0053 heritage) |
+| Sold as | unknown (photo of the intact device needed); a Geekbar Pulse-X-class board by its BD0053 heritage |
 | MCU | PY32F030x8 (DEV_ID `0x1000`), Cortex-M0+ r0p1, SYSCLK 48 MHz (HSI 24 MHz × PLL), 64 KB flash, 8 KB SRAM dumped (`sram_*.bin`) |
 | Protection | RDP level 0 (`FLASH_OPTR=0x0000FEAA`), IWDG software, BOREN=0; no SDK protection noted |
 | Firmware dump | [`bd0073.bin`](bd0073.bin) = [`bd0073_dump1.bin`](bd0073_dump1.bin) = [`bd0073_dump2.bin`](bd0073_dump2.bin) = [`backups/bd0073_original_20260917.bin`](backups/bd0073_original_20260917.bin), md5 `0a1077c61acd49af46f559b4d5e203b9`, two independent dumps identical. Patched [`bd0073.nosleep.bin`](bd0073.nosleep.bin), md5 `c291d25073a005dbfcd8d83a5ee2d62a` |
 | Firmware status | static notes (radare2, 211 functions, ROM/RAM map closed); single image, no bootloader; no-sleep patch flashed on the unit per the 2026-09-17 notes, no restore recorded (`tools/patch_sector7.py restore`) |
-| Key pins | PA3 puff, PA2 3-way switch (ADC ch2), PB3 / PA11 coil A / B (TIM1 CH2 / CH4, 3.43 kHz, high = on at the pin), PB0 / PB1 output sense, PB6 / PB7 PLS916H CLK / DIN, PA15 array enable, PA4 / PA5 / PA6 RGB (TIM3), PF0 / PB5 charger ~CHG, PB4 / PF1 charger ISET |
+| Key pins | PA3 puff, PA2 3-way switch (ADC ch2), PB3 / PA11 coil A / B (TIM1 CH2 / CH4, 3.43 kHz, high = on at the pin), PB0 / PB1 output sense, PB6 / PB7 PLS916H CLK / DIN, PA15 array enable, PA4 / PA5 / PA6 RGB (TIM3), PF0 / PB5 charger ~CHG, PB4 / PF1 charger ISET. Pin init sites: [STATIC_ANALYSIS_NOTES.md:128](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0073/STATIC_ANALYSIS_NOTES.md#L128); heater PSC/ARR and polarity: [STATIC_ANALYSIS_NOTES.md:212](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0073/STATIC_ANALYSIS_NOTES.md#L212) |
 | Bring-up | BMP on `/dev/cu.usbmodem1101`; attach halts in place, `DBGMCU_APBFZ1.DBG_IWDG_STOP` latches, so a halted core survives; SWD disappears in STOP (PA13/PA14 parked) unless the no-sleep patch is in |
 | Open questions | why PB5 reads low off USB (blocks firing); output-stage topology (N-FET + P-FET) unconfirmed; PA15 / NC pins; TIM3 channel ↔ pin; PF2 = NRST?; PB4/PF1 read ANALOG; channel ↔ pixel map |
 
@@ -122,15 +122,15 @@ GPIOA; `EXTICR2=0x100` → EXTI5 = GPIOB.
 
 ### Heaters — TIM1
 
-`PSC=27, ARR=499` → 48 MHz/28/500 = **3.43 kHz** (BD0053 was 1.00 kHz) (superseded: the BD0053 C port found SYSCLK 48 MHz there too, so BD0053's heater PWM is 2 kHz, see [`../bd0053/README.md`](../bd0053/README.md) "Corrections from the C port").
+`PSC=27, ARR=499` → 48 MHz/28/500 = **3.43 kHz** (BD0053: 48 MHz/48/500 = 2 kHz, [bd0053/decomp/src/fire.c:70](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0053/decomp/src/fire.c#L70)).
 `CCMR1=0x6800`/`CCMR2=0x6800` → CH2 and CH4 PWM1 with preload. `CCER=0x10B0` →
 CH2E + **CH2P=1 (active-low)** + CH2NP, CH4E, CH4P=0. `CCR2=500=ARR+1`,
 `CCR4=0`, BDTR MOE=1. Net effect: **both PA11 and PB3 idle LOW**, and the ADC
 output monitors (ch8/ch9) read **0** → LOW = heater OFF on this board (the two
 channels are encoded differently — CH2 "always active" inverted vs CH4 "never
 active" — but land on the same idle level, exactly the PWM1/PWM2-mirror trap in
-RE_METHODOLOGY §3). Polarity is the opposite of what the BD0053 notes call
-"active low"; verify with a meter on the gate before trusting either note.
+RE_METHODOLOGY §3, in the parent py32-board-tools workspace). This is the opposite of BD0053,
+whose pins really are active-low at the MCU (see "Output stage topology" below).
 
 ### RGB LED — TIM3
 
@@ -153,7 +153,7 @@ on ch12 single-channel, AWDIE** with `TR` HT=1755, LT=0. DMA CH1 (`CCR=0x35AF`,
 | 0 | ch12 Vrefint | 1210 | VDD = 4914000/1210 = **4061 mV** (battery; no divider) |
 | 1 | ch9 PB1 | 0 | output 2 off |
 | 2 | ch8 PB0 | 0 | output 1 off |
-| 3 | ch2 PA2 | 364 | switch ≈ 0.36 V (BD0053 "position 2 / LOW" was 0.30 V) |
+| 3 | ch2 PA2 | 364 | switch ≈ 0.36 V (BD0053 position 2 = 0.30 V, both coils) |
 
 Analog watchdog on Vrefint raw > 1755 ⇔ **VDD < 2.80 V → low-battery interrupt**
 (the `4914000/raw` Vrefint-ratiometric scheme from the siblings).
@@ -181,8 +181,8 @@ Analog watchdog on Vrefint raw > 1755 ⇔ **VDD < 2.80 V → low-battery interru
   (static thresholds: 300–600 = pos 2 dual-coil, >1000 = pos 1 alternating).
   **User-confirmed: the switch was at its highest setting (furthest from
   centre)** → firmware "position 2" (both coils, ≈0.36 V on PA2) = HIGH power;
-  "position 1" (PA2 ≈ VDD) = LOW power, coils alternating. Note this is the
-  reverse of the BD0053 note's labelling (there 3.3 V was called HIGH).
+  "position 1" (PA2 ≈ VDD) = LOW power, coils alternating. BD0053 uses the
+  same labelling (position 2 = dual coil, [bd0053/decomp/src/fire.c:408](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0053/decomp/src/fire.c#L408)).
 - Battery % `0x20000120 = 80` matches the 20-entry table at 4061 mV.
 
 ## Battery chemistry — 4.35 V high-voltage cell, not 4.2 V
@@ -237,10 +237,16 @@ gate must be pulled to ground to conduct and held at the **raw cell** (up to
 4.35 V, §battery) to stay off. An MCU pin cannot guarantee the latter as the
 cell sags, so the N-FET inverts and provides the full-rail swing.
 
-**This reconciles the polarity conflict** with `../bd0053/README.md`: the signal is
-**active-high at the MCU pin** (live: both pins idle LOW, ch8/ch9 read 0 V, duty
-`CCR2 = 500−5·pct` / `CCR4 = 5·pct` both increase pin-HIGH time) and
-**active-low at the P-FET gate**. Both notes are right about different nodes.
+**The two boards have opposite pin polarity.** BD0073 is **active-high at the MCU pin**
+(live: `CCER=0x10B0` = CH2P=1, CH4P=0; both pins idle LOW, ch8/ch9 read 0 V; duty
+`CCR2 = 500−5·pct` / `CCR4 = 5·pct` both increase pin-HIGH time). BD0053 is **active-low at
+the MCU pin**: CH2 normal polarity with `CCR2 = 500−5·pct` and CH4 low polarity
+([bd0053/decomp/src/fire.c:189](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0053/decomp/src/fire.c#L189)) with `CCR4 = 5·pct` both increase pin-LOW time, and before STOP both pins
+are parked **high** = off ([bd0053/decomp/src/system.c:446](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0053/decomp/src/system.c#L446), [bd0053/decomp/src/system.c:448](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0053/decomp/src/system.c#L448)). An earlier version of
+this section said the two notes described different nodes of the same circuit; the BD0053
+code rules that out. The likely explanation is a different output stage: BD0053's pin drives
+the P-FET gate directly (low = on), while BD0073 adds the N-FET inverter above (high = on).
+Neither board's gate drive has been traced.
 
 ⚠ **Inference, not firmware fact.** The firmware cannot see past the pin; a gate
 driver IC or a divider would look identical to it. Confirm with:
@@ -252,14 +258,15 @@ driver IC or a divider would look identical to it. Confirm with:
 
 **Brownout hazard carried over from BD0053.** That board's notes record P-FETs
 spontaneously destroying themselves when handled at low battery with a load
-attached. This topology is why: with the MCU pin floating, the N-FET is off and
+attached (there, a floating pin leaves the P-FET gate to leakage directly). On this board the
+mechanism is one step removed: with the MCU pin floating, the N-FET is off and
 the P-FET gate is a **high-impedance node held only by its pull-up** — any leakage
 (skin conductance) drifts it into the ohmic region and the P-FET dissipates watts
 in a small package. Same risk applies here: do not handle this board with a load
 on TV+1/TV+2 while the cell is below the brownout threshold.
 
-**PWM:** 48 MHz / (PSC 27 + 1) / (ARR 499 + 1) = **3.43 kHz** [LIVE ✔] — more
-than 3× the BD0053's exactly 1.000 kHz (24 MHz, PSC 47, same 500-count period) (superseded: BD0053 runs at 48 MHz, so 2 kHz, see [`../bd0053/README.md`](../bd0053/README.md)).
+**PWM:** 48 MHz / (PSC 27 + 1) / (ARR 499 + 1) = **3.43 kHz** [LIVE ✔], about
+1.7× BD0053's 2 kHz (48 MHz, PSC 47, same 500-count period, [bd0053/decomp/src/fire.c:70](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0053/decomp/src/fire.c#L70)).
 The 500-count period is what makes 1 count = 1 % duty in both setters.
 
 ## No-sleep patch applied (2026-09-17)
@@ -347,8 +354,13 @@ breakpoint and read state at one stop, or inject a RAM logger.
 
 ## Open items
 
-> Static-side items (IRQ13, LPTIM CFGR, PWR_CR1 bit, ROM/RAM data map, config-page history) were
-> closed on 2026-11-26 — see `STATIC_DEEP_DIVE_20261126.md`. The items below still need a meter.
+> Static-side items were closed on 2026-11-26 in [`STATIC_DEEP_DIVE_20261126.md`](STATIC_DEEP_DIVE_20261126.md):
+> the live NVIC never had IRQ13 enabled (`0x00231000` is bits 12/16/17/21, §7 item 1); the LPTIM
+> "CFGR reads 1" was `CR.ENABLE` read through a wrong offset in `tools/snapshot_bmp.py` (§7 item 2);
+> the PWR_CR1 bit is VOS (§7 item 9); the ROM/RAM data map is complete; the config-page reader
+> rejecting counters ≤ 100 000 ms is a documented quirk, and the second record is a RAM-buffer
+> leftover (§6). PF2 being configured but never read stays under item 5. The items below still need
+> a meter.
 
 1. ~~Charger lines read LOW~~ — **confirmed: USB was attached** during the
    first snapshot. Battery-only snapshot now taken (PF0=PB5=1), but **PB4/PF1
@@ -379,9 +391,15 @@ breakpoint and read state at one stop, or inject a RAM logger.
    firmware enters STOP after 3 s and **parks PA13/PA14 as inputs, so the SWD
    port disappears** (`swdp_scan` fails). Wake it with a switch change, a puff
    edge on PA3, or plugging USB (PF0/PB5 falling edge), then re-attach.
-7. (superseded: IRQ13 and the LPTIM CFGR reading are resolved in [`STATIC_DEEP_DIVE_20261126.md`](STATIC_DEEP_DIVE_20261126.md) §7) Static §14 leftovers: live NVIC has IRQ13 (TIM1 update) enabled with no
-   static enable site and a `b .` vector; LPTIM CFGR reads 1 vs static PRESC
-   /128; PF2 configured but never read; config-page reader discards counters
-   ≤ 100 000 (probable bug).
-8. RGB channel ↔ colour and the 144-channel ↔ pixel map need a toggle test
+7. RGB channel ↔ colour and the 144-channel ↔ pixel map need a toggle test
    with the array attached (channel lists at `0x080081DE`–`0x080083FC`).
+
+## Corrections log
+
+| Date | File | Was | Now | Evidence |
+|---|---|---|---|---|
+| 2026-12-16 | README.md (Heaters — TIM1; Output stage PWM) | BD0053 heater PWM 1.00 kHz (24 MHz, PSC 47), with "superseded" notes | BD0053 heater PWM 2 kHz (48 MHz, PSC 47, ARR 499) | [bd0053/decomp/src/fire.c:70](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0053/decomp/src/fire.c#L70) |
+| 2026-12-16 | README.md (Heaters — TIM1; Output stage topology) | "both polarity notes are right about different nodes" (BD0053's active-low taken to mean the P-FET gate) | the boards differ at the MCU pin: BD0053 active-low (CH4 low polarity, pins parked high before STOP), BD0073 active-high (live CCER CH2P=1, CH4P=0, idle low); likely different gate drive (direct P-FET vs N-FET inverter), untraced | [bd0053/decomp/src/fire.c:189](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0053/decomp/src/fire.c#L189), [bd0053/decomp/src/system.c:446](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0053/decomp/src/system.c#L446), live `CCER=0x10B0` (this README, Heaters — TIM1) |
+| 2026-12-16 | README.md (switch) | BD0053 labelled 0.30 V "position 2 / LOW" and 3.3 V HIGH, the reverse of BD0073 | BD0053 uses the same labelling: position 2 (0.30 V) = both coils | [bd0053/decomp/src/fire.c:408](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0053/decomp/src/fire.c#L408) |
+| 2026-12-16 | README.md (Open items) | item 7: IRQ13 enabled with no site, LPTIM CFGR reads 1 | moved out of open items: resolved statically (IRQ13 never set; CFGR was a snapshot-tool offset bug) | [STATIC_DEEP_DIVE_20261126.md:165](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0073/STATIC_DEEP_DIVE_20261126.md#L165) |
+| 2026-12-16 | README.md (At a glance) | Product row | merged into "Sold as" | — |

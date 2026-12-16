@@ -14,12 +14,14 @@ otherwise. Pin details are in `PINOUT.md`.
   | Bootloader (after a DFU request, §4) | 115200 | 8E1, AN3155 |
 
 - **57600 8E1** comes from the app's `UART_InitTypeDef` in `fcn.08001b28`: `BaudRate 0xE100`,
-  `WordLength 0x1000` (9 bits = 8 data + parity), `Parity 0x400` (even), `StopBits 0`, `Mode TX|RX`.
-- ⚠ This replaces the "~3596 baud" in `STATIC_ANALYSIS_NOTES.md`. On this die the USART uses
-  the **F1-style register map** (`SR +0`, `DR +4`, `BRR +8`, `CR1 +0xC`, `CR3 +0x14`). The RX ISR
-  reads RXNE from `+0` and data from `+4`. The live value `0x3424` is therefore **CR1**: UE | M | PCE |
-  RXNEIE | RE, which is the half-duplex receive state. It is not BRR. **To confirm:** read
-  `USART1 + 0x08` live. `0x0341` would mean 57600 at 48 MHz.
+  `WordLength 0x1000` (9 bits = 8 data + parity), `Parity 0x400` (even), `StopBits 0`, `Mode TX|RX`
+  ([decomp/src/comms.c:191](https://github.com/power-collective/BOARD-NOTES/blob/main/xf0013mb/decomp/src/comms.c#L191); stock [fw.S:1737](https://github.com/power-collective/BOARD-NOTES/blob/main/xf0013mb/decomp/src/fw.S#L1737)).
+- On this die the USART uses the **F1-style register map** (`SR +0`, `DR +4`, `BRR +8`,
+  `CR1 +0xC`, `CR3 +0x14`). The RX ISR reads RXNE from `+0` and data from `+4`, the init sets
+  RXNEIE in `+0xC` ([fw.S:1771](https://github.com/power-collective/BOARD-NOTES/blob/main/xf0013mb/decomp/src/fw.S#L1771)) and `UART_SetConfig` writes BRR at `+8`
+  ([fw.S:12562](https://github.com/power-collective/BOARD-NOTES/blob/main/xf0013mb/decomp/src/fw.S#L12562)). The live value `0x3424` that the static notes once read as
+  BRR ("~3596 baud") is **CR1**: UE | M | PCE | RXNEIE | RE, the half-duplex receive state.
+  A live read of `USART1 + 0x08` should return `0x0341` (57600 at 48 MHz).
 - The device is a responder. The line turnaround is handled by the HAL half-duplex
   enable-TX/enable-RX calls, and RX is re-armed in the TX-complete callback (`fcn.08004a04`).
 - A storm guard re-initialises the USART if it takes more than 100 interrupts within one 10 ms

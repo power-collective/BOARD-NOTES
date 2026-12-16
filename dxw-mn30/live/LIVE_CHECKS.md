@@ -1,6 +1,7 @@
 # DXW-MN30: live checks on the board (2026-12-08)
 
-These checks were done with the Black Magic Probe on `/dev/cu.usbmodem11101` and an IPEVO Ziggi-HD
+These checks were done with the Black Magic Probe (enumerated this time as `/dev/cu.usbmodem11101`;
+the 2026-09 tools used `/dev/cu.usbmodem1101`, the name depends on the USB port and hub) and an IPEVO Ziggi-HD
 webcam above the LED side of the board. Scripts are in `../tools/hw/`, results in this folder.
 
 **Ground rules.** Flash was not written or erased. Nothing below `0x08001800` was read. The coil gates
@@ -39,8 +40,9 @@ of `cps/`.
 ## Method notes, and traps found on the way
 
 - **IWDG keeps running while the CPU is halted.** Setting `DBGMCU APBFZ1.DBG_IWDG_STOP` did not stop
-  it. This held even with `RCC APBENR1.DBGEN` set and the bit reading back as 1; it seems the freeze
-  must be set before the IWDG starts. Feed `IWDG_KR = 0xAAAA` at least every 2.9 s for the whole halt.
+  it. Without `RCC APBENR1.DBGEN` the DBGMCU registers read 0 and ignore writes (what `../BOOT_TRACE.md`
+  saw in 2026-09); with `DBGEN` set the bit reads back as 1, and the IWDG still runs. Perhaps the
+  freeze must be set before the IWDG starts (not tested). Feed `IWDG_KR = 0xAAAA` at least every 2.9 s for the whole halt.
   `tools/hw/weak.py:Board.wait()` does this.
   - **Symptom of a missed feed.** The chip resets while halted. The probe has DEMCR.VC_CORERESET set,
     so the core then stops at the reset handler (PC = `0x080000D8`). IOPENR reads 0, all GPIO return

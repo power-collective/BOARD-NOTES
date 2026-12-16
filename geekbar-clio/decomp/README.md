@@ -46,12 +46,15 @@ RAM). Module notes with every threshold, timing and format are in `tools/notes_<
 ## What the port found (corrections to `../README.md`)
 
 - **There is an external asset flash.** The screens are not procedural. `fill_rect(x, y, w, h, addr)`
-  queues a rectangle whose fifth argument is a **byte address in a 4 MB SPI NOR on SPI2** (CS = PB8,
+  queues a rectangle whose fifth argument is a **byte address in a 2 MB SPI NOR on SPI2** (Puya P25Q16,
+  JEDEC `85 60 15` read off the chip; the `0x003FFFFF` mask in [decomp/include/display.h:114](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/include/display.h#L114) is only 22 address bits; CS = PB8,
   only opcode 0x03 READ is ever used, so an RDID search finds nothing). Once per main-loop pass the
   blit task sets the LCD window over SPI1, sends `03 + addr` to the NOR, and DMA copies the NOR bytes
   straight into `SPI1->DR`: pixels never pass through SRAM. Digits, bars, the percent sign and the
   80x132 mode banners are all NOR assets (map in `tools/notes_display.md`).
-- **LCD pins:** PA15 = CS, PB5 = D/C (the README had these swapped), PB4 = reset, PA4 = backlight.
+- **LCD pins:** PA15 = CS, PB5 = D/C (the README had these swapped), PB4 = reset. PA4 is driven high by `bl_on` ([decomp/src/display.c:633](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/display.c#L633)) but is **not the backlight**
+  (bench 2026-12-02: PA4 low, backlight stayed on); its load is unknown. The C names
+  `LCD_BL_PORT/PIN` keep the old guess.
   `gpio_init` puts **PA12 in AF0 = SPI1 MOSI**, not PB6/PB7. PB6/PB7/PF0 are the SPI2 pins.
 - **`0x2000036C` is the charge state** (0 none / 1 charging / 2 full), not battery mV. Battery mV is
   `0x200002D0`; pod-reported mV is `0x200002D4`. `0x200001E5` is a battery-empty latch.

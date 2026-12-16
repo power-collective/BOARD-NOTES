@@ -9,13 +9,14 @@ board and assembly are in [`photos/`](photos/).
 
 | | |
 |---|---|
-| PCB marking | `BD0085_MB_V0.4` on the photo caption, `BD0085 V0.4` in the first-contact notes; date `20250811` |
-| Product | Geekbar Pulse 2 (dual-coil, 13450 3.85 V 3.1 Wh LiHV cell) |
+| PCB marking | `BD0085_MB_V0.4` (silkscreen, [`photos/bd0085_mainboard_top.jpg`](photos/bd0085_mainboard_top.jpg)); date `20250811` |
+| Sold as | Geekbar Pulse 2 |
+| Product | dual-coil, 13450 3.85 V 3.1 Wh LiHV cell, PLS916H-driven LED panel |
 | MCU | Puya PY32F030x8 class, Cortex-M0+ (CPUID `410cc601`), 48 MHz (SysTick RVR 47999), 64 KB flash / 8 KB RAM |
 | Protection | not read-protected: RDP level 0 (option bytes `4155BEAA`); SDK range not recorded |
 | Firmware dump | [`dumps/flash.bin`](dumps/flash.bin), md5 `e7f6355738d5352f102576f6192ed1d5`, read twice, identical; also `dumps/sram_{1,2}.bin`, `dumps/sysmem_1fff0000.bin` |
 | Firmware status | rebuildable source in [`decomp/`](decomp/README.md): all 113 application functions in C, emulator-verified against stock; not run on hardware |
-| Key pins | PA5 puff; PA2 slide switch (ADC); PB0/PB1 heater gates (TIM3 CH3/CH4, 2.53 kHz, active low); PA7/PA6 coil A/B sense (ADC); PF0/PF3 low = charging; PB6/PB7 PLS916H CLK/DIN |
+| Key pins | PA5 puff, high while drawing ([decomp/src/modes.c:14](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0085/decomp/src/modes.c#L14)); PA2 slide switch (ADC); PB0/PB1 heater gates (TIM3 CH3/CH4, 2.53 kHz, active low; [decomp/src/fire.c:54](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0085/decomp/src/fire.c#L54)); PA7/PA6 coil A/B sense (ADC); PF0/PF3 low = charging ([decomp/src/modes.c:15](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0085/decomp/src/modes.c#L15)); PB6/PB7 PLS916H CLK/DIN ([decomp/src/display.c:7](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0085/decomp/src/display.c#L7)) |
 | Bring-up | RP2350-Zero debugprobe with SWCLK/SWDIO swapped (vendor MODE command, swap=1); SWD dead while idle (firmware floats PA13/PA14 in STOP) until an input fires or power is cycled; IWDG ~3.9 s |
 | Open questions | PA8 function; which of PF0/PF3 is VBUS vs charger status; PA0/PF1 role; physical layout of the RGB LEDs |
 
@@ -33,7 +34,7 @@ board and assembly are in [`photos/`](photos/).
 
 ## Notes (first contact, 2026-12-12)
 
-PCB marking: `BD0085 V0.4`, date `20250811`. Found in: Geekbar Pulse 2 (dual-coil, LiHV cell).
+PCB marking: `BD0085_MB_V0.4`, date `20250811`. Found in: Geekbar Pulse 2 (dual-coil, LiHV cell).
 This folder was first pushed as `unidentified-lihv-2026-12-12`, before the marking was read.
 
 First contact over SWD on 2026-12-12, read-only.
@@ -79,3 +80,11 @@ device; PA5 puff, PA2 three-position slide switch (LOW both coils / OFF / HIGH s
 present + PF3 second charger input (either low = charging), PB0/PB1 heater gates on TIM3 (active
 low, 2.53 kHz), PB6/PB7 PLS916H LED driver (27 RGB LEDs + 63 segments), config page at 0x0800F000
 holding usage ms. Module notes with every threshold: `decomp/tools/notes_*.md`.
+
+## Corrections log
+
+| Date | File | Was | Now | Evidence |
+|---|---|---|---|---|
+| 2026-12-16 | README.md | Marking given as both `BD0085_MB_V0.4` and `BD0085 V0.4` | `BD0085_MB_V0.4` throughout (as on the silkscreen) | [photos/bd0085_mainboard_top.jpg](photos/bd0085_mainboard_top.jpg) |
+| 2026-12-16 | decomp/tools/PORTING.md | `BD0085 v0.4`; project root in a git worktree on branch `wip/unidentified-lihv` | `BD0085_MB_V0.4`; `BOARD_NOTES/bd0085/decomp/` in this repository | silkscreen photo; repository layout |
+| 2026-12-16 | decomp/README.md, decomp/tools/notes_display.md | "BD0085 board" | "BD0085_MB_V0.4 board" | silkscreen photo |

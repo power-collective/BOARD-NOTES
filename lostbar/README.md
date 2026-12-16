@@ -13,19 +13,19 @@ primitive means it can never be read through the MCU — see
 | | |
 |---|---|
 | PCB marking | main PCB `SEMSE42-BM3131-V13`, vendor "Licw"; MCU package `CMS32L032` / `234702J`; separate USB-C charge board (part marked `3221-420`) |
-| Product | LOST BAR vape with colour TFT (asset notes mention a "MT 25000 TURBO" device) |
+| Sold as | LOST BAR (colour-TFT vape; the notes also name an "MT 25000 TURBO" device, model not confirmed) |
 | MCU | Cmsemicon CMS32L032, Cortex-M0+ r0p1, 64 MHz (SysTick 200 µs), 32 KB flash at `0x00000000` / 4 KB SRAM; GPIO at `0x40040000` |
 | Protection | not checked (internal flash read out without error) |
 | Firmware dump | [`lostbar.bin`](lostbar.bin) md5 `237c9db58782f490d4802f5637f58453`; [`dump1.bin`](dump1.bin) / [`dump2.bin`](dump2.bin) two independent reads, identical; backup [`backups/lostbar_original_20261006.bin`](backups/lostbar_original_20261006.bin) (same md5). External PY25Q32HB SPI-NOR: none (needs SOIC-8 clip + Glasgow) |
 | Firmware status | static notes (radare2) + live anchors + CMSIS-pack register map; single program, 30 608 / 32 768 bytes used; no rebuildable source |
-| Key pins | PD7 = LCD D/C, PD6 = LCD RESET, PD5 = backlight (also asserted in the flash CS sequence), PC2 = SPI-NOR CS, PD1 = puff sensor, PD0 = button, PC6 + PB1 = coil enable (driven together); SPI on SCI1 channel 11 (`0x40041542`), only `P23CFG` / `P24CFG` routed |
+| Key pins | PD7 = LCD D/C, PD6 = LCD RESET, PD5 (output: driven HIGH before the flash opcode / address and LOW for the data phase of the flash→LCD blit, `0x4D7C` / `0x4DA8`; that fits the panel's chip select better than a backlight; not bench-tested), PC2 = SPI-NOR CS (active low), PD1 = puff sensor, PD0 = button, PC6 + PB1 = coil enable (driven together); SPI on SCI1 channel 11 (`0x40041542`): PC3 = SDO11 data out (`P23CFG = 0x33`), PC4 = SCLK11 clock (`P24CFG = 0x2B`), no SDI11 pin routed |
 | Bring-up | BMP (`/dev/cu.usbmodem1101`) mis-detects it as PY32: zeros at PY32 addresses mean wrong memory map, not dead/protected; code at `0x00000000`, sweep peripherals to at least `0x40050000` |
-| Open questions | contents of the SPI-NOR; what triggers PC2's ~0.91 s / 87 ms read cadence; two heater channels on silkscreen vs one firmware enable; retained-SRAM magic word mismatch; `0x00100000` alias; blocks at `0x40018000`; units of "power level" 55/60/65; panel IC |
+| Open questions | PD5: panel CS (fits the blit code) or backlight (first-pass label); contents of the SPI-NOR; what triggers PC2's ~0.91 s / 87 ms read cadence; two heater channels on silkscreen vs one firmware enable; retained-SRAM magic word mismatch; `0x00100000` alias; blocks at `0x40018000`; units of "power level" 55/60/65; panel IC |
 
 ## Documents
 
 - [`README.md`](README.md) — this file: board photos summary, the PY32 mis-detection trap, identity, peripheral map, pin map, heater / battery / persistence, PC2 = flash CS, CMSIS-pack register map, why the SPI assets cannot be read, open items
-- [`STATIC_ANALYSIS_NOTES.md`](STATIC_ANALYSIS_NOTES.md) — radare2 static pass: part identification by register census, boot chain, clock, vectors / IRQs, GPIO model and pin map, display path and LCD init, heater, ADC and battery ladder, puff / button state machine, safety cut-offs, persistent state, strings. Written before the CMSIS pack and the PC2 correction; where it disagrees (part "probable CMS32L0xx", PC2 "sense input", SAU register guesses) the README wins
+- [`STATIC_ANALYSIS_NOTES.md`](STATIC_ANALYSIS_NOTES.md) — radare2 static pass: part identification by register census, boot chain, clock, vectors / IRQs, GPIO model and pin map, display path and LCD init, heater, ADC and battery ladder, puff / button state machine, safety cut-offs, persistent state, strings. Written before the CMSIS pack; its part identification and PC2 / PC3 / PD5 rows were corrected on 2026-12-16; its SAU and GPIO register names predate the pack (the README's register map is authoritative)
 - [`lostbar.bin`](lostbar.bin), [`dump1.bin`](dump1.bin), [`dump2.bin`](dump2.bin), [`backups/`](backups/) — the 32 KB internal flash image and its source reads
 - [`tools/periph_scan.py`](tools/periph_scan.py) → [`tools/periph_census.txt`](tools/periph_census.txt); [`tools/offsets.py`](tools/offsets.py) → [`tools/periph_offsets.txt`](tools/periph_offsets.txt) — peripheral census and per-base register offsets
 - [`tools/pin_map.py`](tools/pin_map.py) → [`tools/pin_map.txt`](tools/pin_map.txt); [`tools/gpio_sites.py`](tools/gpio_sites.py) → [`tools/gpio_sites.txt`](tools/gpio_sites.txt) — GPIO write / configurator call-site enumeration
@@ -51,10 +51,8 @@ it as the **L032**. Analysed 2026-10-06/07.
 ## Board photos — what is physically on it
 
 - **CMS32L032** QFN, centre of the main board.
-- **SOIC-8 marked PUYA** beside the MCU — an external **serial flash/EEPROM**.
-  ⚠ Significant: the firmware analysis found **no on-chip flash config page**
-  and dead `Flash*` strings. If this part is a serial memory, something must
-  drive it — see the open item below.
+- **SOIC-8 marked PUYA** beside the MCU — the **PY25Q32HB 4 MB SPI-NOR** asset
+  flash, with PC2 as its chip select (see "PC2 is the SPI flash chip select").
 - **7-pin FFC connector** at the top edge = the **TFT display ribbon** (matches
   the SPI display path).
 - **Blue circular element** = the airflow/pressure (puff) sensor.
@@ -139,15 +137,17 @@ the static assignment exactly** [LIVE ✔]:
 |---|---|---|
 | **PD7** | LCD **D/C** (low = command) | OUT, 1 |
 | **PD6** | LCD **RESET** | OUT, 1 |
-| **PD5** | **backlight** | OUT, 0 |
+| **PD5** | panel CS or backlight (open): HIGH for the flash opcode / address, LOW for the blit data phase (`0x4D7C`, `0x4DA8`) | OUT, 0 |
 | PD4 | aux / charger detect | **IN**, 1 |
 | PD3 | — | OUT, 0 |
 | PD2 | indicator | OUT, 0 |
 | **PD1** | **puff sensor** (2-sample debounce) | **IN**, 0 |
 | **PD0** | **button** (1 ms sample, 10 ms debounce) | **IN**, 1 |
 | **PC6 + PB1** | **coil enable**, driven together | static |
-| PC2 | sense — configured out then in, unresolved (superseded: PC2 = SPI-NOR chip select, see "PC2 is the SPI flash chip select") | static |
-| PC3 / PB2 / PB3 / PA7 | aux | static |
+| **PC2** | **SPI-NOR chip select**, active low (see "PC2 is the SPI flash chip select") | static |
+| **PC3** | **SDO11** (SPI data out to the panel / flash): `P23CFG = 0x33` written at `0x4FF8`, live `0x0033` | live |
+| **PC4** | **SCLK11** (SPI clock): `P24CFG = 0x2B` written at `0x4FC8`, live `0x002B` | live |
+| PB2 / PB3 / PA7 | aux | static |
 
 ### Heater, battery, persistence
 
@@ -161,14 +161,13 @@ the static assignment exactly** [LIVE ✔]:
   whole image was searched — no 11/20-entry mV table exists, unlike BD0073 and
   alpha-LED-M). **Top of the ladder = 4120 mV → 100 %, so a conventional 4.2 V
   cell**, not the 4.35 V HV type found on the BD0073.
-- **Persistence: there is no flash config page.** The five `Flash*` strings in
-  the image are dead — nothing references them and there is no unlock/erase/
-  program code. State lives in **retained SRAM at `0x20000FC0`**, with a counter
+- **Persistence: there is no on-chip flash config page** (no internal-flash
+  unlock / erase / program code). The five `Flash*` strings belong to the
+  external SPI-NOR's write path (see "PC2 is the SPI flash chip select").
+  State lives in **retained SRAM at `0x20000FC0`**, with a counter
   at `+0x38` that **counts DOWN** from a cold-boot budget of `0x33770` =
   **210 800** — the opposite polarity to BD0053/BD0073, which accumulate puff-ms.
   **Live read: `+0x38` = 210800 exactly** [LIVE ✔] — an untouched budget.
-  (superseded in part: the `Flash*` strings are live and a 4 MB external SPI-NOR
-  exists — see "PC2 is the SPI flash chip select" below)
 
 ## PC2 is the **SPI flash chip select** — corrected (2026-10-07)
 
@@ -179,19 +178,24 @@ disassembly is decisive.
 ### The flash reader: `0x00004D92`–`0x00004DDA`
 
 ```
+0x4d7c  strb r7(0x20),[0x40040060,#19] → 0x40040073 = PSET3: PD5 HIGH
+0x4d84  strb #4,[r5,2]   (r5 = 0x40040080 = PCLR, +2 = port C) ← PC2 LOW = ASSERTED
+0x4d8e  movs r0,#3; bl 0x3f6                       ← opcode 0x03 READ DATA
 0x4d92  lsls/lsrs r4 → address byte 2,  bl 0x3f6 (SPI_SendByte)
 0x4d9a  lsls/lsrs r4 → address byte 1,  bl 0x3f6
 0x4da2  uxtb  r4     → address byte 0,  bl 0x3f6     ← 24-BIT ADDRESS PHASE
-0x4da8  strb r7,[r5,3]        (r5 = 0x40040070, +3 = port D)
-0x4dac  strb #4,[r5,2]        (+2 = port C, mask 0x04) ← PC2 ASSERTED
+0x4da8  strb r7,[r5,3]   (PCLR3)                   ← PD5 LOW for the data phase
+0x4dac  strb #4,[r5,2]   (PCLR2)                   ← PC2 held LOW
 0x4db8  loop: clear 0x40006020; strb 0xFF → 0x40041542; poll done
-                                            ← DUMMY BYTES CLOCK DATA BACK IN
+                                            ← DUMMY BYTES MEANT TO CLOCK DATA BACK IN
 0x4dd4  ldr r1,=0x40040060; strb #4,[r1,0x12]
-            → 0x40040072 = group +0x70, port C, mask 0x04 ← PC2 RELEASED
+            → 0x40040072 = PSET2, mask 0x04 ← PC2 HIGH = RELEASED
 ```
 
 A three-byte address phase followed by streaming `0xFF` to clock data back **is**
 an SPI-NOR read. PC2 brackets the whole transfer. **PC2 = CS for the PY25Q32HB.**
+(Register names from the CMSIS-pack map below: `+0x70` = `PSET`, `+0x80` = `PCLR`;
+`tools/spird.s` reproduces the same sequence, [tools/spird.s:23](https://github.com/power-collective/BOARD-NOTES/blob/main/lostbar/tools/spird.s#L23).)
 
 ### How it was missed, twice
 
@@ -213,10 +217,9 @@ an SPI-NOR read. PC2 brackets the whole transfer. **PC2 = CS for the PY25Q32HB.*
   (at `0x0307`–`0x0374`). They belong to this subsystem, almost certainly a
   factory/update path for loading the asset image.
 - The **"no persistence" conclusion is wrong** in spirit: there is no *on-chip*
-  config page, but there is 4 MB of external storage wired to the MCU.
-  ⚠ **Superseded in part:** the firmware does *not* read it — see
-  "[Why the SPI assets can never be read](#why-the-spi-assets-can-never-be-read-the-flash-is-clocked-straight-into-the-display)".
-  The read code exists but cannot function.
+  config page, but there is 4 MB of external storage wired to the MCU. The
+  firmware cannot read it back, though: the read code exists but cannot function
+  (see "[Why the SPI assets can never be read](#why-the-spi-assets-can-never-be-read-the-flash-is-clocked-straight-into-the-display)").
 - **Five** literal references to `0x40041540` exist (`0xC2C`, `0x1060`, `0x1494`,
   `0x2524`, `0x4F54`) — the display paths and this flash reader. The SPI block is
   shared by at least two subsystems.
@@ -296,13 +299,14 @@ full-duplex or receive-capable mode, and the firmware never puts it there.
 textbook SPI-NOR **Read Data (0x03)**:
 
 ```
-4d7c  strb r7,[r0,#19]            @ CS assert (PD5 via PSET3)
+4d7c  strb r7,[r0,#19]            @ PD5 HIGH (PSET3, 0x40040073)
+4d84  strb r0,[r5,#2]             @ PC2 LOW = flash CS assert (PCLR2, 0x40040082)
 4d8e  movs r0,#3   ; bl 0x3f6     @ opcode 0x03 = READ DATA
 4d92  lsls/lsrs r4 ; bl 0x3f6     @ address byte 2 (MSB)
 4d9a  lsls/lsrs r4 ; bl 0x3f6     @ address byte 1
 4da2  uxtb r4      ; bl 0x3f6     @ address byte 0   -> 24-bit address
-4da8  strb r7,[r5,#3]             @ CS phase change
-4db8  loop: strb #0xff -> SDR10   @ clock N dummy bytes (N = r2)
+4da8  strb r7,[r5,#3]             @ PD5 LOW for the data phase (PCLR3)
+4db8  loop: strb #0xff -> SDR11   @ clock N dummy bytes (N = r6), 0x40041542
       spin on completion flag
 ```
 
@@ -327,7 +331,7 @@ never meant to land in RAM at all.
 `0x3F6 → 0x3EE → 0x5016`, and `0x5016` is the whole transfer:
 
 ```
-5016: ldr  r1,=0x40046020   @ completion flag
+5016: ldr  r1,=0x40006020   @ completion flag (literal at 0x5044)
 501a: strb r2,[r1]          @ clear flag
 501c: ldr  r2,=0x40041500
 501e: adds r2,#64
@@ -348,9 +352,10 @@ and **not one issues a `ldrb`/`ldrh` from it.** Scanning the full disassembly fo
 any load at the data-register offsets returns zero hits.
 
 Corroborating this at the pin level: reading the alternate-function registers
-live, **only two pins are routed at all** — `P23CFG = 0x0033` and
-`P24CFG = 0x002B`, the display's clock and data-out. **No pin is configured as
-the serial data input (SI11).** `SCR11 = 0xF007` has RXE=1, so the receiver is
+live, **only two pins are routed at all** — `P23CFG = 0x0033` = **SDO11** (PC3,
+data out) and `P24CFG = 0x002B` = **SCLK11** (PC4, clock), written by the firmware
+at `0x4FF8` / `0x4FC8` (codes from the CMS32L032 SVD). **No pin is configured as
+the serial data input (SDI11 = `0x2F`).** `SCR11 = 0xF007` has RXE=1, so the receiver is
 *enabled* in the peripheral, but nothing is wired to it in the mux. And
 empirically, transfers complete (the done flag sets after every write) while
 `SDR11` always reads `0x0000`, from injected code and from the host alike.
@@ -399,7 +404,7 @@ layer without walking down to the register layer.
 **The MCU route is closed by hardware.** With no input pin routed and a send-only
 primitive, no amount of injected code can read the chip from this board.
 `tools/dump_spiflash.py` + `tools/spird.s` are kept — they execute correctly,
-assert CS properly (PD5 high via `PSET3`, PC2 low via `PCLR2`) and complete
+drive the same select pattern as the firmware (PD5 high via `PSET3`, PC2 low via `PCLR2`) and complete
 transfers — but they can only ever return zeros here.
 
 **Use the SOIC-8 clip + Glasgow**, bypassing the MCU entirely, exactly as
@@ -435,8 +440,29 @@ sibling board's asset flash.
 7. The four blocks at `0x40018000`–`0x40018C00` are live but **never touched by
    this firmware**. Unidentified.
 8. No explicit **max-puff timeout** constant was found — unusual for a vape.
-9. PC2's role (configured output then input) and the PD4 charger-detect reading.
-   (superseded for PC2: it is the SPI-NOR CS — see "PC2 is the SPI flash chip select")
+9. ~~PC2's role~~ **RESOLVED:** SPI-NOR CS (see "PC2 is the SPI flash chip select").
+   Still open: the PD4 charger-detect reading.
+12. **PD5: panel chip select or backlight?** The first pass called it the backlight
+   from its init write and UI-code sets. The blit code drives it HIGH while the flash
+   takes its opcode / address and LOW for the pixel data (`0x4D7C`, `0x4DA8`), and
+   the LCD command routine `0x4AC` toggles only PD7, which fits an active-low panel
+   CS rather than a backlight. Not bench-tested: drive PD5 with the core halted and
+   watch the backlight.
 10. Panel IC not identifiable from the command set alone.
 11. "Power level" 55/60/65 — units unknown; may be the three user-selectable
    settings if this board has them.
+
+## Corrections log
+
+Code addresses below are offsets in [`lostbar.bin`](lostbar.bin) (flash at `0x00000000`); the repo has
+no full listing, so they are given as addresses (`arm-none-eabi-objdump -D -b binary -m arm -M force-thumb lostbar.bin`).
+
+| Date | File | Was | Now | Evidence |
+|---|---|---|---|---|
+| 2026-12-16 | README.md | send-only primitive polls `0x40046020` | polls `0x40006020` (typo) | literal word at `0x5044` = `0x40006020` |
+| 2026-12-16 | README.md | flash reader: PC2 asserted at `0x4DAC` via `0x40040070`; dummy bytes to `SDR10` | PC2 LOW at `0x4D84` via `PCLR2` (`0x40040082`), released at `0x4DD8` via `PSET2`; dummy bytes to `SDR11` (`0x40041542`) | `0x4D72`–`0x4DDA`; [tools/spird.s:23](https://github.com/power-collective/BOARD-NOTES/blob/main/lostbar/tools/spird.s#L23) |
+| 2026-12-16 | README.md, STATIC_ANALYSIS_NOTES.md | PD5 = backlight (and "CS assert (PD5 via PSET3)") | PD5 HIGH for the flash opcode / address, LOW for the blit data phase; panel CS or backlight left open | `0x4D7C`, `0x4DA8`, `0x4DD2`; LCD command routine `0x4AC` touches only PD7 |
+| 2026-12-16 | README.md, STATIC_ANALYSIS_NOTES.md | PC3 = aux / "—"; SPI pins "not configured by this firmware" | PC3 = SDO11 (`P23CFG = 0x33`), PC4 = SCLK11 (`P24CFG = 0x2B`) | writes at `0x4FF8` / `0x4FC8`; live `P23CFG` / `P24CFG`; CMS32L032 SVD codes |
+| 2026-12-16 | STATIC_ANALYSIS_NOTES.md | part "probable CMS32L0xx", guessed CMS32L031 | CMS32L032 | package marking (photos 2026-10-07); vendor CMSIS pack |
+| 2026-12-16 | STATIC_ANALYSIS_NOTES.md | PC2 = sense input | PC2 = SPI-NOR chip select | flash reader `0x4D84` / `0x4DD8` |
+| 2026-12-16 | README.md | `Flash*` strings dead / photo SOIC-8 "something must drive it" ("superseded" markers) | strings belong to the external SPI-NOR write path; SOIC-8 is the PY25Q32HB on PC2 | "PC2 is the SPI flash chip select" |

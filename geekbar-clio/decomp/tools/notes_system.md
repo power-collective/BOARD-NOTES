@@ -131,7 +131,7 @@ Nothing in the callback touches a peripheral except the PA0 read.
 
 | pin | mode | pull | speed | role |
 |---|---|---|---|---|
-| PA4 | input | none | high | backlight/LCD power; `bl_on()` makes it output high |
+| PA4 | input | none | high | load unknown, not the backlight (bench 2026-12-02); `bl_on()` makes it output high ([decomp/src/display.c:633](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/display.c#L633)) |
 | PA13 | AF0 | none | high | SWDIO (kept) |
 | PA14 | AF0 | none | high | SWCLK (kept) |
 | PA0 | input | **pull-up** | high | button, active low |
@@ -168,7 +168,7 @@ unless `g_flags` bit 6 (sleep inhibit).
 7. `clock_to_hsi()` (24 MHz, PLL off).
 8. `gpio_lowpower_exti()`, park states and wake sources, in order:
    - PA8 output **high** (then, a few lines later, re-made input pull-down: the high is
-     transient); `bl_on()` (PA4 high: backlight stays powered in STOP!); `pod_power_off()`
+     transient); `bl_on()` (PA4 high, so whatever PA4 drives stays powered in STOP; it is not the backlight); `pod_power_off()`
      (PA6 low, pod struct [6..7] = 0);
    - PA2 input no pull (pod UART line, so the pod can pull it);
    - inputs pull-down: PF3, PA1, PA5 (battery sense), PA7, PA8, PA9, PA10, PB2;
@@ -248,8 +248,9 @@ flash wait state at 48 MHz the real figure is somewhat longer (~7 us). Uses:
 
 - `g_wdg_div >= 1` fires every tick: the divider is dead weight (or the threshold was reduced).
 - PA8 is driven high and immediately re-made an input (pull-down) in `gpio_lowpower_exti`.
-- `bl_on()` (PA4 high) is called on the way into STOP, so whatever PA4 powers stays on while
-  asleep (unless it is active-low). The README's "backlight off" before STOP is not in this code.
+- `bl_on()` (PA4 high) is called on the way into STOP ([decomp/src/system.c:537](https://github.com/power-collective/BOARD-NOTES/blob/main/geekbar-clio/decomp/src/system.c#L537)), so whatever
+  PA4 powers stays on while asleep (unless it is active-low). Nothing switches a backlight off
+  before STOP. PA4 is not the backlight (bench 2026-12-02); its load is unknown.
 - `EXTI2_3` is left disabled when sleep was forced by a long hold (`g_hold_ctr >= 11`): a pod
   cannot wake the unit then, only the button or the charger.
 - `batt_sample_task` (cold boot only) busy-waits for 200 ticks: the first NVM write happens

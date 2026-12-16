@@ -10,14 +10,15 @@ one-attach register snapshot taken. The firmware was then turned into rebuildabl
 | | |
 |---|---|
 | PCB marking | `BD0084 V0.3` (date code not recorded) |
+| Sold as | unknown (photo of the intact device needed) |
 | Product | unknown (dual-coil LiHV vape, 3-position slide switch, 2-digit 7-segment display, RGB LED) |
 | MCU | PY32F030x8 class (DBGMCU IDCODE `0x60001000`), Cortex-M0+, 48 MHz (HSI 24 MHz × 2 PLL), 64 KB flash / 8 KB RAM |
 | Protection | none: RDP level 0 (FLASH_OPTR `0xFBAA`), SDKR `0x1F` (empty SDK range), WRPR `0xFFFF` |
 | Firmware dump | [`dumps/flash.bin`](dumps/flash.bin), md5 `3d93623f617923c89da0eeb1a2e80803`, read twice, identical; also `dumps/sram_{1,2}.bin`, `dumps/sysmem_{1,2}.bin` |
 | Firmware status | rebuildable source in [`decomp/`](decomp/README.md): all 107 application functions in C, emulator-verified against stock; not run on hardware |
-| Key pins | PA5 puff; PA2 slide switch (ADC); PB0/PB1 heater gates (TIM3 CH3/CH4, active low); PA7/PA6 coil A/B sense (ADC); PF0/PF3 low = charging; PA15/PB3/PB4/PB5/PB6 charlieplexed LED panel; RGB LED A PA4/PA3/PA1 (LED B PA10/PA9/PA8 never lit) |
+| Key pins | PA5 puff, high while drawing ([decomp/src/modes.c:17](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0084/decomp/src/modes.c#L17)); PA2 slide switch (ADC); PB0/PB1 heater gates (TIM3 CH3/CH4, active low; [decomp/src/fire.c:54](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0084/decomp/src/fire.c#L54)); PA7/PA6 coil A/B sense (ADC); PF0/PF3 low = charging ([decomp/src/modes.c:18](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0084/decomp/src/modes.c#L18)); PA15/PB3/PB4/PB5/PB6 charlieplexed LED panel ([decomp/src/display.c:247](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0084/decomp/src/display.c#L247)); RGB LED A PA4/PA3/PA1 (LED B PA10/PA9/PA8 never lit; [decomp/src/display.c:345](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0084/decomp/src/display.c#L345)) |
 | Bring-up | Black Magic Probe (ESP32-C6) over SWD; IWDG ~3.9 s running and the DBGMCU freeze bits did not take; SWD floats in STOP (as on BD0085) |
-| Open questions | RGB channel colours and whether LED B is populated; meaning of the "01"/"04" splash; PA5 role is questioned in `notes_display.md` (puff in `notes_modes.md`); PF0/PF3 and PA0/PF1 roles |
+| Open questions | RGB channel colours and whether LED B is populated; meaning of the "01"/"04" splash; PF0/PF3 and PA0/PF1 roles |
 
 ## Documents
 
@@ -84,3 +85,11 @@ stock by emulation.
 - **Inputs:** PA5 puff, PA2 three-position switch (ADC), PF0/PF3 charger (low = charging; both read
   low in the live snapshot).
 - Details in `decomp/README.md` and `decomp/tools/notes_*.md`.
+
+## Corrections log
+
+| Date | File | Was | Now | Evidence |
+|---|---|---|---|---|
+| 2026-12-16 | decomp/tools/notes_display.md | PA5 "charger/VBUS sense or the puff switch?" (pin table and open questions) | PA5 = puff / airflow switch, high while drawing (as in `notes_modes.md`) | [decomp/src/modes.c:17](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0084/decomp/src/modes.c#L17), [decomp/src/modes.c:524](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0084/decomp/src/modes.c#L524) |
+| 2026-12-16 | decomp/tools/PORTING.md | Project root inside the worktree `BOARD_NOTES-wip-lihv` | `BOARD_NOTES/bd0084/decomp/` in this repository | repository layout |
+| 2026-12-16 | README.md | Open question on PA5's role | Removed: settled by the code | [decomp/src/modes.c:524](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0084/decomp/src/modes.c#L524) |

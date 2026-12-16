@@ -1,7 +1,10 @@
 # LOST BAR (`lostbar.bin`) — static analysis findings
 
-Target: **Cmsemicon (中微半导体) CMS32L0xx**-class Cortex-M0+ (ARMv6-M, Thumb) — *probable*,
-see §1. **Not** a PuyaSemi PY32, not an STM32, not a Nations N32G.
+Target: **Cmsemicon (中微半导体) CMS32L032**, Cortex-M0+ (ARMv6-M, Thumb) — confirmed by the package
+marking `CMS32L032` / `234702J` (board photos, 2026-10-07) and by the vendor CMSIS pack's register
+map (README, "The CMSIS pack settles the register map"). **Not** a PuyaSemi PY32, not an STM32,
+not a Nations N32G. Register names in this file (SAU, `A/DIR`, "CLR" groups) predate the pack;
+the README's map is authoritative.
 Image: `lostbar.bin`, 32 KB, md5 `237c9db58782f490d4802f5637f58453`,
 **load address `0x00000000`** (this part maps code flash at zero; `0x08000000` reads as zeros
 on the live part). Single program, no bootloader split. Last used byte `0x00007827`;
@@ -96,7 +99,7 @@ peripheral bases come from the literal pool.
 **No USART, no I²C, no CRC, no DMA literal anywhere.** The only serial link is the SAU channel
 that drives the LCD.
 
-### 1.3 Identification — *probable*, with the evidence and the gap
+### 1.3 Identification — the register census (now confirmed: CMS32L032)
 
 The fingerprint is unusual and internally consistent:
 
@@ -119,15 +122,13 @@ A delegated web search identified this as **Cmsemicon CMS32L0xx** (an RL78-deriv
 set on a Cortex-M0+ core) and reported two quoted confirmations from the CMS32L051 user manual:
 GPIO base `0x40040000`, interrupt controller `0x40006000`–`0x40006FFF`, and the
 `PM0=0x0020, PM1=0x0021, PM2=0x0022, PM3=0x0023` byte-interleaved port layout. On flash/SRAM
-size the closest sibling is **CMS32L031** (32 KB flash, 4 KB SRAM, 64 MHz) — which is exactly
-this image.
+size this pass guessed **CMS32L031** (32 KB flash, 4 KB SRAM, 64 MHz).
 
-**What is *not* confirmed, and should be treated as open (§13.3):** I could not obtain the
-CMSIS pack header or SVD, so **`0x40041100` (TAU), `0x40041500` (SAU), `0x40045000` (ADC),
-`0x40020420` (CGC), `0x4001B000`, `0x40028000` are matched by *structure and offset pattern*,
-not by a quoted datasheet line.** The GPIO and interrupt-controller bases are the only two with
-documentary support, and that support is second-hand. Treat the family (Cmsemicon CMS32L0xx /
-RL78-derived M0+) as **probable, not proven**, and the exact part number as **unconfirmed**.
+**Settled since (2026-10-07):** the package marking reads **CMS32L032**, and the vendor CMSIS
+pack (`upstream/CMS32L032_CMSIS-PACK/`, in the parent py32-board-tools workspace) confirms the
+family and gives the real names: `0x40041100` = SCI0, `0x40041500` = SCI1 (`0x40041540` /
+`0x40041542` = `SDR10` / `SDR11`), PORT `+0x60` = `PMC`, `+0x70` = `PSET`, `+0x80` = `PCLR`,
+`+0x800` = `PxxCFG` pin routing. See the README for the full map.
 
 Ruled out by direct contradiction: STM32, PY32, N32G, MM32, HT32, AT32, APM32, HK32, CH32,
 LKS32, ACM32, HC32, ES32 (all map flash at `0x08000000` and use 32-bit GPIO structs);
@@ -329,15 +330,16 @@ Full map, combining the init above with every output `SET`/`CLR` mask and every 
 |---|---|---|---|
 | **PD7** | out | **LCD D/C** (0 = command, 1 = data) | `0x4ac` clears it before a byte, sets it after (§6) |
 | **PD6** | out | **LCD RESET** | `0x56c` init: high → low → 2 ms → high → 10 ms → low → 2 ms, then SLPOUT |
-| **PD5** | out | **LCD backlight / panel power enable** | driven high at init; toggled by the 14 `SET PD 0x20` sites in the UI code |
+| **PD5** | out | **open: LCD chip select or backlight** | driven high at init; 14 `SET PD 0x20` sites in the UI code; the flash→LCD blit `0x4D72` drives it HIGH for the flash opcode / address and LOW for the pixel data (`0x4D7C`, `0x4DA8`), which fits an active-low panel CS (README open item 12) |
 | **PD4** | out | aux enable (driven high at init, never changed) | `0x57b0` only — *inference*, see §13.5 |
 | **PD2** | out | UI / indicator | 9× `SET`, 2× `CLR` in the animation code |
 | **PD1** | **in** | **puff sensor** | `0x2f24` + debounced re-read `0x2f60`; also `0x41f2`, `0x44ce` (§9) |
 | **PD0** | **in** | **button** | `0x2e18` (1 ms sampler), `0x41f8` (§9) |
 | **PD... bit4** | **in** | **charger detect** | `0x3ab8`, `0x41fe`, `0x44d8` — gates battery display and blocks puffs (§10) |
 | **PC6** | out | **heater / load enable** | 10× `SET`, 2× `CLR`, paired with PB1 in the puff path (§7) |
-| **PC2** | **in** | sense input (configured out then immediately re-configured input) | `0x5794` then `0x57a8`; 12× `CLR`, 4× `SET` in the UI code — *dual use, see §13.6* |
-| **PC3** | out | — | mode 1 at `0x579e`; one `CLR` at `0x460c` |
+| **PC2** | out | **SPI-NOR chip select**, active low (README "PC2 is the SPI flash chip select") | `0x5794` / `0x57a8` init; driven LOW at `0x4D84` and HIGH at `0x4DD8` around every flash transfer |
+| **PC3** | AF | **SDO11**, SPI data out | `P23CFG = 0x33` written at `0x4FF8` (code from the CMS32L032 SVD; live `0x0033`); GPIO mode 1 at `0x579e` is overridden by the routing |
+| **PC4** | AF | **SCLK11**, SPI clock | `P24CFG = 0x2B` written at `0x4FC8` (live `0x002B`) |
 | **PB1** | out | **heater / load enable (second)** | 6× `SET`, always paired with PC6 (§7) |
 | **PB2**, **PB3** | out | UI / aux | `0x2222`/`0x23dc` (PB3), `0x23fa`/`0x425c` (PB2) |
 | **PA7** | out | aux | 1× `SET` (`0x394e`), 3× `CLR` (`0x321e`, `0x3288`, `0x3570`) |
@@ -454,9 +456,9 @@ reads **background** colour from `*(u16*)(0x20000014 + 0x2A)` and **foreground**
 streamed pixel-by-pixel with no RAM frame buffer — consistent with only 4 KB of SRAM.
 
 **Summary of the display answer:** SPI (SAU), 8-bit frames, MSB first, CPOL 0 / CPHA 0,
-**PD7 = D/C, PD6 = RESET, PD5 = backlight/enable**, SPI clock and data on the SAU's fixed
-alternate-function pins (not individually configured by this firmware, hence not in the §5
-table), 16 bpp RGB565, MIPI DCS command set with a vendor unlock.
+**PD7 = D/C, PD6 = RESET, PD5 = probably the panel chip select (or backlight, open)**, SPI data
+out on PC3 (`P23CFG = SDO11`, `0x4FF8`) and clock on PC4 (`P24CFG = SCLK11`, `0x4FC8`), 16 bpp
+RGB565, MIPI DCS command set with a vendor unlock.
 
 ---
 
@@ -680,19 +682,16 @@ statically; they would need a live SRAM dump at `0x20000FC0`.
    option/NVR block the firmware never touches; the repeated `0x00005ABB` it returns is the
    HardFault vector value, which suggests it is **aliasing the low flash** rather than being a
    distinct memory. Not resolvable statically.
-3. **Part identification is probable, not proven (§1.3).** GPIO `0x40040000` and the interrupt
-   block `0x40006000` have second-hand documentary support; **TAU `0x40041100`, SAU `0x40041500`,
-   ADC `0x40045000`, CGC `0x40020420`, `0x4001B000` and `0x40028000` are matched by structure
-   only.** Obtaining the Cmsemicon CMSIS pack (`.pack` is a zip; extract the `.h`/`.svd`) would
-   confirm or refute all of them in minutes — my attempts to download it returned 404.
+3. ~~Part identification~~ **Resolved:** CMS32L032 (package marking + vendor CMSIS pack; README).
+   `0x40041100` is SCI0 and `0x40041500` SCI1, not TAU / SAU.
 4. **The GPIO mode→electrical mapping in §5.1 is inference** from which register bits each of the
    8 mode bodies touches, plus the RL78 register-family analogy. The DIR polarity (1 = input)
    in particular is deduced from mode 3 being the only pure-input case.
 5. **PD4's role is unknown.** It is configured push-pull and driven high once at init, then never
    touched. "Aux enable" is a guess.
-6. **PC2 is configured as an output (mode 1) and then immediately as an input (mode 3)** at
-   `0x5794`/`0x57a8`, yet 16 later sites write it as an output. Either it is deliberately
-   bidirectional (a sense line that is also driven) or the init is buggy. Not resolved.
+6. ~~PC2 configured out then in~~ **Resolved:** PC2 is the SPI-NOR chip select (README). The
+   "mode 3 = input" reading of `0x57a8` came from the pre-CMSIS register model; the flash reader
+   drives PC2 as an output around every transfer (`0x4D84` low, `0x4DD8` high).
 7. **SPI CPOL/CPHA = 0/0 is inference** from the `r0 == 0` branch being taken at the only call
    site and from which bit of `+0x18` that branch clears. The bit's polarity is not documented.
 8. **The LCD controller IC is not identifiable from the firmware.** The DCS core is

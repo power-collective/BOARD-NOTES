@@ -154,5 +154,6 @@ See `pls916h_channels.h` for all of the above as C arrays.
 Every byte in the capture is 0, 100 or a value from the gamma table; 131 of 144 channels light at
 least once; the 13 that never do are exactly what the readings imply (display 1 = "100" so both seg-G
 channels 6/14 stay off; display 2 = "0" with tens blank so 40–47/54/55 stay off; main48's ch 102
-is not part of the boot flash). Display 1 is fed from `0x2000011a` (battery %), display 2 from the
-word `0x20000110` through the 5-digit BCD splitter `fcn.08000a0c`.
+is not part of the boot flash). Display 1 is fed from `0x2000011a` (battery %), display 2 shows liquid
+remaining %, computed from the lifetime heating-ms word `0x20000110` ([decomp/src/ui.c:203](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0053/decomp/src/ui.c#L203)) and then split
+into digits by the 5-digit BCD splitter `fcn.08000a0c` (`bcd_split`).

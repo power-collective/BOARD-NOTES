@@ -49,7 +49,8 @@ Both read **INPUT with pull-down** on the running app, not AF_PP. The
 inputs. So the "possible AF0 / possible bug" flag resolves to: inputs.
 
 **Full GPIOF map (unreadable under reset-halt):** PF0 = IN/PD; **PF1 = IN/PU,
-IDR=1 → the button, idle-high (confirmed)**; PF2 = ANALOG (IDR floating); PF3/PF4
+IDR=1, idle-high (confirmed)**: charge / external-power detect, low = charging
+([decomp/src/power.c:437](https://github.com/power-collective/BOARD-NOTES/blob/main/xf0013mb/decomp/src/power.c#L437)), not a button; PF2 = ANALOG (IDR floating); PF3/PF4
 unused. PA3 = IN (parked). Everything else matches §5.
 
 **Battery sense — RESOLVED.** ADC live: `CHSELR = 0x1081` (ch0/7/12), CCR
@@ -73,36 +74,39 @@ nailed with a per-channel toggle test, not a snapshot.
 **IWDG confirmed disarmed on the running app:** `KR/PR/SR = 0` while the app
 free-runs (`uwTick` advancing).
 
-### Dock link baud — RESOLVED: ~3596 baud (NOT 57600)
+### Dock link baud: 57600 8E1
 
-Corrected twice; the final answer is settled. The clock tree, decoded with
-`../countdown/read_clock_speed.py`'s logic against live registers:
+The clock tree, decoded with `../countdown/read_clock_speed.py`'s logic (in the parent
+py32-board-tools workspace) against live registers:
 
 - `RCC_ICSCR = 0x016F9316` → HSI_FS field → **HSI base = 24 MHz**
 - `RCC_CFGR = 0x12` → **SW=2 and SWS=2 = PLL** (an earlier note misread SWS as
   bits 2 → "HSISYS"; SWS is bits **5:3** = 2 = PLL). PLL = HSI×2 → **SYSCLK =
   48 MHz**, HPRE=/1, PPRE=/1 → **PCLK = 48 MHz**.
-- `USART1_CR1` OVER8=0 (÷16 sampling), so **baud = PCLK / BRR**.
-- `USART1_BRR = 0x3424 = 13348` (verified live 3×, raw bytes `24 34 00 00`).
 
-⇒ **line rate = 48 MHz / 13348 = 3596 baud** (≈3600, non-standard). This is the
-actual rate on PA2.
+The app's dock link runs at **57600 baud, 8 data bits + even parity, 1 stop (8E1)**:
 
-Two earlier mistakes rolled into this: (1) "57600" — that value *is* set as the
-handle's `BaudRate` field (built as `0xe1<<8` in `fcn.08001b28`, which is why a
-literal-`0xE100` search missed it), but it is **not** what clocks the line; the
-latched BRR is. (2) "SWS=0 / clock unsettled" — wrong bitfield; the PLL is active
-and SYSCLK is a solid 48 MHz.
+- The UART init builds `BaudRate = 0xE1<<8 = 57600`
+  ([decomp/src/fw.S:1737](https://github.com/power-collective/BOARD-NOTES/blob/main/xf0013mb/decomp/src/fw.S#L1737)), `WordLength = 0x1000` (M, 9 bits = 8 data + parity,
+  [fw.S:1743](https://github.com/power-collective/BOARD-NOTES/blob/main/xf0013mb/decomp/src/fw.S#L1743)) and `Parity = 0x400` (PCE, even,
+  [fw.S:1748](https://github.com/power-collective/BOARD-NOTES/blob/main/xf0013mb/decomp/src/fw.S#L1748)). The equivalence-tested C does the same:
+  [decomp/src/comms.c:191](https://github.com/power-collective/BOARD-NOTES/blob/main/xf0013mb/decomp/src/comms.c#L191) (`BaudRate 57600`),
+  [comms.c:192](https://github.com/power-collective/BOARD-NOTES/blob/main/xf0013mb/decomp/src/comms.c#L192) (`WordLength USART_CR1_M`),
+  [comms.c:194](https://github.com/power-collective/BOARD-NOTES/blob/main/xf0013mb/decomp/src/comms.c#L194) (`Parity USART_CR1_PCE`).
+- The HAL's `UART_SetConfig` computes BRR from that `BaudRate` with the F1-style
+  mantissa/fraction formula and writes it at **USART + 0x08**
+  ([fw.S:12562](https://github.com/power-collective/BOARD-NOTES/blob/main/xf0013mb/decomp/src/fw.S#L12562)); for 57600 at 48 MHz that gives `0x0341`.
+- This die's USART uses the **F1-style register map** (`SR +0`, `DR +4`, `BRR +8`,
+  `CR1 +0xC`): the app sets RXNEIE (bit 5) with a read-modify-write of **+0x0C**
+  ([fw.S:1771](https://github.com/power-collective/BOARD-NOTES/blob/main/xf0013mb/decomp/src/fw.S#L1771)).
 
-Residual sub-puzzle (does **not** change the 3596 figure): the on-chip HAL, given
-PCLK=48 MHz and BaudRate=57600, *should* compute BRR=`0x0341` via
-`(pclk+baud/2)/baud`, yet the register holds `0x3424`. Board init runs clock
-config (`fcn.08005ca8`) before USART init (`fcn.08001b28`), so the clock was
-already 48 MHz at compute time — the "init under a different clock" theory is out.
-So either this is a modified BRR formula or the `BaudRate` field is vestigial and
-BRR is derived some other way. The latched divisor against the confirmed clock is
-ground truth regardless. To close the "why", single-step the BRR write in
-`fcn.080064b8` on a boot breakpoint (cheap now that the watchdog is patched).
+An earlier version of this section read the live value `0x3424` (raw bytes `24 34 00 00`,
+read 3×) as BRR and concluded "~3596 baud". The offset of that read was not recorded, but
+`0x3424` decodes exactly as **CR1** = UE | M | PCE | RXNEIE | RE, the half-duplex receive
+state the init leaves, so it was almost certainly read at +0x0C (BRR in the G0-style map,
+CR1 on this die). So the "why does the HAL not produce `0x0341`"
+puzzle disappears. A live read of `USART1 + 0x08` (expect `0x0341`) would confirm it on the
+unit; see also `PROTOCOL.md` §1.
 
 ⚠ Methodology note: an early version of the RSP client here did not decode GDB
 run-length encoding, which made GPIO/RCC/TIM/ADC reads appear to fail while flash
@@ -175,7 +179,7 @@ it, and calls its handler.
 | 1 | `tick % 5 == 0` | 200 Hz | `fcn.08004ac8` — main state machine (902 B, largest fn) |
 | 2 | `tick % 10 == 2` | 100 Hz | `fcn.080037bc` — **IWDG refresh** |
 | 3 | `tick % 0x28 == 3` | 25 Hz | `fcn.08005180` — LED update |
-| 4 | — | — | `fcn.08001d14` — button debounce |
+| 4 | — | 10 Hz | `fcn.08001d14` — charge-detect (PF1) poll ([power.c:435](https://github.com/power-collective/BOARD-NOTES/blob/main/xf0013mb/decomp/src/power.c#L435)) |
 | 5 | — | — | `fcn.08001e40`; a 2-tick divider then sets bit 7 → sleep |
 | 6 | — | — | gated on `[0x2000026c]` bit 1; self-clearing |
 | 7 | bit-5 divider / EXTI | — | drives `fcn.08005f08` (low-power path) |
@@ -237,7 +241,7 @@ present battery voltage — i.e. true constant-power PWM. Setpoints live at
 `0x200000e2` (CH4) and `0x200000e4` (CH3).
 
 Safety note (methodology: *never blind-drive the heater timer*): TIM1 is the
-advanced timer, uses `BDTR.MOE`, and its CCRs sit at 0 until a draw/button event.
+advanced timer, uses `BDTR.MOE`, and its CCRs sit at 0 until a draw event.
 Do not drive these channels during bring-up.
 
 ---
@@ -330,7 +334,7 @@ Filtering and scaling:
 | PB6 | AF1 → TIM1_CH3 | heater/output A; P-FET gate (confirmed on board), idle HIGH, pulse LOW to heat; symmetric with PA1 |
 | PB7 | AF_PP, **AF number never written** | see caveat below |
 | PF0 | AF_PP, **AF number never written** | see caveat below |
-| PF1 | EXTI **falling** + pull-up | **button** (debounced 3–4 samples in `fcn.08001d14`) |
+| PF1 | EXTI **falling** + pull-up | **charge / external-power detect**, low = charging (3 low samples assert, 5 high release, `fcn.08001d14`, [power.c:437](https://github.com/power-collective/BOARD-NOTES/blob/main/xf0013mb/decomp/src/power.c#L437)) |
 
 Never configured: PB0–PB4, PB8, PF2–PF4.
 
@@ -438,7 +442,7 @@ PA2 is a bidirectional open-drain bus:
 |---|---|---|
 | init | `fcn.080001c8` | `fcn.08001b28` |
 | pin | PA2, `MODER` AF | PA2, `AF_OD` AF1, pull-up |
-| baud | **115200 8E1** — `BRR=0xD0`=208 at the bootloader's **24 MHz** (see below) | **~3596 baud** (live `BRR=0x3424`, PCLK 48 MHz; the `BaudRate`=57600 struct field is not what clocks the line — see §"Dock link baud") |
+| baud | **115200 8E1** — `BRR=0xD0`=208 at the bootloader's **24 MHz** (see below) | **57600 8E1** (PCLK 48 MHz, BRR `0x0341` at +0x08; [comms.c:191](https://github.com/power-collective/BOARD-NOTES/blob/main/xf0013mb/decomp/src/comms.c#L191), see §"Dock link baud") |
 | driving | polled (`fcn.08000864` rx / `fcn.08000888` tx) | interrupt, NVIC IRQ 27 |
 
 The app pulses PA2 **4× as an open-drain output** (via `fcn.08003638`) *before*
@@ -637,7 +641,8 @@ Ranked by how much it would change the model:
 5. **Whether the ~98.6 ms IWDG reload is intentional** (§6).
 6. **Draw/puff sensor** — no obvious analog draw channel beyond ADC ch0/ch7; per
    the methodology, draw sensors on these boards are usually a *digital*
-   comparator output polled like a button. PA12 and PF1 are the candidates.
+   comparator output polled like a button. Resolved by the decomp: PA12 is the draw sensor
+   ([fire.c:434](https://github.com/power-collective/BOARD-NOTES/blob/main/xf0013mb/decomp/src/fire.c#L434)); PF1 is charge detect.
 
 ## Suggested next steps
 

@@ -9,18 +9,18 @@ that board's notes are the best cross-reference.
 > Live-verified items are marked ✔. Everything else is static inference and should
 > be confirmed against a running-app snapshot (§3) before being relied on.
 
-> **Corrections from the C port, 2026-12-10 (`decomp/`, see `decomp/README.md` and
+> **Updated from the C port, 2026-12-10 (`decomp/`, see `decomp/README.md` and
 > `decomp/tools/notes_*.md`).** Re-derived from the code and checked by emulator equivalence;
-> hardware confirmation still pending.
+> hardware confirmation still pending. The sections below have been corrected to match:
 >
-> - **There IS an app-level link to the base** (full protocol: [`PROTOCOL.md`](PROTOCOL.md)): one-wire pulse width, PB6 sense + PB7 open-drain
->   drive (inferred same wire), timed in TIM3 10 kHz ticks. The "PB6 gesture" below is this link:
->   its counts are 0.1 ms, not ms. DFU = 5 consecutive base frames with a 40-500 ms data low, then
->   marker erase + reset. The pod sends status codes (1 heartbeat, 3 low batt, 5 short/sag, 6 open,
->   7 hello, 8 full) as code x 10 ms lows on PB7.
+> - **There is an app-level link to the base** (full protocol: [`PROTOCOL.md`](PROTOCOL.md)): one-wire
+>   pulse width, PB6 sense + PB7 open-drain drive (inferred same wire), timed in TIM3 10 kHz ticks.
+>   DFU = 5 consecutive base frames with a 40–500 ms data low, then marker erase + reset. The pod
+>   sends status codes (1 heartbeat, 3 low batt, 5 short/sag, 6 open, 7 hello, 8 full) as
+>   code × 10 ms lows on PB7.
 > - **PA2 = dock sense** (low on the base), a wake source. PA3 is only ever driven low.
-> - **ADC slot order is `[VREFINT, PA0] x4`** (backward scan); the "unreliable" caveat below is resolved.
-> - **Config page 0x0800F000 exists but is only read**, never written.
+> - **ADC slot order is `[VREFINT, PA0] x4`** (backward scan).
+> - **Config page 0x0800F000 is read at boot but never written** (erased in this dump).
 > - Draw refused below 3600 mV, hard cut-off at 6 s; separate draw guard (30 edges / 14 s continuous).
 
 ## Live identity ✔
@@ -128,8 +128,11 @@ Matches the **BD0099** label, and mirrors the sibling's `"XF"` record at the sam
 address (which held a 2-byte firmware version). The `00 02 0c` is presumably the
 version triple, unconfirmed.
 
-**No persistent config page.** Unlike the sibling (`0x0800f000`, a magic-guarded
-counter), everything above `0x5b34` here is erased.
+**Config page read but never written.** Like the sibling, the app reads `0x0800F000` at boot
+(`cfg_load`: words `0x55AA55AA` / usage total / `0x12345678`,
+[decomp/src/fire.c:396](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0099/decomp/src/fire.c#L396)), but nothing in this firmware writes it, and in this
+dump everything above `0x5b34` is erased. So the usage counter is RAM-only and restarts on
+every reset.
 
 ## Physical board (`bd0099.png`) — silkscreen vs firmware
 
@@ -193,15 +196,15 @@ and GPIOB are EXTI-mappable on this part.
 
 | Pin | Role |
 |---|---|
-| **PA0** | ANALOG — the only analog pin (but see the ADC caveat below) |
+| **PA0** | ANALOG, ADC ch0 — coil-node sense (see the ADC section below) |
 | **PA1** | **TIM1_CH4, AF13 — the coil/heater PWM.** Parked OUT_PP driven **HIGH** ⇒ P-FET gate, pulse low to conduct (same topology as the sibling) |
-| **PA2** | EXTI **falling** + pull-up; also OUT_PP in board init. Role unconfirmed — **there is no button on this board**, so it is not the sibling's button analogue |
+| **PA2** | Input + pull-up, EXTI **falling** wake. **Dock sense: low = sitting on the base** (10 Hz debounce, heartbeat to the base while low; [decomp/src/system.c:442](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0099/decomp/src/system.c#L442)). Whether it means "on the base" or "charge input present" is not settled |
 | **PA3** | OUT_OD, toggled by `fcn.08001c34(arg)` ⇒ active-low enable / power gate |
 | PA4–PA7, PA12 | parked IN + pull-down; no functional use |
 | PA13 / PA14 | SWDIO / SWCLK (AF0); dropped to IN+PD on the sleep path |
 | **PB5** | **DRAW SENSOR / heat trigger — confirmed live ✔** (`GPIOB->IDR` toggles `0x0020` ↔ `0x0000` when the sensor is actuated by hand). EXTI **rising**, re-armed on wake. The main state machine `fcn.08004464` reads `IDR & 0x20`; that branch loads the setpoint and calls `fcn.08004974` → `fcn.08004a38` (CCR4 write) ⇒ this is what fires the coil, **subject to the coil-presence check below** |
-| **PB6** | **Bootloader UART pad ("TX2") doubling as the service-gesture input.** IN, then EXTI **rising+falling** (both edges ⇒ a hold matters). Read by `fcn.080017b0` as `GPIOB->IDR & 0x40`; carries the 5×long-hold **DFU trigger**. Never touches the coil |
-| **PB7** | OUT_OD driven high at init, later plain IN |
+| **PB6** | **Bootloader UART pad ("TX2") doubling as the base-link sense input.** Plain input, no pull ([decomp/src/system.c:318](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0099/decomp/src/system.c#L318)); EXTI **rising+falling** as a wake source in sleep. Sampled every 0.1 ms by `fcn.080017b0` (`pb6_gesture_task`, [system.c:564](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0099/decomp/src/system.c#L564)) to decode base frames, including the **DFU trigger** (see [`PROTOCOL.md`](PROTOCOL.md)). Never touches the coil |
+| **PB7** | Base-link **drive**: open-drain, released high at init ([system.c:318](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0099/decomp/src/system.c#L318)); pulled low for the pod's messages and acks; set to plain input in sleep |
 | PB0–PB4, PB8 | never configured |
 | PF0, PF1, PF4 | parked IN + pull-down only; PF2/PF3 untouched |
 
@@ -223,9 +226,10 @@ Init `fcn.08004a58`, handle `0x20000100`.
   (verified: `1000, 995, 990, 985, 980, …`). Setpoint at `0x200000e0`, base
   `0xc1c` = 3100.
 
-**TIM3** — PSC=47, ARR=99 ⇒ 10 kHz plain time-base with a real ISR
+**TIM3** — PSC=47, ARR=99 ⇒ 10 kHz time-base with a real ISR
 (`0x080052d1` → `fcn.08003f2a`). **No CCR/PWM channel, no TIM3 AF on any pin** —
-not an LED driver here.
+not an LED driver here. Its period callback runs the base link on PB6/PB7
+([decomp/src/system.c:564](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0099/decomp/src/system.c#L564)).
 
 **TIM16 / TIM17** — their 7 literal refs each are **dead capability checks**
 (`if (base == TIM1 || TIM16 || TIM17)`) inside generic HAL helpers; no init ever
@@ -306,25 +310,26 @@ also what the constant-power loop wants: it lets the firmware verify *delivered*
 voltage rather than trusting the computed duty. So **PA0 is almost certainly coil
 output-voltage feedback.**
 
-⚠ **The live attempt to confirm this was inconclusive, and one earlier PA0 number
-in these notes should not be trusted.** I assumed the DMA buffer at `0x200001c4`
-held `[Vrefint, PA0, Vrefint, PA0]` in a fixed order, but a capture showed the
-"PA0" slot briefly reading 1162 — identical to the Vrefint value — so the scan
-order is not what I assumed and the per-slot attribution is unreliable. The
+⚠ **The live attempt to confirm this was inconclusive.** The DMA buffer at `0x200001c4`
+holds `[Vrefint, PA0, Vrefint, PA0, …]` (backward scan; the C port reads PA0 from the odd
+slots, [decomp/src/fire.c:265](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0099/decomp/src/fire.c#L265)), but one live capture showed a "PA0" slot
+briefly reading 1162, identical to the Vrefint value. That sample is unexplained (a
+capture taken mid-DMA is one possibility), so the "PA0 ≈ 0.17 V" figure stays unconfirmed. The
 battery figure (`4914000/1162 = 4229 mV` vs the app's own 4228 and a 4.2 V supply)
-is still solid because it is self-checking; the standalone "PA0 ≈ 0.17 V" claim is
-not.
+is solid because it is self-checking.
 
 To settle PA0 properly: fit a **dummy load** across **TF+1** (the open-coil
 check above otherwise blocks all heating), then sample `TIM1_CCR4` and the ADC
 buffer together while actuating, and identify the PA0 slot by which value moves
 with duty.
 
-## Communication protocol — there isn't one
+## Communication: a one-wire pulse-width link, no UART in the app
 
-The sibling board ran a dock/charger link (USART1 half-duplex on PA2, `0xC5`-framed
-telemetry). **BD0099 has no application-level comms at all.** Checked four ways,
-including the inline-base trap that bit us on GPIOA:
+The sibling board runs a dock/charger link on USART1 (half-duplex on PA2, `0xC5`-framed
+telemetry). **BD0099's app talks to its base over a one-wire pulse-width link on PB6 (sense) /
+PB7 (open-drain drive), timed by the TIM3 10 kHz interrupt** ([decomp/src/system.c:564](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0099/decomp/src/system.c#L564));
+the full protocol is in [`PROTOCOL.md`](PROTOCOL.md). The app uses no serial peripheral, which
+is why the original static search (below) found "no comms":
 
 | Check | Result |
 |---|---|
@@ -332,12 +337,10 @@ including the inline-base trap that bit us on GPIOA:
 | USART1 interrupt vector | absent from the app vector table |
 | I2C1 / SPI1 / SPI2 / USART2 / LPUART bases | **none anywhere** in the image |
 | Inline-built peripheral bases (`movs`+`lsls`) | only `5<<28` = GPIOA and `1<<28` = an EXTI mode constant — **no hidden comms peripheral** |
-| Bit-banged serial | GPIO write helper `fcn.080030b6` has only **9 call sites**, all init/control, none in a timed loop; **zero `rors`/`adcs`** in the app ⇒ no software UART / Manchester receiver |
+| Bit-banged serial | no software UART (zero `rors`/`adcs`); the link measures pulse **lengths** by counting TIM3 ticks and drives PB7 with direct register writes, so it does not look like a bit-banged UART |
 
-⇒ **The only serial interface on the board is the bootloader's AN3155 link**, which
-is intact and still reachable by erasing the `0xA5` marker (§ above). PA2 — the
-sibling's comms pin — is not used for comms here (and there is no button on this
-board for it to be, either); its role is unconfirmed.
+The bootloader's AN3155 link is a second interface on the same PB6 pad, reachable by erasing the
+`0xA5` marker (§ above). PA2 (the sibling's comms pin) is the dock-sense input here.
 
 ### The "TX2" pad = PB6, and it is BOOTLOADER-ONLY
 
@@ -355,9 +358,9 @@ half-duplex mode uses the TX pin alone). So a silkscreened **TX2** pad on PB6 is
 the bootloader's programming/one-wire port.
 
 **The application never uses it as a UART** — the live snapshot showed PB6 as a
-plain input, and the app later re-arms it as an **EXTI on both edges**
+plain input, and the app re-arms it as an **EXTI on both edges** before sleep
 (`0x10310000` at `0x08001f88`). So PB6 is dual-purpose: bootloader UART at DFU
-time, a state-sense input at run time.
+time, the base-link sense line at run time.
 
 ### Bootloader serial parameters — **115200 8E1, half-duplex on PB6**
 
@@ -396,46 +399,33 @@ loop:fcn.0800025c    ; ...and run the command dispatcher
 ⇒ There is no window to race. Once you erase the marker you have unlimited time on
 the wire; until you do, you get zero. Much friendlier than a timed bootloader.
 
-### How the app enters DFU — a BUTTON GESTURE, not serial
+### How the app enters DFU — five long frames from the base on PB6
 
-⚠ **Correction.** The sibling enters DFU when its *app* sees six `0x7F` bytes on
-its USART link. **That mechanism cannot exist on BD0099** — the app has no serial
-bus at all (above). An earlier version of these notes implied otherwise.
+The sibling enters DFU when its *app* sees six `0x7F` bytes on its USART link. BD0099 has no
+USART in the app; it erases its own marker when the **base link** on PB6 delivers **five
+consecutive frames whose data low is over 40 ms** (each under 500 ms)
+([decomp/src/system.c:625](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0099/decomp/src/system.c#L625), erase call at
+[system.c:629](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0099/decomp/src/system.c#L629)). Any class-1 or class-2 frame (data low ≤ 40 ms) resets the
+count. `fcn.08001708` is the erase (`{TypeErase=2, PageAddress=0x08000f80, NbPages=1}`, unlock →
+erase → lock, [system.c:730](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0099/decomp/src/system.c#L730)), and it has exactly **one caller**: `0x08001950`,
+inside the link state machine `fcn.080017b0`. That machine reads **PB6**
+(`GPIOB->IDR & 0x40`), not the PB5 draw sensor. There is no button on this board.
 
-BD0099 erases its own marker from a **gesture on PB6** — the same pad the
-bootloader uses as its UART. (**There is no button on this board**, confirmed on
-the physical hardware; PB6 is a service/test pad.) `fcn.08001708` is the erase
-(`{TypeErase=2, PageAddress=0x08000f80, NbPages=1}`, unlock → erase → lock), and it
-has exactly **one caller**: `0x08001950`, inside the PB6 state machine
-`fcn.080017b0` (reached from `fcn.080043a0` off the main state machine). Note this
-machine reads **PB6** (`GPIOB->IDR & 0x40`) — *not* the PB5 draw sensor, so the
-gesture is distinct from puffing. The guarding logic at `0x08001918`–`0x08001950`,
-with SysTick at 1 kHz so counters are milliseconds:
+The counters are **TIM3 ticks of 0.1 ms**, not SysTick milliseconds (an earlier version of this
+section read them as ms): `0x190` = 400 ticks = **40 ms** is the "long frame" threshold at
+`0x08001932`, and the `0x96` = 150 ticks = **15 ms** comparison at `0x08001964` splits class 1
+from class 2.
 
-| step | address | meaning |
-|---|---|---|
-| press duration counter `[+0xc]` vs `0xff+0x91` = **`0x190` = 400** | `0x08001932` | a hold longer than **~400 ms** |
-| repeat counter `[+6]` incremented | `0x0800193e` | counts qualifying holds |
-| `cmp r0, 5` / `blt` | `0x08001948` | needs **5** of them |
-| counter reset, then `bl fcn.08001708` | `0x0800194c`–`0x08001950` | **erase the marker** |
+⇒ **Five long frames on PB6 put the device into DFU on the next reset.** Since PB6 is the same pad
+the bootloader talks on, the whole update flow lives on one pin: send five frames with a ~50 ms
+data low (sync low 3 ms, gap high 3 ms, see `PROTOCOL.md`), let the pod reset, then drive AN3155 at
+115200 8E1 on that same pad — half-duplex, so tie TX/RX together through a resistor or use a
+one-wire adapter. Alternatively erase the `0xA5` marker at `0x08000f80` over SWD.
 
-⇒ **Five long assertions of PB6 (each ≳400 ms) put the device into DFU on the next
-reset.** Since PB6 is the same pad the bootloader talks on, the whole update flow
-lives on one pin: assert it five times to arm DFU, reset, then drive AN3155 at
-115200 8E1 on that same pad.
+(Not yet confirmed on hardware.)
 
-(Unverified live — the sequence is clear statically, but the exact assert/gap
-timing should be confirmed on hardware. The `0x96` = 150 ms comparison on the
-`ble` branch at `0x08001964` looks like a shorter-assertion class, suggesting the
-gesture distinguishes short from long.)
-
-Practical consequence: **PB6 is where you talk to the bootloader.** Erase the
-`0xA5` marker at `0x08000f80`, reset, then drive AN3155 at **115200 8E1** on that
-pad — half-duplex, so tie TX/RX together through a resistor or use a one-wire
-adapter. That is the whole update path on this board.
-
-This fits the device profile: a single-coil unit with no LEDs, no dock telemetry,
-and no persistent counter is simply a cheaper product built on the same platform.
+This fits the device profile: a single-coil unit with no LEDs and a much simpler base link than
+the sibling's USART telemetry, built on the same platform.
 
 ## Watchdog — same ~98.6 ms problem as the sibling
 
@@ -508,16 +498,16 @@ snapshot didn't catch. Re-snapshot after the watchdog patch for a stable picture
 | Runtime IWDG | PR=3 RLR=100 ≈98.6 ms | **identical** |
 | Constant-power LUT | `1000·√(1−i/100)` @`0x08006a2c` | **same LUT** @`0x08005964` |
 | Heater channels | **two** (TIM1 CH3 PB6 + CH4 PA1) | **one** (TIM1 CH4 PA1 only) |
-| RGB LED | TIM3 CH1/2/3 on PA4/5/6 | **none** — TIM3 is a bare time-base |
-| User input | button on PF1 | **no button** — draw sensor on **PB5**; service gesture on **PB6** |
+| RGB LED | TIM3 CH1/2/3 on PA4/5/6 | **none** — TIM3 is the 10 kHz base-link time-base |
+| User input | draw sensor on PA12; PF1 is charge detect (no button) | **no button** — draw sensor on **PB5**; PA2 dock sense |
 | ADC channels | 0, 7, 12 | **0 + 12** (live `CHSELR=0x1001`) |
-| Dock link | USART1 half-duplex on PA2, with ISR | **none** (no USART ISR) |
-| Config page | `0x0800f000` magic-guarded counter | **none** |
+| Dock link | USART1 half-duplex on PA2, 57600 8E1, with ISR | **one-wire pulse-width link** on PB6 (sense) / PB7 (drive), TIM3 10 kHz ([system.c:564](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0099/decomp/src/system.c#L564)) |
+| Config page | `0x0800f000` magic-guarded counter, read and written | read at boot, **never written** ([fire.c:396](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0099/decomp/src/fire.c#L396)) |
 | Flash used | 61568 B (94 %) | 23348 B (36 %) |
 
 So BD0099 is a **substantially simpler device**: same silicon, same vendor HAL,
-same bootloader and power-regulation maths, but one coil, no LEDs, no dock
-protocol, and no persistent counter.
+same bootloader and power-regulation maths, but one coil, no LEDs, a pulse-width base link
+instead of USART telemetry, and no persistent counter.
 
 ## Open / next steps
 
@@ -529,7 +519,8 @@ protocol, and no persistent counter.
    determine which is authoritative.
 4. `fcn.08004dfc` configures PA13 twice and never releases PA14 (probable
    copy-paste bug); confirm with a live `GPIOA->MODER` read after sleep entry.
-5. Apply the IWDG-disarm patch (target `0x08005034`, viability confirmed above)
+5. Apply the IWDG-disarm patch (target `0x08005034`, viability confirmed above; **not applied
+   yet**: `pod_bd0099.bin` is the stock image, same md5 as the backup)
    for stable running-app work, then re-take the §3 snapshot — the single frame
    captured so far shows several pins parked that are probably active in other
    states.

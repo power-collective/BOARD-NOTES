@@ -229,5 +229,5 @@ Uninitialised stack fields in several stock `GPIO_InitPeripheral` calls (pull/cu
 
 - Confirm PB2 = LP4068 ~CHRG (or VBUS detect) with a meter.
 - The w panel's controller part number (read the FPC marking).
-- Re-dump the w board with a double read: its rodata bitmaps can't be cross-checked.
+- Re-dump the w board twice and compare (see `README.md` for the tool): its rodata bitmaps can't be cross-checked.
 - The YK656 V1.8 board, said by RAZ-RE to have a different pinout, has no dump here. None of the three images has a different pinout.

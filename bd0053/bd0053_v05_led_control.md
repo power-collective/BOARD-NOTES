@@ -15,7 +15,9 @@
 >    `HAL_GPIO_WritePin` (`fcn.08000974(x)` = PA9, `fcn.0800099a(x)` = PA10), not a 3 µs reset.
 > 4. `output2.vcd` is a single-channel capture (59 bursts of 96 clocks, 917 ns/bit, 80.35 ms
 >    period, 3-byte-periodic inter-byte gaps). That is 12 bytes per burst — it is **not** a PLS916H
->    frame segment and its bit time fits a 48 MHz PY32, not this board's 24 MHz. Provenance unknown.
+>    frame segment. Its bit time fits a 48 MHz PY32; this board also runs at 48 MHz (HSI 24 MHz × PLL,
+>    [decomp/src/system.c:237](https://github.com/power-collective/BOARD-NOTES/blob/main/bd0053/decomp/src/system.c#L237)), so the clock does not rule this board out, but the 12-byte bursts do not match
+>    its PLS916H traffic either. Provenance unknown.
 >
 > Hardware summary now lives in `README.md` § "LED ARRAY — PLS916H".
 

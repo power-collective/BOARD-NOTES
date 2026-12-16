@@ -15,7 +15,7 @@ measured, it is marked *(inferred)*.
 - **The clock is 24 MHz**, and flash is assumed to run with 0 wait states.
   - Stores to the IOPORT take 1 cycle on the Cortex-M0+. All cycle counts below assume this.
   - If stores took 2 cycles, every high time and every low time would be 1 cycle longer.
-    The README's figures of 333 and 708 ns assume 2-cycle stores.
+    The 2026-09 README figures of 333 and 708 ns (since corrected) assumed 2-cycle stores.
 - **PB0** is written only by this module:
   - `fn_0800301c` sets it high with `GPIOB BSRR` (`0x50000418`) = 1.
   - `fn_08003028` sets it low with `GPIOB BRR` (`0x50000428`) = 1.

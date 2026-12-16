@@ -35,10 +35,15 @@ Cause: the IWDG is LSI-clocked and runs in real time, while single-stepping is
 thousands of times slower than real execution. Config read live:
 `PR=3` (LSI/32), `RLR=0xBB8`, `WINR=0xFFF`.
 
-**DBGMCU is inert on this part** — `CR`, `APBFZ1` and `APBFZ2` all read
-`0x00000000`, and still read `0x00000000` after writing `0xFFFFFFFF`. So
-`DBG_IWDG_STOP` cannot be set and the watchdog cannot be frozen. (This matches
-the existing puya-vape note for the PY32F030 class.)
+**DBGMCU cannot freeze the watchdog on this part.** In this 2026-09 run `CR`,
+`APBFZ1` and `APBFZ2` all read `0x00000000`, and still read `0x00000000` after
+writing `0xFFFFFFFF`. The 2026-12 live checks found why the writes did not stick:
+the DBGMCU block is clocked by `RCC APBENR1.DBGEN`. With `DBGEN` set,
+`APBFZ1.DBG_IWDG_STOP` does read back 1, **but the IWDG still keeps running while
+the core is halted** (possibly the freeze must be set before the IWDG is started;
+not tested). So either way the watchdog cannot be frozen from the debugger
+([`live/LIVE_CHECKS.md`](live/LIVE_CHECKS.md), "Method notes"). (This matches
+the puya-vape note for the PY32F030 class.)
 
 ### Fix: kick the dog from the host
 

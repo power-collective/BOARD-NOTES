@@ -2,23 +2,23 @@
 
 A vape board whose MCU markings are sanded off; the chip was identified from registers and measured
 memory extents as a 24 KB PY32C642-family Cortex-M0+. Flash is unprotected and was dumped from two
-physical units (all reads identical). The draw / output state machine, coil-gate polarity and the
+physical units (all reads identical). The output state machine, coil-gate polarity and the
 battery-gauge ladders were recovered statically from `dumps/flash.dis` and confirmed live; see
-"Draw / puff state machine" and "Safety" below.
+"Output state machine" and "Safety" below.
 
 ## At a glance
 
 | | |
 |---|---|
 | PCB marking | `ZSW 99152_V1.43`, date code 20250830 |
-| Product | vape, brand unknown |
+| Sold as | unknown (photo of the intact device needed) |
 | MCU | markings sanded off; PY32C642 family (DBGMCU IDCODE `0x20220064`), Cortex-M0+ r0p1; clock not stated; 24 KB flash / 3 KB SRAM (measured); GPIOA/B/C only, no UART / SPI / I2C |
 | Protection | none: `FLASH_OPTR` RDP `0xAA` (level 0), `FLASH_SDKR = 0x0B` (empty range), `WRPR = 0x3F` |
 | Firmware dump | [`dumps/flash.bin`](dumps/flash.bin) md5 `807dfff8269eeeb99fa3544a9f7e671d`; [`dumps/flash_24k_a.bin`](dumps/flash_24k_a.bin) (second read) and [`dumps/unit3.bin`](dumps/unit3.bin) (second physical board) have the same md5 |
 | Firmware status | static notes from objdump disassembly ([`dumps/flash.dis`](dumps/flash.dis)) + live verification; code ends at `0x08002C67` (~11.1 KB); no rebuildable source |
-| Key pins | PB1 / PB2 = output channel 1 / 2 gates, **active low** (PA3 / PB0 driven high alongside); PA4–PA7, PB7, PC0, PC1 = 7-pin charlieplex LED matrix; ADC ch9 = battery (pin PA3 or PB0, undecided); PB3 / PB4 / PB5 = button candidates; PA2 / PB6 = AF0, unidentified |
+| Key pins | PB1 / PB2 = output channel 1 / 2 gates, **active low** (PA3 / PB0 driven high alongside); PA4–PA7, PB7, PC0, PC1 = 7-pin charlieplex LED matrix; ADC ch9 = battery sense: raw ≈1260 is ≈3.9 V if ch9 is the internal VREFINT (as on the PY32F002B family), matching the firmware's 3882 mV; if it is a pin, PA3 or PB0 (undecided); PB3 / PB4 / PB5 = button candidates; PA2 / PB6 = AF0, unidentified |
 | Bring-up | BMP shows an unknown ARM part (Designer `0x43b`, Part `0x4c0`; no driver); access via `utils/pyrsp_py32f003` (`/dev/cu.usbmodem1101`); TIM1 keeps running while halted (`DBGMCU_CR = 0`); do not drive PB1 / PB2 low |
-| Open questions | which pin is ADC ch9; PA2 / PB6; PA0 / PA1 loads; button pin; charlieplex pair → LED map; what arms EXTI; what distinguishes the two output channels |
+| Open questions | whether ADC ch9 is VREFINT or a pin (PA3 / PB0); draw / puff input pin; PA2 / PB6; PA0 / PA1 loads; button pin; charlieplex pair → LED map; what arms EXTI; what distinguishes the two output channels |
 
 ## Documents
 
@@ -44,10 +44,10 @@ Chip has its markings sanded off. Identified electrically; see "Chip identificat
 | Firmware dump | **Complete & verified** — 24 KB, identical across 2 units |
 | Vector table | **Solved** — valid, 13 IRQ vectors populated |
 | LED drive | **Charlieplex matrix identified** — 7 pins |
-| ADC | **Channel 9 active**, ~1.01 V steady |
+| ADC | **Channel 9 active**, raw ≈1260 steady (= 1.01 V only on a 3.3 V full scale; the firmware's battery field reads ≈3.88 V) |
 | Button / sensor | **Candidates identified**, not yet actuated |
 | Coil gates | **Solved** — PB1, PB2, active LOW (verified on 2 units) |
-| Draw state machine | **Solved** — 200-sample debounce, arbiter at `0x08001EE0` |
+| Output state machine | **Solved** — arbiter at `0x08001EE0`; the draw input itself is not identified (the 200-sample debounce at `0x08000DAC` is the gauge's empty / recover hysteresis) |
 | Battery gauge | **Solved** — mV ladders confirmed live (3882 mV → level 7) |
 | Pin enumeration | Complete for all pins showing any activity |
 
@@ -121,9 +121,8 @@ Populated IRQ handlers (`0x080000E7` is the shared default stub — those IRQs a
 Three *distinct* EXTI handlers ⇒ edge-sensitive inputs across all three EXTI groups.
 
 A date-like constant **`0x20250229`** sits at `0x08002AC4` and is compared against SRAM
-`0x20000008` early in main — likely a firmware/config version or build stamp.
-(superseded: the compared word is `[0x20000004+8]` = `0x2000000C`, verified live — see
-"Config magic — verified live" below)
+**`0x2000000C`** (`[0x20000004+8]`) early in main — a config magic that gates a factory-init
+path, verified live (see "Config magic — verified live" below).
 
 ## Pin map
 
@@ -185,10 +184,12 @@ Caught live mid-conversion:
 | `CHSELR` | `0x00000200` | **channel 9** |
 | `SMPR` | `7` | longest sample time (high-impedance source) |
 | `CFGR1` | `0x00001000` | |
-| `DR` | `0x4E8`–`0x4F2` | ~1260/4095 ≈ **1.01 V** at 3.3 V ref, stable |
+| `DR` | `0x4E8`–`0x4F2` | raw ≈1260/4095, stable. This is **not** the battery voltage: on a 3.3 V full scale it would be 1.01 V at the pin; read as VREFINT (`VDD = 1200 mV × 4095 / raw` = 4914000 / 1260) it is ≈3.90 V, which matches the battery field (3882 mV) |
 
-`CHSELR` is authoritative for which channel is sampled (§3a). **Which pin** channel 9 lands on is
-*not* yet proven: the naive "ch8/9 → PB0/PB1" assumption is **contradicted** by the live data —
+`CHSELR` is authoritative for which channel is sampled (§3a). On the PY32F002B family that shares
+this IDCODE, channel 9 is the internal VREFINT (alpha-led-m static notes), and the ratiometric
+reading above fits the battery; that is not yet confirmed for this part. If ch9 is a pin, **which
+pin** is *not* yet proven: the naive "ch8/9 → PB0/PB1" assumption is **contradicted** by the live data —
 PB1 is in OUT mode and never analog. The two pins in analog mode in **100 %** of frames are
 **PA3 and PB0**; the charlieplex pins drift in and out of AN and are excluded on that basis.
 So channel 9 is **PA3 or PB0**, not yet disambiguated.
@@ -223,7 +224,7 @@ despite three populated EXTI handlers. EXTI is configured **on demand**, so in t
 inputs are polled, not interrupt-driven. Mapping EXTI lines → pins requires catching the device in
 the state where it arms them.
 
-## Draw / puff state machine (static analysis)
+## Output state machine (static analysis)
 
 Found by working from the state byte `0x20000074` and the battery struct
 `0x20000044` outward. **The coil gates are PB1 and PB2, active LOW.**
@@ -283,8 +284,8 @@ the gate-drive path rather than by a GPIO alternate function.
 | `+0` | channel 1 request | 0 |
 | `+2` | channel 2 request | 0 |
 | `+9` | gauge level (0–10) | **7** |
-| `+10` | draw assert counter | 0 |
-| `+11` | draw release counter | 0 |
+| `+10` | empty-level debounce counter | 0 |
+| `+11` | recover debounce counter | 0 |
 | `+12`,`+16`,`+20`,`+24` | **4-deep mV filter buffer** | 3882 each |
 | `+28` | inhibit flag | 0 |
 
@@ -292,23 +293,29 @@ The four equal `0x0F2A` words are a rolling-average buffer, so the `[st+20]` the
 disassembly reads is the *third slot* of that buffer rather than a standalone
 field.
 
-### Draw detector with hysteresis — `0x08000DAC`
+### Empty / recover hysteresis on the gauge level — `0x08000DAC`
 
-Inside the battery/state manager (`0x08000BCC`), two symmetric debounce counters:
+Inside the battery/state manager (`0x08000BCC`, `st = 0x20000044`, `v = [st+20]` = filtered
+battery mV, [dumps/flash.dis:1365](https://github.com/power-collective/BOARD-NOTES/blob/main/zsw-99152/dumps/flash.dis#L1365)). When the state byte `0x20000074` is 0 the ladder is skipped
+([dumps/flash.dis:1506](https://github.com/power-collective/BOARD-NOTES/blob/main/zsw-99152/dumps/flash.dis#L1506)) and two debounce counters drive the **gauge level** `[st+9]` instead:
 
 ```
-    if (v >= 3400) || (flag_at_0x20000044+28 != 0):
-         reset assert-counter [st+10]
+    if (v < 3400) && ([st+28] == 0):                     ; 0xD48, [dumps/flash.dis:1663](https://github.com/power-collective/BOARD-NOTES/blob/main/zsw-99152/dumps/flash.dis#L1663)
+         if ++[st+10] >= 200: [st+10]=0 ; [st+9]=0       ; -> gauge level 0 (empty)
     else:
-         if ++[st+10] >= 200: [st+10]=0 ; [st+9]=0      ; -> draw OFF latched
-    if (v >= 3900) ... :
-         reset deassert-counter [st+11]
+         [st+10] = 0
+    if (v >= 3900) && ([st+9] == 0) && ([st+28] == 0):
+         if ++[st+11] >= 200: [st+11]=0 ; [st+9]=1       ; -> gauge level 1 (recovered)
     else:
-         if ++[st+11] >= 200: [st+11]=0 ; [st+9]=1      ; -> draw ON latched
+         [st+11] = 0
 ```
 
-**200 consecutive samples** are required in each direction before the state flips
-— a deliberate debounce, and the reason a single stray reading cannot fire a coil.
+The two writes are [dumps/flash.dis:1623](https://github.com/power-collective/BOARD-NOTES/blob/main/zsw-99152/dumps/flash.dis#L1623) (`[st+9] = 0`) and [dumps/flash.dis:1637](https://github.com/power-collective/BOARD-NOTES/blob/main/zsw-99152/dumps/flash.dis#L1637) (`[st+9] = 1`). Corrected
+2026-12-16: the first pass read this as a draw detector with `[st+9]` as a draw flag, but `+9` is
+the same byte the ladder steps up and down ([dumps/flash.dis:1535](https://github.com/power-collective/BOARD-NOTES/blob/main/zsw-99152/dumps/flash.dis#L1535)) and that read 7 → 8 live, and both
+inputs are battery mV. **200 consecutive samples** are needed in each direction, so one sag
+cannot zero the gauge. The draw / puff input that sets the channel requests `[st+0]` / `[st+2]`
+is not identified yet.
 
 ### Battery gauge ladders — confirmed live in millivolts
 
@@ -416,13 +423,23 @@ Offsets used elsewhere: `+0x14` ODR, `+0x18` **BSRR** (set high), `+0x28` **BRR*
 4. **Map the charlieplex matrix.** 7 pins / up to 42 LEDs. As on dxw-mn30, the pair → LED mapping
    **cannot be closed without visual observation**; the electrical side is already fully determined.
 5. **Trace the loads on PA0/PA1** — the only remaining untraced outputs (PB1/PB2 now solved).
-6. Decode the `0x20250229` check at `0x08002AC4` against SRAM `0x20000008`. (superseded: done —
-   it compares `0x2000000C` and gates a factory-init path; see "Config magic — verified live")
+6. ~~Decode the `0x20250229` check at `0x08002AC4`~~ Done: it compares `0x2000000C` and gates a
+   factory-init path; see "Config magic — verified live".
 
 ## Open questions
 
-- Which pin is ADC channel 9 (PA3 or PB0)? Note both are also asserted high in the power path.
+- Is ADC channel 9 the internal VREFINT (raw ≈1260 ↔ ≈3.9 V fits the battery field) or a pin (PA3 or
+  PB0, both also asserted high in the power path)?
+- Which input is the draw / puff sensor (what sets the channel requests `[0x20000044+0]` / `+2`)?
 - What are PA2 and PB6?
 - Two output channels exist (PB1, PB2). What distinguishes them — dual coil, or coil + something
   else? Both are driven identically apart from CCR3 on channel 2.
 - What arms EXTI, and on which pins?
+
+## Corrections log
+
+| Date | File | Was | Now | Evidence |
+|---|---|---|---|---|
+| 2026-12-16 | README.md | "Draw detector" at `0x08000DAC` writing `[st+9]` as a draw ON/OFF flag; `+10` / `+11` draw counters | empty / recover hysteresis on the gauge level `[st+9]` (v < 3400 mV × 200 → 0; v ≥ 3900 mV × 200 → 1); draw input unidentified | [dumps/flash.dis:1623](https://github.com/power-collective/BOARD-NOTES/blob/main/zsw-99152/dumps/flash.dis#L1623), [dumps/flash.dis:1637](https://github.com/power-collective/BOARD-NOTES/blob/main/zsw-99152/dumps/flash.dis#L1637), [dumps/flash.dis:1535](https://github.com/power-collective/BOARD-NOTES/blob/main/zsw-99152/dumps/flash.dis#L1535); live `+9` 7 → 8 |
+| 2026-12-16 | README.md | ADC "~1.01 V steady" | raw ≈1260; 1.01 V only on a 3.3 V scale; ≈3.90 V as VREFINT, matching the 3882 mV battery field | live `DR`; battery struct read live |
+| 2026-12-16 | README.md | `0x20250229` compared against `0x20000008` ("superseded" marker) | compared against `0x2000000C` | "Config magic — verified live" |

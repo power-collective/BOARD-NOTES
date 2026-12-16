@@ -15,14 +15,14 @@ Confidence key: **L** = confirmed on a live register read (2026-07-30 snapshot i
 | PA1 | AF13, TIM1_CH4 PWM | Coil **A** P-FET gate | Low = heating | Output PP, driven high | L |
 | PA2 | AF1 USART1, open-drain, pull-up, half-duplex | Dock single-wire data | Idle high | EXTI rising (wake), no pull | L (mode), S (rest) |
 | PA3 | Input, no pull | Unused / parked | — | Input, no pull | L |
-| PA4 | AF13, TIM3_CH1 PWM | LED channel (colour index 3) | Low = lit | Output PP, driven high | L (mode), S (colour) |
-| PA5 | AF13, TIM3_CH2 PWM | LED channel (colour index 2) | Low = lit | Output PP, driven high | L (mode), S (colour) |
-| PA6 | AF1, TIM3_CH3 PWM | LED channel (colour index 1, fault blink) | Low = lit | Output PP, driven high | L (mode), S (colour) |
+| PA4 | AF13, TIM3_CH1 PWM | LED channel ch3 (colour 3, probably blue) | Low = lit | Output PP, driven high | L (mode), S (colour) |
+| PA5 | AF13, TIM3_CH2 PWM | LED channel ch2 (colour 2, probably green) | Low = lit | Output PP, driven high | L (mode), S (colour) |
+| PA6 | AF1, TIM3_CH3 PWM | LED channel ch1 (colour 1, probably red; fault blink) | Low = lit | Output PP, driven high | L (mode), S (colour) |
 | PA7 | Analog, ADC ch7 | Coil voltage sense (other coil) | — | Analog | L (mode), S (role) |
-| PA12 | Input, pull-down | **Draw (puff) sensor** | High = drawing | EXTI rising, pull-down (only when not charging) | S |
+| PA12 | Input, no pull ([system.c:410](https://github.com/power-collective/BOARD-NOTES/blob/main/xf0013mb/decomp/src/system.c#L410)) | **Draw (puff) sensor** | High = drawing | EXTI rising, no pull (only when not charging) | S |
 | PA13 | AF0 SWDIO | Debug | — | Input, pull-down (SWD is lost in sleep) | S |
 | PA14 | AF0 SWCLK | Debug | — | Input, pull-down | S |
-| PB5 | Output PP, pull-up, driven **low** | Unknown. Asserted at boot, before sleep, and on each dock link-up; never released | Low | Stays low | S |
+| PB5 | Output PP, no pull ([comms.c:74](https://github.com/power-collective/BOARD-NOTES/blob/main/xf0013mb/decomp/src/comms.c#L74)), driven **low** | Unknown. Asserted at boot, before sleep, and on each dock link-up; never released | Low | Stays low | S |
 | PB6 | AF1, TIM1_CH3 PWM | Coil **B** P-FET gate | Low = heating | Output PP, driven high | L |
 | PB7 | Input, pull-down | Unused / parked | — | Input, pull-down | L |
 | PF0 | Input, pull-down | Unused / parked | — | Input, pull-down | L |
@@ -58,28 +58,35 @@ confirmed against a meter to within 1 %.
   - `> 4060` counts (≈ 99 %) on either channel → **open / no coil**
 - Which sense pin belongs to which coil is **not determinable from the code**: both are checked
   with the same thresholds. A per-coil test on the bench would settle it.
-- During firing, an ADC analog watchdog on the Vref channel trips on VDD sag below about 3.1 V
-  (`fcn.08002a70`).
+- During firing, an ADC analog watchdog on the Vref channel trips when VDD sags 1.05 V below the
+  resting voltage seeded by the gauge (threshold `4914000 / (mV − 1050)`,
+  [power.c:401](https://github.com/power-collective/BOARD-NOTES/blob/main/xf0013mb/decomp/src/power.c#L401)); that is ≈ 3.1 V only for a 4.15 V cell (`fcn.08002a70`).
 
 ### LED (TIM3, 1 kHz, `ARR = 48000`)
 
 - Common-anode: each pin is pulled low to light its channel, and all three are driven high in sleep.
-- The firmware uses a colour index of 0–7, a 3-bit mask over (PA6, PA5, PA4) = bits (1, 2, 4).
-  The physical colours are **not verified**. From usage, PA6 is probably red (low battery and
-  every fault blink), PA5 probably green (battery ≥ 60 %), and PA4 blue (30–59 %).
+- The firmware uses a colour index of 0–7 that is **not a bit mask**: 0 off, 1 ch1 (PA6),
+  2 ch2 (PA5), 3 ch3 (PA4), 4 ch1+ch2, 5 ch2+ch3, 6 ch1+ch3, 7 all, ≥ 8 off
+  ([include/led.h:18](https://github.com/power-collective/BOARD-NOTES/blob/main/xf0013mb/decomp/include/led.h#L18); channel → pin in
+  [src/led.c:89](https://github.com/power-collective/BOARD-NOTES/blob/main/xf0013mb/decomp/src/led.c#L89)).
+- The physical colours are **not verified**. From usage, PA6 is probably red (battery below 30 %
+  and every fault blink), PA4 probably blue (below 60 %) and PA5 probably green (otherwise).
 
 ### Draw sensor (PA12)
 
 - Polled at 200 Hz in the main state machine (`fcn.08004ac8`, `IDR & (1<<12)`). A draw starts on a
-  rising edge, unless the device is charging (PF1 low) or inhibited by the dock (see `PROTOCOL.md`).
-- It is likely a digital-output puff sensor. With the pull-down, an unpopulated sensor reads as
-  "not drawing".
+  rising edge unless the dock has inhibited firing (see `PROTOCOL.md`)
+  ([fire.c:434](https://github.com/power-collective/BOARD-NOTES/blob/main/xf0013mb/decomp/src/fire.c#L434)); whether charging also blocks it is open (see PF1 below).
+- It is likely a digital-output puff sensor. The pin has no internal pull, so the sensor must
+  drive it both ways.
 
 ### Charge detect (PF1)
 
-- Polled at 10 Hz (`fcn.08001d14`). It asserts after 3 consecutive low samples and releases after
-  5 high ones. While it is asserted, firing is blocked, the LED breathes in the battery colour,
-  and status bit `0x40` is reported to the dock.
+- Polled at 10 Hz (`fcn.08001d14`, [power.c:435](https://github.com/power-collective/BOARD-NOTES/blob/main/xf0013mb/decomp/src/power.c#L435)). It asserts after 3 low
+  samples and releases after 5 high ones (cumulative counters, not consecutive). While it is
+  asserted the LED breathes in the battery colour; status bit `0x40` follows the raw PF1 level.
+- Whether charging blocks a draw is open: the state machine's only charge gate tests a byte that
+  is only ever written with 0 (see the corrections below).
 - The notes previously called PF1 "the button". This firmware has no button.
 
 ### Dock line (PA2)
@@ -91,17 +98,19 @@ confirmed against a meter to within 1 %.
 
 ### PB5
 
-- `fcn.08001c48(1)` sets it to push-pull output with pull-up and writes it low. The only argument
+- `fcn.08001c48(1)` sets it to push-pull output with no pull and writes it low
+  ([comms.c:69](https://github.com/power-collective/BOARD-NOTES/blob/main/xf0013mb/decomp/src/comms.c#L69)). The only argument
   ever passed is 1, so the pin is never released. Call sites: board init, sleep entry
   (`fcn.08005468`), and the first valid dock frame after a link loss. Its purpose is unknown.
   It could be an enable line or a charge-control line. Ring it out on the board.
 
 ## Sleep / wake summary
 
-Sleep entry (`fcn.08005f08`, after about 2 s idle):
+Sleep entry (`fcn.08005f08`, after 2–3 s idle):
 1. The usage counter is saved to flash.
 2. The pins are parked as in the table above, and ADC, TIM1, TIM3 and USART are stopped.
-3. The IWDG window is stretched to about 4.9 s, and an LPTIM wake timer refreshes it.
+3. The IWDG window is stretched to about 4.9 s and an LPTIM wake timer is armed; the timer fires
+   only after ≈ 256 s, so it cannot refresh the watchdog in time (see the corrections below).
 4. The core enters STOP.
 
 Wake sources: **PA12 rising** (only when not charging), **PF1 falling**, and **PA2 rising** (dock
@@ -109,8 +118,8 @@ activity). On wake the device re-runs full board init and restores SWD on PA13/P
 
 ## Corrections from the C port (`decomp/`, 2026-12-04)
 
-The C port was checked function by function against the stock code in an emulator. It
-overturns these points above:
+The C port was checked function by function against the stock code in an emulator. These points
+overturned the first static reading; the table and sections above have been corrected to match:
 
 - **PA12** is a plain input with **no pull** in run mode, and EXTI rising with no pull in sleep.
   It is not pull-down.

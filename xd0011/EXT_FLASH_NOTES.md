@@ -51,8 +51,9 @@ what real image data looks like. The region near 0x000000 is a single repeating 
 
 ## Usage counter — same format, different address and byte order
 
-The RAZ notes place the puff counter at **`0xF8000`**, 4-byte big-endian count plus a
-`0xBB` validity tag. On this board:
+The RAZ notes place a puff counter at **`0xF8000`**, 4-byte big-endian count plus a
+`0xBB` validity tag. On this board the record is a usage accumulator, not a puff count
+(see below), and:
 
 - **`0xF8000` holds no such record** — it contains ordinary image data
   (`4A 69 CE 59 F7 9E 18 C3 …`), and the byte at +4 is `0xF7`, not `0xBB`.
@@ -66,6 +67,12 @@ The RAZ notes place the puff counter at **`0xF8000`**, 4-byte big-endian count p
 |---|---|---|
 | big-endian (as the RAZ notes specify) | 899 220 736 | no |
 | **little-endian** | **366 901** | **yes** |
+
+**Little-endian is proven by the firmware**, not only by plausibility: the write path stores
+the low byte first and the read path rebuilds the value with byte 0 as the least-significant
+byte ([COUNTER_NOTES.md:45](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/COUNTER_NOTES.md#L45)). **It is not a puff count:** the firmware adds a variable 16-bit amount per event,
+not 1, so the value accumulates a duration, probably coil-on time; the unit is not confirmed
+([COUNTER_NOTES.md:79](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/COUNTER_NOTES.md#L79)).
 
 So the format carries over — 4-byte count + `0xBB` tag, alone in its own erasable sector —
 but **the address moved to the top of the larger chip and the byte order is
@@ -84,8 +91,9 @@ sector so the counter can be erased without touching assets), just relocated for
 - [ ] **Extract the images.** The family stores raw RGB565 frames; the RAZ readme has a
       full offset/size table for the 1 MB layout that will not map directly onto 4 MB.
       Needs its own offset map built from this dump.
-- [ ] **Confirm the counter by changing it.** Fire the device, re-dump `0x3FF000`, and
-      check the value moves — that would settle the little-endian reading definitively.
+- [ ] **Confirm the counter's unit by changing it.** Fire the device for a known time,
+      re-dump `0x3FF000` (or watch RAM `0x20000134`), and compare the delta with the time.
+      The byte order is already settled by the firmware ([COUNTER_NOTES.md:45](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/COUNTER_NOTES.md#L45)).
       (Read-only so far; nothing on this chip has been written.)
 - [ ] **Find the event log.** The RAZ notes describe a wear-levelled 128-byte-page log at
       `page_index << 7`. Not yet located here.

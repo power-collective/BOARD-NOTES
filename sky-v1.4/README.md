@@ -11,14 +11,14 @@ the only non-destructive path to the code is single-step inference (see "Ways ou
 | | |
 |---|---|
 | PCB marking | `sky-v1.4`, date code 2025/08/26 |
-| Product | disposable vape, brand unknown |
-| MCU | Puya PY32F002B (PY32C641), Cortex-M0+ r0p1, 24 MHz, 24 KB flash; SRAM size not stated (initial SP `0x20000600`); DBGMCU IDCODE `0x20220064` |
+| Sold as | unknown (photo of the intact device needed) |
+| MCU | Puya PY32F002B (PY32C641), Cortex-M0+ r0p1, 24 KB flash; DBGMCU IDCODE `0x20220064`. **Clock: 24 MHz assumed, not measured**: `ICSCR` HSI_FS = 4 and `CFGR = 0` (HSI, no prescaler; [snapshot_live_1.json:38](https://github.com/power-collective/BOARD-NOTES/blob/main/sky-v1.4/snapshot_live_1.json#L38)), the same setting alpha-led-m measured at 23.81 MHz, and SysTick `RVR = 2399` ([snapshot_live_1.json:16](https://github.com/power-collective/BOARD-NOTES/blob/main/sky-v1.4/snapshot_live_1.json#L16)) gives a 100 µs tick only at 24 MHz. **SRAM: not measured**; the part family has 3 KB (as on alpha-led-m), and the initial SP `0x20000600` means the image uses at most the bottom 1.5 KB |
 | Protection | RDP level 0 (`OPTR` byte `0xAA`) but **SDK protection over the entire flash** (`FLASH_SDKR = 0x0F00`); only the vector table `0x08000000`–`0x080000AF` reads back; CPU data reads of the region HardFault |
 | Firmware dump | none (not dumpable without a mass erase) |
 | Firmware status | not dumpable; live notes only (snapshot, reset-stepped init order, bench tests) |
 | Key pins | PA0 + PB7 = 3-position switch (2-bit code); PB3 = CLK, PB4 = LATCH of a data-less pulse-count LED-driver protocol; PA3 / PA7 = coil-gate candidates (not bench-tested); PA2 / PB6 = SWD; ADC ch9 only |
 | Bring-up | BMP (`/dev/cu.usbmodem1101`); charge the cell first (`BOREN=1` level 5, a flat cell brownout-loops the part); hardware IWDG ~100 ms (`IWDG_SW=0`) but `DBGMCU_APBFZ1` IWDG freeze latches; use single-stepping, not halted polling, for fast signals |
-| Open questions | coil gates (PA3 / PA7?); puff-sensor pin; PB1 role; LED-driver IC identity; whether ADC ch9 is the battery |
+| Open questions | coil gates (PA3 / PA7?); puff-sensor pin; PB1 role; LED-driver IC identity; ADC ch9 is VREFINT on this part (alpha-led-m static notes), so it reads VDD: whether VDD is the cell directly is unverified; clock and SRAM size not measured |
 
 ## Documents
 
@@ -48,7 +48,7 @@ A vape PCB. Same silicon family as `../alpha-led-m/` (PY32F002B, aka PY32C641),
 | `FLASH_SDKR` | **`0x00000F00`** → SDK_STRT=0, SDK_END=15 |
 | `FLASH_WRPR` | `0x0000003F` |
 | IWDG | PR=3, RLR=`0x64` (100) → **~100 ms** (vs 1 s on alpha-LED-M) |
-| SysTick RVR | `0x95F` = 2400 → **100 µs** @ 24 MHz |
+| SysTick RVR | `0x95F` = 2399 (2400-cycle period) → **100 µs** if SYSCLK is 24 MHz (assumed from `ICSCR` HSI_FS = 4, not measured) |
 
 ## ⛔ The firmware cannot be dumped — SDK protection
 
@@ -195,20 +195,18 @@ candidates.**
   again fully polled, no external interrupts, exactly like the alpha-LED-M.
 - COMP1 `CSR = 0x01C00000` with **EN=0** — same undriven read as the sibling,
   the comparator is off.
-- SysTick `RVR = 0x95F` = 2400 → **100 µs** @ 24 MHz (the sibling used 9600/400 µs).
+- SysTick `RVR = 0x95F` = 2399 → **100 µs** at an assumed 24 MHz (the sibling used 9600/400 µs).
+  The 24 MHz is read from `ICSCR` HSI_FS = 4 / `CFGR = 0`, not timed on this board.
 
 ### Implication for the board's design
 
-With **no PWM channel and no LED-driver bit-bang visible**, this is *not* a
-BD0053-class design with a big LED array. The pin usage is sparse: two
-early-preset outputs, two runtime outputs, one ADC channel, and a lot of
-pulled-up inputs. A simple indicator + coil-switching device is the better fit —
-but this is inference from register state, and the static-analysis route is
-closed, so **every claim here needs a bench check** (the alpha-LED-M's static
-pass was wrong about five pins).
-
-(superseded in part: a 2-wire LED-driver bit-bang on PB3/PB4 *was* found later —
-see "Serial output to the LED array" below.)
+With **no PWM channel**, there is no timer-driven brightness or coil drive. The
+pin usage is sparse: two early-preset outputs (PA3 / PA7), two runtime outputs
+(PB3 / PB4, which single-stepping later showed to be a 2-wire pulse-count
+LED-driver bit-bang, see "Serial output to the LED array" below), one ADC channel,
+and a lot of pulled-up inputs. Everything here is inference from register state
+and stepping, and the static-analysis route is closed, so **every claim needs a
+bench check** (the alpha-LED-M's static pass was wrong about five pins).
 
 ## Bench findings — switch and the serial output path (2026-09-19)
 
@@ -286,7 +284,7 @@ the image. Here none of that is reachable.
 | PY32F002B/C641, UID `0x41503543 0x30313706 0x00EFC457`, 24 KB flash | certain |
 | Hardware IWDG ~100 ms (`IWDG_SW=0`), but `DBGMCU` freeze latches → debugging is workable | certain |
 | `BOREN=1` level 5 — a flat cell brownout-loops the part; charge before doing anything | certain |
-| SysTick 100 µs @ 24 MHz | certain |
+| SysTick `RVR = 2399` | certain; = 100 µs only at the assumed 24 MHz (HSI_FS = 4, not measured) |
 | **Init order:** clocks → `GPIOA_ODR=0x88` (PA3+PA7 preset HIGH) → PA3/PA7 made outputs → everything else at 20–100 ms | certain |
 | **PA3 + PA7 = coil-gate candidates** (configured first, preset high = held OFF from the earliest instant) | strong inference, **not** bench-tested |
 | **PA0 + PB7 = 3-position switch**, 2-bit digital code, 4th combination never observed | certain (user actuated) |
@@ -341,3 +339,12 @@ the image. Here none of that is reachable.
    confirm the pulse-count protocol and give the channel map.
 6. Whether ADC ch9 is the battery (≈4.19 V by the sibling's formula — plausible
    for the freshly charged cell, unconfirmed).
+
+## Corrections log
+
+| Date | File | Was | Now | Evidence |
+|---|---|---|---|---|
+| 2026-12-16 | README.md | 24 MHz and 100 µs SysTick stated as certain | 24 MHz assumed from `ICSCR` HSI_FS = 4 / `CFGR = 0`; SysTick 100 µs follows only at that clock | [snapshot_live_1.json:38](https://github.com/power-collective/BOARD-NOTES/blob/main/sky-v1.4/snapshot_live_1.json#L38), [snapshot_live_1.json:16](https://github.com/power-collective/BOARD-NOTES/blob/main/sky-v1.4/snapshot_live_1.json#L16) |
+| 2026-12-16 | README.md | SysTick `RVR = 0x95F = 2400` | `0x95F` = 2399 (2400-cycle period) | [snapshot_live_1.json:16](https://github.com/power-collective/BOARD-NOTES/blob/main/sky-v1.4/snapshot_live_1.json#L16) |
+| 2026-12-16 | README.md | SRAM size "not stated" | not measured; family has 3 KB; SP `0x20000600` bounds the image's use to 1.5 KB | vector table (Identity section) |
+| 2026-12-16 | README.md | "no LED-driver bit-bang visible" with a "superseded" marker | PB3 / PB4 pulse-count LED-driver bit-bang, stated in place | single-step capture ("Serial output to the LED array") |

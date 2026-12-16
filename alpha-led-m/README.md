@@ -12,19 +12,20 @@ which corrected several code-only pin attributions. The authoritative pin map is
 | | |
 |---|---|
 | PCB marking | `alpha-LED-M-V0.2`, date code 250820 |
-| Product | disposable vape, brand unknown (power levels marked 12 / 16 / 20 W) |
+| Sold as | unknown (photo of the intact device needed) |
+| Product | disposable vape, power levels marked 12 / 16 / 20 W |
 | MCU | Puya PY32F002B (marketed PY32C641), Cortex-M0+ r0p1, 24 MHz HSI (23.81 MHz measured), 24 KB flash / 3 KB SRAM; DBGMCU IDCODE `0x20220064` |
 | Protection | not determined: `FLASH_OPTR` / `FLASHSIZE` do not read back through the AP on this part; flash read out without error |
 | Firmware dump | [`alpha_led_m.bin`](alpha_led_m.bin) md5 `04b782ece051e42d8f1ad81e15e52af7`; [`dump1.bin`](dump1.bin) and [`dump2.bin`](dump2.bin) are two independent reads, identical; backup [`backups/alpha_led_m_original_20260918.bin`](backups/alpha_led_m_original_20260918.bin) (same md5) |
 | Firmware status | static notes (radare2, 175 functions) + live snapshot + bench pin tests; single image, no bootloader split; no rebuildable source |
-| Key pins | PB0 / PA1 = coil 1 / coil 2 gates (active-low P-FETs); PA5 = coil sense excitation (≈6.8 Ω leg); PB5 = TIM1_CH3 LED-array brightness; PA6 / PA7 = LED-array CLK / DIN (bit-bang); PB1 = button; PB3 = mic (active-high); PB2 = open question |
+| Key pins | PB0 / PA1 = coil 1 / coil 2 gates (active-low P-FETs, bench; driven by `fcn.08002ec0`, [tools/full_disasm.txt:6843](https://github.com/power-collective/BOARD-NOTES/blob/main/alpha-led-m/tools/full_disasm.txt#L6843)); PA5 = coil sense excitation (≈6.8 Ω leg, bench; LOW in `fcn.08001958`, [tools/full_disasm.txt:3670](https://github.com/power-collective/BOARD-NOTES/blob/main/alpha-led-m/tools/full_disasm.txt#L3670)); PB5 = TIM1_CH3 LED-array brightness; PA6 / PA7 = LED-array CLK / DIN (bit-bang); PB1 = button; PB3 = mic (active-high); PB2 = open question |
 | Bring-up | Black Magic Probe (`/dev/cu.usbmodem1101`), `pyrsp` attach halts in place; `DBGMCU_APBFZ1.DBG_IWDG_STOP` latches, so halts are safe despite the ~1 s IWDG; use `tools/snapshot_f002b.py` (F002B peripheral set, UID at `0x1FFF0000`) |
-| Open questions | what PB2 is (likely `det` / `ok` from the charge board); PC1 role; RDP state; usage-page fields `+0x18`..`+0x24`; a real puff has not been captured (coils removed) |
+| Open questions | what starts firing: no path gated on the puff flag `0x2000000a` was found; the firing path in `fcn.08000fec` needs an input event **and PB2 LOW** ([tools/full_disasm.txt:2401](https://github.com/power-collective/BOARD-NOTES/blob/main/alpha-led-m/tools/full_disasm.txt#L2401)), which never happened on the bench; what PB2 is (likely `det` / `ok` from the charge board); PC1 role; RDP state; usage-page fields `+0x18`..`+0x24`; a real puff has not been captured (coils removed) |
 
 ## Documents
 
 - [`README.md`](README.md) — this file: identity, bring-up, clock, live snapshot, bench experiments, hardware-confirmed pin map, PB2 question, open items
-- [`STATIC_ANALYSIS_NOTES.md`](STATIC_ANALYSIS_NOTES.md) — radare2 static pass: boot chain, function inventory, clocks, peripheral census, ADC / battery formula, LPTIM, IWDG, sleep, LED-driver bit-bang, flash data. Its pin labels for PA1, PB0, PB3, PC1 (and possibly PB2) and its "no heater drive" conclusion predate the bench tests; the README's hardware-confirmed pin map wins
+- [`STATIC_ANALYSIS_NOTES.md`](STATIC_ANALYSIS_NOTES.md) — radare2 static pass: boot chain, function inventory, clocks, peripheral census, ADC / battery formula, coil-sense and the software coil-gate path (§4.5), LPTIM, IWDG, sleep, LED-driver bit-bang, flash data. Its pin labels were corrected to the README's hardware-confirmed pin map on 2026-12-16
 - [`snapshot_live_1.json`](snapshot_live_1.json) — raw live register snapshot of the running board (2026-09-18)
 - [`alpha_led_m.bin`](alpha_led_m.bin), [`dump1.bin`](dump1.bin), [`dump2.bin`](dump2.bin), [`backups/`](backups/) — the 24 KB flash image and its source reads
 - [`tools/snapshot_f002b.py`](tools/snapshot_f002b.py) — live register snapshot for PY32F002B over a BMP
@@ -143,12 +144,9 @@ it confirms the single PWM channel is the product's LED output.
 (high threshold at max = watchdog effectively disabled). **No DMA on this part**,
 so the app must poll `DR`. Live `DR` ≈ **1293–1296**, rock steady across samples.
 
-If the sibling boards' Vrefint-ratiometric trick is in use here
-(`VDD_mV = 4914000 / raw`), 1295 → **3.79 V**. Plausible for a supply rail, but
-**unconfirmed** — channel 9 may equally be an external divider. The static pass
-should settle which, since the scaling constant would appear in the code.
-(superseded: the static pass found ch9 = internal VREFINT and the formula
-`Vrefcal × 4095 / raw`, computed at runtime — see `STATIC_ANALYSIS_NOTES.md` §6.2–6.3)
+Channel 9 is the internal **VREFINT** on this part, and the firmware computes
+`VDD_mV = Vrefcal × 4095 / raw` with `Vrefcal` read at runtime from the UID calibration
+(1200 mV → 4914000; `STATIC_ANALYSIS_NOTES.md` §6.2–6.3): 1295 → **3.79 V** supply.
 
 ### GPIO map (8 pins per port)
 
@@ -240,12 +238,10 @@ pack chemistry between the two products. Other mV constants present: **4350**
 
 ### Live battery reading
 
-ADC ch9 `DR` ≈ 1274–1281 steady. Via the sibling scheme `4914000/raw`:
-**1278 → 3845 mV**, a textbook Li-ion voltage and ≈60 % on curve B. Three-way
-plausibility (formula, curve position, cell chemistry) supports ch9 = battery
-sense, but the scaling constant has not yet been located in the image — the
-static pass is checking. (superseded: `STATIC_ANALYSIS_NOTES.md` §6.3 — the
-constant is built at runtime from the UID Vrefint calibration, 1200 mV → 4914000)
+ADC ch9 (VREFINT) `DR` ≈ 1274–1281 steady. `4914000/raw` (the constant is built at runtime
+from the UID Vrefint calibration, `STATIC_ANALYSIS_NOTES.md` §6.3): **1278 → 3845 mV** supply,
+a textbook Li-ion voltage and ≈60 % on curve B, so the MCU runs straight off the cell. Not yet
+checked against a meter.
 
 ### The LED is an idle animation, and no heater PWM is running
 
@@ -253,12 +249,8 @@ TIM1 CH3 sweeps **0→100→0 with a 3.07 s trough-to-trough period** (20 sample
 measured off the 1253/s tick counter). CCR1/CCR2/CCR4 stayed **0** throughout and
 `CCER` never changed from `0x0100` — only one channel is ever enabled.
 
-So **this is the status LED breathing in standby, not coil drive**. With no other
-timer running, the heater on this board must be driven either as a plain GPIO
-on/off FET or by a channel the firmware enables only during a puff. Candidates
-are the pins idling HIGH (PA1/PA5/PA6/PA7, PB0) and PC1 (idles low). Unresolved
-until a puff is captured. (superseded: PB0 / PA1 are the coil gates — see
-"Hardware-confirmed pin map" below)
+So **this is the LED array breathing in standby, not coil drive**. The coils are
+GPIO-switched: PB0 / PA1 are the gates (see "Hardware-confirmed pin map" below).
 
 ## Bench experiments with the LED array attached (2026-09-18)
 
@@ -298,8 +290,8 @@ up against the live state.**
 
 ### Where that leaves the coil hypothesis
 
-(superseded: resolved by the "Hardware-confirmed pin map" section below —
-PB0 / PA1 are the coil gates.)
+Resolved by the "Hardware-confirmed pin map" section below: PB0 / PA1 are the coil gates.
+The evidence as it stood before the bench test:
 
 **Supporting** (user + evidence):
 - **Two P-FETs are present on the board** (user-observed) — a coil driver stage.
@@ -312,11 +304,12 @@ PB0 / PA1 are the coil gates.)
   test, on a board whose coils the user has removed.
 - PA5 pulled **LOW** to enable the sense leg = P-FET gate drive, released after.
 
-**Against:**
-- No drive site is gated by the puff flag `0x2000000a`, and none holds a pin for
-  a puff-length interval — so even if PA1/PB0 reach coil FETs, **this firmware
-  never fires them for a puff**. A "display half that also runs the coil check"
-  remains consistent with everything seen.
+**Against (since answered):**
+- No drive site is gated by the puff flag `0x2000000a`. A 2026-12-16 re-read of the
+  listing found the path that does fire them: an input event in `fcn.08000fec` with
+  PB2 LOW sets mode 9, which checks both coils and starts a 50-step software on-time
+  modulator run from SysTick (`fcn.08002e20`, [tools/full_disasm.txt:6735](https://github.com/power-collective/BOARD-NOTES/blob/main/alpha-led-m/tools/full_disasm.txt#L6735)); see
+  `STATIC_ANALYSIS_NOTES.md` §4.5.
 
 **Unresolved: PC1.** The "latch" label is **wrong** — the LED START/STOP framing
 (`fcn.080008fc`/`fcn.08000940`) touches **only PA6/PA7**; PC1 appears in the
@@ -383,7 +376,10 @@ the user's **12 / 16 / 20 W** markings (exact match needs the real coil R).
 **This is how power is set without PWM:** no timer channel reaches PA1/PB0
 (confirmed — TIM1 CH1/2/4 are *frozen*, TIM14 unclocked, no complementary
 outputs). Knowing R (sense) and V_batt (ADC), the firmware computes an on-time
-to deliver the target RMS voltage and switches the gates **in software**.
+to deliver the target RMS voltage and switches the gates **in software**: a
+50-step, 20 ms frame counted in the SysTick handler, gate on while the step count is
+at or below the on-time (`fcn.08002e20` → `fcn.08002ec0`, [tools/full_disasm.txt:6751](https://github.com/power-collective/BOARD-NOTES/blob/main/alpha-led-m/tools/full_disasm.txt#L6751), [tools/full_disasm.txt:6843](https://github.com/power-collective/BOARD-NOTES/blob/main/alpha-led-m/tools/full_disasm.txt#L6843)).
+How the on-times are computed from the targets was not traced.
 
 ### Why no puff could be captured
 
@@ -435,10 +431,13 @@ briefly) before idling back to 13. The firmware did **not** re-assert the flag
 afterwards despite PB2 still reading high, so the debounce needs a *transition*,
 not a level.
 
-⚠ **Open contradiction:** if PB2 is really `det`/`ok`, then the static pass's
-"PB2 = draw sensor" label is wrong and `fcn.080009e0` is not a puff detector at
-all — it would be reading a status line into what I have been calling the puff
-flag. The code path is certain; the physical meaning is not. **The static pass
+**PB2 also gates firing:** `fcn.08000fec` starts the coils only if PB2 reads
+**LOW** ([tools/full_disasm.txt:2401](https://github.com/power-collective/BOARD-NOTES/blob/main/alpha-led-m/tools/full_disasm.txt#L2401)). PB2 read HIGH all session, which by itself explains why
+neither gate ever asserted.
+
+⚠ **Open:** if PB2 is really `det`/`ok`, then `fcn.080009e0` is not a puff detector
+at all — it reads a status line into what the static notes call the puff flag (the
+static notes now say "physical meaning open"). The code path is certain; the physical meaning is not. **The static pass
 has now been wrong about five pins** (PA1, PB0, PC1, PB3, and possibly PB2), so
 its code-only pin attributions should not be trusted without a bench check.
 
@@ -453,16 +452,13 @@ its code-only pin attributions should not be trusted without a bench check.
 1. ~~Clock contradiction~~ **RESOLVED: 24 MHz** (see Clock section). Residual
    oddity: `RCC_CR` HSION/HSIRDY read 0 through the AP on a running core.
 2. ~~Confirm TIM1_CH3 = PB5~~ **CONFIRMED** by the static pass (AF2).
-3. **ADC ch9 = battery sense (near-certain, scaling unconfirmed).** 1278 →
-   3845 mV via `4914000/raw`; the constant itself is not yet located in the
-   image. Confirm against a meter on the cell. (superseded in part: the formula is
-   computed at runtime from the UID calibration — `STATIC_ANALYSIS_NOTES.md` §6.3;
-   a meter check is still outstanding)
-4. **Which pin drives the coil.** PA1/PB0 are the live candidates (two P-FETs
-   on board, no visible effect, raised before every sense conversion). Needs a
-   meter on the P-FET gates/outputs — see the bench-experiments section.
-   (superseded: PB0 = coil 1 gate, PA1 = coil 2 gate, user-driven — see the
-   hardware-confirmed pin map)
+3. **ADC ch9 = VREFINT, giving VDD = cell voltage.** 1278 → 3845 mV via
+   `Vrefcal × 4095 / raw` with `Vrefcal` from the UID calibration
+   (`STATIC_ANALYSIS_NOTES.md` §6.3). Still to confirm against a meter on the cell.
+4. ~~Which pin drives the coil~~ **RESOLVED:** PB0 = coil 1 gate, PA1 = coil 2
+   gate (user-driven, hardware-confirmed pin map). **Still open:** what starts
+   firing; no path gated on the puff flag was found, the code path found needs an
+   input event plus PB2 LOW (`STATIC_ANALYSIS_NOTES.md` §4.5).
 5. ~~Inputs PB1/PB2/PB3~~ **PB1 = button** (active-low, cycles the power level),
    **PB3 = mic/puff sensor** (active-high). **PB2 is the open question** — see
    its own section above.
@@ -473,3 +469,17 @@ its code-only pin attributions should not be trusted without a bench check.
    which is a standard idiom, but worth confirming none is scanned elsewhere.
 8. Unidentified config-page fields `+0x18`/`+0x1C` (56198 / 49024) and the
    packed words at `+0x20`/`+0x24`.
+
+## Corrections log
+
+| Date | File | Was | Now | Evidence |
+|---|---|---|---|---|
+| 2026-12-16 | STATIC_ANALYSIS_NOTES.md | "no heater drive at all", exhaustive negative (header, §0, §4, §4.5) | PA1 / PB0 coil gates switched in software by a 50-step modulator from SysTick after a coil open/short check; no puff-flag-gated firing path found (open) | README bench pin map; [tools/full_disasm.txt:6735](https://github.com/power-collective/BOARD-NOTES/blob/main/alpha-led-m/tools/full_disasm.txt#L6735), [tools/full_disasm.txt:6843](https://github.com/power-collective/BOARD-NOTES/blob/main/alpha-led-m/tools/full_disasm.txt#L6843), [tools/full_disasm.txt:7132](https://github.com/power-collective/BOARD-NOTES/blob/main/alpha-led-m/tools/full_disasm.txt#L7132) |
+| 2026-12-16 | STATIC_ANALYSIS_NOTES.md | firmware "fully polled", SysTick vector `0x00000000` | SysTick vector `0x08002F29` runs `fcn.080030ec` every 400 µs | vector table §2; [tools/full_disasm.txt:7132](https://github.com/power-collective/BOARD-NOTES/blob/main/alpha-led-m/tools/full_disasm.txt#L7132) |
+| 2026-12-16 | STATIC_ANALYSIS_NOTES.md | PB2 = puff / draw sensor | PB2 polled into flag `0x2000000a`, firing requires PB2 LOW; physical meaning open; mic is PB3 | README bench test; [tools/full_disasm.txt:2401](https://github.com/power-collective/BOARD-NOTES/blob/main/alpha-led-m/tools/full_disasm.txt#L2401) |
+| 2026-12-16 | STATIC_ANALYSIS_NOTES.md | PA1 / PB0 = indicator LEDs; PB3 = button 1; PB1 = button 2; PC1 = LED-driver latch | coil 2 / coil 1 gates; mic; button; unknown | README hardware-confirmed pin map |
+| 2026-12-16 | STATIC_ANALYSIS_NOTES.md | ch1/ch2 sense = resistor-coded pod ID, 7.4 kΩ reference, PA5 LOW = excitation off | coil-resistance check, 7400 mΩ reference, PA5 LOW = excitation on; short ≤700 mΩ / open ≥3000 mΩ | README bench (≈6.8 Ω leg); [tools/full_disasm.txt:3670](https://github.com/power-collective/BOARD-NOTES/blob/main/alpha-led-m/tools/full_disasm.txt#L3670), [tools/full_disasm.txt:2948](https://github.com/power-collective/BOARD-NOTES/blob/main/alpha-led-m/tools/full_disasm.txt#L2948) |
+| 2026-12-16 | STATIC_ANALYSIS_NOTES.md | measure arm = mode 7 | mode 9 (switch table index 9 → `0x08001420`; `fcn.08000fec` writes 9) | [tools/full_disasm.txt:2422](https://github.com/power-collective/BOARD-NOTES/blob/main/alpha-led-m/tools/full_disasm.txt#L2422) |
+| 2026-12-16 | STATIC_ANALYSIS_NOTES.md | table `0x08003B2C` = battery thresholds for indicator bars | per-level per-coil target voltages | README "Power levels" |
+| 2026-12-16 | README.md | ch9 = battery sense, constant unlocated (with "superseded" markers) | ch9 = VREFINT, VDD = Vrefcal×4095/raw from UID calibration | STATIC_ANALYSIS_NOTES.md §6.3 |
+| 2026-12-16 | README.md | "superseded" markers on the coil hypothesis and open items 3 / 4 | resolved in place; firing trigger kept open | README bench pin map; [tools/full_disasm.txt:2401](https://github.com/power-collective/BOARD-NOTES/blob/main/alpha-led-m/tools/full_disasm.txt#L2401) |
