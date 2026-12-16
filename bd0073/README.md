@@ -1,6 +1,6 @@
 # BD0073_MB_V0.3 (date code 20251121) — PY32F030x8 vape controller
 
-Successor to `../BD0053_v05.md` (Geekbar Pulse-X-class board). Same MCU class,
+Successor to `../bd0053/README.md` (Geekbar Pulse-X-class board). Same MCU class,
 same 3-way switch + digital puff sensor + dual high-current outputs + two
 LP4068-style chargers, but a **different firmware lineage** (only 2 of 533
 64-byte code blocks are shared with the BD0053 image; ~14 with XF0013MB, i.e.
@@ -209,7 +209,7 @@ gate must be pulled to ground to conduct and held at the **raw cell** (up to
 4.35 V, §battery) to stay off. An MCU pin cannot guarantee the latter as the
 cell sags, so the N-FET inverts and provides the full-rail swing.
 
-**This reconciles the polarity conflict** with `../BD0053_v05.md`: the signal is
+**This reconciles the polarity conflict** with `../bd0053/README.md`: the signal is
 **active-high at the MCU pin** (live: both pins idle LOW, ch8/ch9 read 0 V, duty
 `CCR2 = 500−5·pct` / `CCR4 = 5·pct` both increase pin-HIGH time) and
 **active-low at the P-FET gate**. Both notes are right about different nodes.

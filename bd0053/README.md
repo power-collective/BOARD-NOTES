@@ -31,7 +31,7 @@ Commonly used LED driver chips include:
 ## LED ARRAY — PLS916H (firmware + capture, re-verified 2026-11-26)
 
 One PLS916H, 144 PWM channels, fed by a 3-wire bit-bang (CLK PA9, DIN PA10 + mirror PA12),
-powered through Q17 (PA15 low = on). Full detail in `bd0053/` — the
+powered through Q17 (PA15 low = on). Full detail in this folder — the
 Dec-2025 `bd0053_v05_led_control.md` is kept for the listings but its "four LED drivers" and
 "extra delay" readings are wrong (errata at its top).
 
@@ -149,7 +149,7 @@ When a desired device needs a low-side switch (in my case, a USB desk lamp I was
 
 ## Corrections from the C port (2026-12-05)
 
-Source: `bd0053/decomp/`, the whole firmware rebuilt as C and checked against the stock image
+Source: `decomp/`, the whole firmware rebuilt as C and checked against the stock image
 in emulation. Function names below are the ones used there. Nothing here has been checked on
 hardware.
 
@@ -243,7 +243,7 @@ ADC: the scan runs backward, so each DMA round is [ch12 VREFINT, ch9 PB1, ch8 PB
 - `pls_fill` (fcn.08005244) fills the buffer with one value and sends a single chunk. It is not
   a whole-frame send.
 - UI sub-state table (0x2000014D): the table in `bd0053_v05_modes_and_peripherals.md` is off by
-  one and mixes up handlers. The correct one is in `bd0053/decomp/src/ui.c` (`ui_tick`).
+  one and mixes up handlers. The correct one is in `decomp/src/ui.c` (`ui_tick`).
   - State 4 is a power-off wipe, not the boot animation.
   - The icon is the boost (switch position 2) indicator.
 - Stock quirks:

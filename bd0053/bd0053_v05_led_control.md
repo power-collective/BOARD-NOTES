@@ -17,7 +17,7 @@
 >    period, 3-byte-periodic inter-byte gaps). That is 12 bytes per burst — it is **not** a PLS916H
 >    frame segment and its bit time fits a 48 MHz PY32, not this board's 24 MHz. Provenance unknown.
 >
-> Hardware summary now lives in `BOARD_NOTES/BD0053_v05.md` § "LED ARRAY — PLS916H".
+> Hardware summary now lives in `README.md` § "LED ARRAY — PLS916H".
 
 ## Overview
 

@@ -2,7 +2,7 @@
 
 > **Errata 2026-12-05 (C port, `decomp/`):** SYSCLK is 48 MHz (PLL), so the heater PWM is 2 kHz.
 > MODE 2 is a timed "notify" screen, not charging. The UI sub-state table (§3) is off by one.
-> PA3 is high while drawing. 0x20000110 is lifetime heating ms (liquid %). See `../BD0053_v05.md`
+> PA3 is high while drawing. 0x20000110 is lifetime heating ms (liquid %). See `README.md`
 > "Corrections from the C port" and `decomp/src/*.c`.
 
 
@@ -280,4 +280,4 @@ disabling the channel. If your board's ch2 heater is on PB3, confirm which confi
 (scope for PWM vs static level). This is the one place the two config passes genuinely differ in intent.
 
 (The pull/speed for every GPIOB pin is Pull=0/Speed=2; analog pins PA2/PB0/PB1 and their ADC channel
-assignments match board tracing in `BOARD_NOTES/BD0053_v05.md`.)
+assignments match board tracing in `README.md`.)
