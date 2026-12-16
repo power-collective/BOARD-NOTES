@@ -1,4 +1,36 @@
-# BD0084 V0.3
+# BD0084 V0.3 — dual-coil LiHV vape with 7-segment + RGB LED panel
+
+Dual-coil LiHV vape board from the same vendor code family as BD0085 (Geekbar Pulse 2), BD0073 and
+BD0053. First contact 2026-12-16: flash, SRAM and system memory dumped over SWD (read-only) and a
+one-attach register snapshot taken. The firmware was then turned into rebuildable source in
+[`decomp/`](decomp/README.md), with module notes in `decomp/tools/notes_*.md`.
+
+## At a glance
+
+| | |
+|---|---|
+| PCB marking | `BD0084 V0.3` (date code not recorded) |
+| Product | unknown (dual-coil LiHV vape, 3-position slide switch, 2-digit 7-segment display, RGB LED) |
+| MCU | PY32F030x8 class (DBGMCU IDCODE `0x60001000`), Cortex-M0+, 48 MHz (HSI 24 MHz × 2 PLL), 64 KB flash / 8 KB RAM |
+| Protection | none: RDP level 0 (FLASH_OPTR `0xFBAA`), SDKR `0x1F` (empty SDK range), WRPR `0xFFFF` |
+| Firmware dump | [`dumps/flash.bin`](dumps/flash.bin), md5 `3d93623f617923c89da0eeb1a2e80803`, read twice, identical; also `dumps/sram_{1,2}.bin`, `dumps/sysmem_{1,2}.bin` |
+| Firmware status | rebuildable source in [`decomp/`](decomp/README.md): all 107 application functions in C, emulator-verified against stock; not run on hardware |
+| Key pins | PA5 puff; PA2 slide switch (ADC); PB0/PB1 heater gates (TIM3 CH3/CH4, active low); PA7/PA6 coil A/B sense (ADC); PF0/PF3 low = charging; PA15/PB3/PB4/PB5/PB6 charlieplexed LED panel; RGB LED A PA4/PA3/PA1 (LED B PA10/PA9/PA8 never lit) |
+| Bring-up | Black Magic Probe (ESP32-C6) over SWD; IWDG ~3.9 s running and the DBGMCU freeze bits did not take; SWD floats in STOP (as on BD0085) |
+| Open questions | RGB channel colours and whether LED B is populated; meaning of the "01"/"04" splash; PA5 role is questioned in `notes_display.md` (puff in `notes_modes.md`); PF0/PF3 and PA0/PF1 roles |
+
+## Documents
+
+- [`README.md`](README.md) — this file: identity, live snapshot summary, firmware summary
+- [`live_snapshot_1.txt`](live_snapshot_1.txt) — one-attach register dump (RCC, GPIO, timers, ADC, DMA, EXTI, IWDG, LPTIM, USART, SPI, I2C)
+- [`dumps/`](dumps/) — `flash.bin` (stock image), `sram_1.bin` / `sram_2.bin` (halted SRAM, charging and boot splash), `sysmem_1.bin` / `sysmem_2.bin` (system memory)
+- [`decomp/README.md`](decomp/README.md) — rebuildable source: status, what the firmware is, tests, build
+- [`decomp/tools/notes_system.md`](decomp/tools/notes_system.md) — boot sequence, board init, clocks, sleep/wake, IWDG, differences from BD0085
+- [`decomp/tools/notes_modes.md`](decomp/tools/notes_modes.md) — modes, firing, heater control, battery, charger, 7-segment states, config page
+- [`decomp/tools/notes_display.md`](decomp/tools/notes_display.md) — charlieplexed panel, TIM1 software PWM RGB LEDs, leftover PLS916H driver
+- [`decomp/tools/PORTING.md`](decomp/tools/PORTING.md) — conventions used for the C port (mapping to BD0085 functions)
+
+## Notes (first contact, 2026-12-16)
 
 PCB marking: `BD0084 V0.3`. Same vendor code family as BD0085 (Geekbar Pulse 2), BD0073 and BD0053.
 

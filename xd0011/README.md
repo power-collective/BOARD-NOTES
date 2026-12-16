@@ -1,4 +1,37 @@
-# XD0011_NTMB_V1.2 — N32G031 vape controller
+# XD0011_NTMB_V1.2 — N32G031 vape controller with TFT and 4 MB SPI NOR
+
+A Nations N32G031 vape controller board with a TFT display and an external SPI NOR holding the display assets and a usage record. Two physical modules were dumped (internal flash and the full 4 MB SPI NOR) and GPIO-snapshotted on 2026-09-21; the pin map was verified live against winner10920's published XD0011 document, and the usage record was located by diffing the two modules. Results: pin map and register diff below, SPI NOR in [`EXT_FLASH_NOTES.md`](EXT_FLASH_NOTES.md) and [`OFFSET_MAP.md`](OFFSET_MAP.md), counter in [`COUNTER_NOTES.md`](COUNTER_NOTES.md).
+
+## At a glance
+
+| | |
+|---|---|
+| PCB marking | XD0011_NTMB_V1.2 (date code unknown) |
+| Product | unknown (documented upstream as RAZ-RE variant XD0011) |
+| MCU | Nations N32G031 (QFN32), Cortex-M0 r0p0, 48 MHz (HSI 8 MHz × 6 PLL), 64 KB flash / 8 KB SRAM |
+| Protection | RDP off (`FLASH_OBR = 0x03fffffc`), no write protection (`FLASH_WRP = 0x0000ffff`) |
+| Firmware dump | Module #1: [`xd0011_flash.bin`](xd0011_flash.bin) md5 `bffb2feb83ebc26e26c2f6915e90c67c`; SPI NOR [`ext_spiflash.bin`](ext_spiflash.bin) md5 `2c3e59a8672279faa78c9dac4eb71def`. Module #2: [`xd0011_b2_flash.bin`](xd0011_b2_flash.bin) md5 `40f6baae1b5ff0b7e33158db0e428a58` (dumped twice in separate sessions, bit-identical); SPI NOR [`ext_spiflash_b2.bin`](ext_spiflash_b2.bin) md5 `12a33491b1504691890eaf5f69e0577c`. Copies in [`backups/`](backups/) (same md5s). The two modules run different firmware builds |
+| Firmware status | Static notes only (no decompilation). SPI NOR: structural offset map, big-endian RGB565 sprites, no per-asset index found |
+| Key pins | Heater gates PA5, PB4 (open-drain), PB8 (TIM8_CH1 PWM); MIC PA3; button PA7; TV1/TV2 sense PA1/PA2; backlight PA6; SPI NOR on SPI2 PA8–PA11; display SPI1 PB3/PB5 + PA15/PB6/PB7; charger LP4086 PB0 ISET / PB1 CHRG; PA0 free, PA12 tied to a net |
+| Bring-up | Black Magic Probe (`/dev/cu.usbmodem1101`). The firmware gates SWD a second or two after boot: wake the board (puff or charger) with a retry loop running. Enable the FLITF clock before reading the info page. Snapshot GPIO only after the firmware has settled (`tools/gpio_settled.py`). Keep shellcode RAM below the stack (SP `0x200019b8`) |
+| Open questions | Unit of the usage counter (duration accumulator; not confirmed); the `+8` accumulator; per-asset offsets in the SPI NOR; what PA12 is tied to; exact Puya flash part (`85 60 16`); event log not located |
+
+## Documents
+
+- [`README.md`](README.md) — this file; below it, identity, two-module comparison, pin map, register diff against the reference, routing test, `vapeusb` relevance
+- [`EXT_FLASH_NOTES.md`](EXT_FLASH_NOTES.md) — the external SPI NOR: 4 MB Puya part (not the documented 1 MB), layout, counter location, dump tooling and bugs
+- [`OFFSET_MAP.md`](OFFSET_MAP.md) — structural map of the SPI NOR, RGB565 big-endian pixel format, dynamic sprite geometry
+- [`COUNTER_NOTES.md`](COUNTER_NOTES.md) — usage record at `0x3FF000` found by two-module diff; little-endian; accumulates a duration, not puffs
+- [`MULTI_BOARD_NOTES.md`](MULTI_BOARD_NOTES.md) — what comparing modules buys: pin maps identical, dumps deterministic, diff rather than vote
+- [`REFERENCE_winner10920.md`](REFERENCE_winner10920.md) — archived copy of winner10920's XD0011_NTMB_V1.2 pinout and register document (RAZ-RE)
+- [`xd0011_flash.bin`](xd0011_flash.bin), [`xd0011_b2_flash.bin`](xd0011_b2_flash.bin) — internal flash of modules #1 and #2
+- [`ext_spiflash.bin`](ext_spiflash.bin), [`ext_spiflash_b2.bin`](ext_spiflash_b2.bin) — 4 MB SPI NOR of modules #1 and #2
+- [`snapshot_b1.json`](snapshot_b1.json), [`snapshot_b2.json`](snapshot_b2.json) — settled GPIO register snapshots of the two modules
+- [`snapshot_live_1.json`](snapshot_live_1.json) — output of `tools/gpio_snapshot.py`; its GPIOB `PMODE` reads all-ones (reset default), so it is not a settled pin map
+- [`backups/`](backups/) — copies of all four dumps
+- [`tools/`](tools/) — identify, dump, GPIO snapshot, routing probe, diff and asset-render scripts; [`tools/spiflash/`](tools/spiflash/) the on-target SPI NOR reader for N32G031
+
+## Notes
 
 Live-verified against the community documentation published by winner10920 in the
 [RAZ-RE repo](https://github.com/winner10920/RAZ-RE/blob/170225c9ceacc51f3e1241022c650e44552bbf55/Variants/XD0011/XD0011_NTMB_V1.2.md)
@@ -86,7 +119,7 @@ Full dump in `ext_spiflash.bin` (md5 `2c3e59a8672279faa78c9dac4eb71def`), analys
 - Display assets occupy `0x000000`–`0x344FFF`; the rest is erased.
 - **The usage counter moved.** Not at `0xF8000` as the RAZ notes describe, but at
   `0x3FF000` (last 4 KB sector), and **little-endian** rather than big-endian:
-  `35 99 05 00 BB` = 366 901 puffs with the documented `0xBB` validity tag.
+  `35 99 05 00 BB` = 366 901 puffs with the documented `0xBB` validity tag (superseded: the value accumulates a duration, not puffs; see [`COUNTER_NOTES.md`](COUNTER_NOTES.md)).
 
 ## Pin map (from the reference, structurally confirmed live)
 
@@ -100,7 +133,7 @@ Full dump in `ext_spiflash.bin` (md5 `2c3e59a8672279faa78c9dac4eb71def`), analys
 | PA5 | **COIL TV2** | AF3 | ⚠ heater gate |
 | PA6 | BACKLIGHT | AF2 | TIM3_CH1 |
 | PA7 | BUTTON | IN, PU, reads 1 | |
-| PA8 | flash CS | OUT | GT25Q80A |
+| PA8 | flash CS | OUT | GT25Q80A (superseded: the part on this board is a 4 MB Puya, JEDEC `85 60 16`; see [`EXT_FLASH_NOTES.md`](EXT_FLASH_NOTES.md)) |
 | PA9 | flash CLK | AF0 | SPI2 |
 | PA10 | flash DO | AF0 | SPI2 |
 | PA11 | flash DI | AF0 | SPI2 |

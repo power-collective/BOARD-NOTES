@@ -1,4 +1,32 @@
-# BD0073_MB_V0.3 (date code 20251121) — PY32F030x8 vape controller
+# BD0073_MB_V0.3 — PY32F030x8 vape controller, BD0053 successor with PLS916H array and RGB LED
+
+Successor of [BD0053](../bd0053/README.md): same 3-way switch, digital puff sensor, dual coil outputs, two LP4068-style chargers and PLS916H LED-array protocol (moved to PB6/PB7), plus a TIM3 RGB LED, but a different firmware lineage. Flash was dumped twice over a Black Magic Probe (identical), a live register/SRAM snapshot was taken, and the image was analysed statically in [`STATIC_ANALYSIS_NOTES.md`](STATIC_ANALYSIS_NOTES.md) and [`STATIC_DEEP_DIVE_20261126.md`](STATIC_DEEP_DIVE_20261126.md). A no-sleep patch was applied for bench work; the remaining questions need a meter.
+
+## At a glance
+
+| | |
+|---|---|
+| PCB marking | BD0073_MB_V0.3, date code 20251121 |
+| Product | unknown (Geekbar Pulse-X-class board, per its BD0053 heritage) |
+| MCU | PY32F030x8 (DEV_ID `0x1000`), Cortex-M0+ r0p1, SYSCLK 48 MHz (HSI 24 MHz × PLL), 64 KB flash, 8 KB SRAM dumped (`sram_*.bin`) |
+| Protection | RDP level 0 (`FLASH_OPTR=0x0000FEAA`), IWDG software, BOREN=0; no SDK protection noted |
+| Firmware dump | [`bd0073.bin`](bd0073.bin) = [`bd0073_dump1.bin`](bd0073_dump1.bin) = [`bd0073_dump2.bin`](bd0073_dump2.bin) = [`backups/bd0073_original_20260917.bin`](backups/bd0073_original_20260917.bin), md5 `0a1077c61acd49af46f559b4d5e203b9`, two independent dumps identical. Patched [`bd0073.nosleep.bin`](bd0073.nosleep.bin), md5 `c291d25073a005dbfcd8d83a5ee2d62a` |
+| Firmware status | static notes (radare2, 211 functions, ROM/RAM map closed); single image, no bootloader; no-sleep patch flashed on the unit per the 2026-09-17 notes, no restore recorded (`tools/patch_sector7.py restore`) |
+| Key pins | PA3 puff, PA2 3-way switch (ADC ch2), PB3 / PA11 coil A / B (TIM1 CH2 / CH4, 3.43 kHz, high = on at the pin), PB0 / PB1 output sense, PB6 / PB7 PLS916H CLK / DIN, PA15 array enable, PA4 / PA5 / PA6 RGB (TIM3), PF0 / PB5 charger ~CHG, PB4 / PF1 charger ISET |
+| Bring-up | BMP on `/dev/cu.usbmodem1101`; attach halts in place, `DBGMCU_APBFZ1.DBG_IWDG_STOP` latches, so a halted core survives; SWD disappears in STOP (PA13/PA14 parked) unless the no-sleep patch is in |
+| Open questions | why PB5 reads low off USB (blocks firing); output-stage topology (N-FET + P-FET) unconfirmed; PA15 / NC pins; TIM3 channel ↔ pin; PF2 = NRST?; PB4/PF1 read ANALOG; channel ↔ pixel map |
+
+## Documents
+
+- [`README.md`](README.md) — this file: identity, bring-up, live snapshot, battery chemistry, output stage, no-sleep patch, puff capture, open items
+- [`STATIC_ANALYSIS_NOTES.md`](STATIC_ANALYSIS_NOTES.md) — static pass (2026-09-17): boot chain, IRQs, pin map, tick/mode dispatcher, heater, RGB, PLS916H, ADC, charger, IWDG, sleep, config page
+- [`STATIC_DEEP_DIVE_20261126.md`](STATIC_DEEP_DIVE_20261126.md) — image layout, RAM map, unreferenced tables, config-page write path, resolution of the static open items, PLS916H channel partition
+- [`tools/`](tools/) — `snapshot_bmp.py` (live register snapshot), `dump_flash_bmp.py`, `sample_live.py`, `capture_puff.py`, `patch_sector7.py` (no-sleep / restore), `decode_rom_tables.py`, `r2_periph_scan.py`, `r2_show_fn.sh`; outputs `rom_tables.txt`, `periph_census.txt`, `r2_afl.txt`, `r2_fn_summary.txt`
+- [`snapshot_live_1.json`](snapshot_live_1.json), [`samples_1.json`](samples_1.json), [`puff_capture.json`](puff_capture.json) — live register snapshot, free-run samples, puff-capture samples
+- [`sram_1.bin`](sram_1.bin), [`sram_2.bin`](sram_2.bin) — 8 KB SRAM dumps
+- [`bd0073.bin`](bd0073.bin), [`bd0073_dump1.bin`](bd0073_dump1.bin), [`bd0073_dump2.bin`](bd0073_dump2.bin), [`backups/`](backups/) — flash dumps (identical); [`bd0073.nosleep.bin`](bd0073.nosleep.bin) — STOP call NOPed at `0x08007284`
+
+## Notes
 
 Successor to `../bd0053/README.md` (Geekbar Pulse-X-class board). Same MCU class,
 same 3-way switch + digital puff sensor + dual high-current outputs + two
@@ -94,7 +122,7 @@ GPIOA; `EXTICR2=0x100` → EXTI5 = GPIOB.
 
 ### Heaters — TIM1
 
-`PSC=27, ARR=499` → 48 MHz/28/500 = **3.43 kHz** (BD0053 was 1.00 kHz).
+`PSC=27, ARR=499` → 48 MHz/28/500 = **3.43 kHz** (BD0053 was 1.00 kHz) (superseded: the BD0053 C port found SYSCLK 48 MHz there too, so BD0053's heater PWM is 2 kHz, see [`../bd0053/README.md`](../bd0053/README.md) "Corrections from the C port").
 `CCMR1=0x6800`/`CCMR2=0x6800` → CH2 and CH4 PWM1 with preload. `CCER=0x10B0` →
 CH2E + **CH2P=1 (active-low)** + CH2NP, CH4E, CH4P=0. `CCR2=500=ARR+1`,
 `CCR4=0`, BDTR MOE=1. Net effect: **both PA11 and PB3 idle LOW**, and the ADC
@@ -148,7 +176,7 @@ Analog watchdog on Vrefint raw > 1755 ⇔ **VDD < 2.80 V → low-battery interru
   `55AA55AA 00461D68 12345678 55AA55AA 00000A91 12345678`; the first record
   (4 595 048 ms of cumulative heating) equals SRAM `0x20000114` exactly. The
   firmware's "liquid remaining %" = 100 − (cum − 80000)/27000 → 0 % on this unit
-  (it is a used device). Second record 0xA91 = 2705 (role: see static §13).
+  (it is a used device). Second record 0xA91 = 2705 (role: see static §13; explained as a RAM-buffer leftover in [`STATIC_DEEP_DIVE_20261126.md`](STATIC_DEEP_DIVE_20261126.md) §6).
 - Switch position variable `0x200000F6 = 2` matches the 364-raw ch2 reading
   (static thresholds: 300–600 = pos 2 dual-coil, >1000 = pos 1 alternating).
   **User-confirmed: the switch was at its highest setting (furthest from
@@ -231,7 +259,7 @@ in a small package. Same risk applies here: do not handle this board with a load
 on TV+1/TV+2 while the cell is below the brownout threshold.
 
 **PWM:** 48 MHz / (PSC 27 + 1) / (ARR 499 + 1) = **3.43 kHz** [LIVE ✔] — more
-than 3× the BD0053's exactly 1.000 kHz (24 MHz, PSC 47, same 500-count period).
+than 3× the BD0053's exactly 1.000 kHz (24 MHz, PSC 47, same 500-count period) (superseded: BD0053 runs at 48 MHz, so 2 kHz, see [`../bd0053/README.md`](../bd0053/README.md)).
 The 500-count period is what makes 1 count = 1 % duty in both setters.
 
 ## No-sleep patch applied (2026-09-17)
@@ -351,7 +379,7 @@ breakpoint and read state at one stop, or inject a RAM logger.
    firmware enters STOP after 3 s and **parks PA13/PA14 as inputs, so the SWD
    port disappears** (`swdp_scan` fails). Wake it with a switch change, a puff
    edge on PA3, or plugging USB (PF0/PB5 falling edge), then re-attach.
-7. Static §14 leftovers: live NVIC has IRQ13 (TIM1 update) enabled with no
+7. (superseded: IRQ13 and the LPTIM CFGR reading are resolved in [`STATIC_DEEP_DIVE_20261126.md`](STATIC_DEEP_DIVE_20261126.md) §7) Static §14 leftovers: live NVIC has IRQ13 (TIM1 update) enabled with no
    static enable site and a `b .` vector; LPTIM CFGR reads 1 vs static PRESC
    /128; PF2 configured but never read; config-page reader discards counters
    ≤ 100 000 (probable bug).

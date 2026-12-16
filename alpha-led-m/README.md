@@ -1,10 +1,47 @@
-# alpha-LED-M-V0.2 (date code 250820) — PY32F002B / PY32C641
+# alpha-LED-M-V0.2 — disposable vape main board (LED-array display, dual coil), PY32F002B
+
+Main board of a disposable vape with a bit-banged LED-array display, a button that cycles three
+power levels (12 / 16 / 20 W markings) and two coil outputs. The 24 KB flash was dumped (two
+identical reads), statically analysed with radare2, and the pin map was then checked on the bench,
+which corrected several code-only pin attributions. The authoritative pin map is the
+"Hardware-confirmed pin map" section below; the full static pass is in
+[`STATIC_ANALYSIS_NOTES.md`](STATIC_ANALYSIS_NOTES.md).
+
+## At a glance
+
+| | |
+|---|---|
+| PCB marking | `alpha-LED-M-V0.2`, date code 250820 |
+| Product | disposable vape, brand unknown (power levels marked 12 / 16 / 20 W) |
+| MCU | Puya PY32F002B (marketed PY32C641), Cortex-M0+ r0p1, 24 MHz HSI (23.81 MHz measured), 24 KB flash / 3 KB SRAM; DBGMCU IDCODE `0x20220064` |
+| Protection | not determined: `FLASH_OPTR` / `FLASHSIZE` do not read back through the AP on this part; flash read out without error |
+| Firmware dump | [`alpha_led_m.bin`](alpha_led_m.bin) md5 `04b782ece051e42d8f1ad81e15e52af7`; [`dump1.bin`](dump1.bin) and [`dump2.bin`](dump2.bin) are two independent reads, identical; backup [`backups/alpha_led_m_original_20260918.bin`](backups/alpha_led_m_original_20260918.bin) (same md5) |
+| Firmware status | static notes (radare2, 175 functions) + live snapshot + bench pin tests; single image, no bootloader split; no rebuildable source |
+| Key pins | PB0 / PA1 = coil 1 / coil 2 gates (active-low P-FETs); PA5 = coil sense excitation (≈6.8 Ω leg); PB5 = TIM1_CH3 LED-array brightness; PA6 / PA7 = LED-array CLK / DIN (bit-bang); PB1 = button; PB3 = mic (active-high); PB2 = open question |
+| Bring-up | Black Magic Probe (`/dev/cu.usbmodem1101`), `pyrsp` attach halts in place; `DBGMCU_APBFZ1.DBG_IWDG_STOP` latches, so halts are safe despite the ~1 s IWDG; use `tools/snapshot_f002b.py` (F002B peripheral set, UID at `0x1FFF0000`) |
+| Open questions | what PB2 is (likely `det` / `ok` from the charge board); PC1 role; RDP state; usage-page fields `+0x18`..`+0x24`; a real puff has not been captured (coils removed) |
+
+## Documents
+
+- [`README.md`](README.md) — this file: identity, bring-up, clock, live snapshot, bench experiments, hardware-confirmed pin map, PB2 question, open items
+- [`STATIC_ANALYSIS_NOTES.md`](STATIC_ANALYSIS_NOTES.md) — radare2 static pass: boot chain, function inventory, clocks, peripheral census, ADC / battery formula, LPTIM, IWDG, sleep, LED-driver bit-bang, flash data. Its pin labels for PA1, PB0, PB3, PC1 (and possibly PB2) and its "no heater drive" conclusion predate the bench tests; the README's hardware-confirmed pin map wins
+- [`snapshot_live_1.json`](snapshot_live_1.json) — raw live register snapshot of the running board (2026-09-18)
+- [`alpha_led_m.bin`](alpha_led_m.bin), [`dump1.bin`](dump1.bin), [`dump2.bin`](dump2.bin), [`backups/`](backups/) — the 24 KB flash image and its source reads
+- [`tools/snapshot_f002b.py`](tools/snapshot_f002b.py) — live register snapshot for PY32F002B over a BMP
+- [`tools/dump_flash_bmp.py`](tools/dump_flash_bmp.py) — flash dump over the BMP with IWDG frozen
+- [`tools/r2_periph_scan.py`](tools/r2_periph_scan.py) → [`tools/periph_census.txt`](tools/periph_census.txt) — peripheral literal-pool census with the inline-GPIO fix
+- [`tools/decode_gpio_table.py`](tools/decode_gpio_table.py) → [`tools/gpio_table.txt`](tools/gpio_table.txt) — decode of the MX_GPIO_Init pin table at `0x08003A34`
+- [`tools/r2_afl.txt`](tools/r2_afl.txt), [`tools/full_disasm.txt`](tools/full_disasm.txt), [`tools/r2_show_fn.sh`](tools/r2_show_fn.sh) — radare2 function list, full linear disassembly, per-function listing helper
+
+## Notes
+
+**Original heading:** alpha-LED-M-V0.2 (date code 250820) — PY32F002B / PY32C641
 
 **This is a vape** (different brand/form factor from the BD00xx boards, same
 product category). A **different part family** from the other vape boards in
 this workspace: PY32F002B (marketed as PY32C641), not PY32F030. 24 KB flash, 3 KB SRAM, 8-pin GPIO ports
 A/B/C, **no DMA, no TIM3/16/17, no GPIOF**. Static analysis:
-`STATIC_ANALYSIS_NOTES.md`.
+[`STATIC_ANALYSIS_NOTES.md`](STATIC_ANALYSIS_NOTES.md).
 
 ## Identity (live, 2026-09-18, Black Magic Probe on /dev/cu.usbmodem1101)
 
@@ -110,6 +147,8 @@ If the sibling boards' Vrefint-ratiometric trick is in use here
 (`VDD_mV = 4914000 / raw`), 1295 → **3.79 V**. Plausible for a supply rail, but
 **unconfirmed** — channel 9 may equally be an external divider. The static pass
 should settle which, since the scaling constant would appear in the code.
+(superseded: the static pass found ch9 = internal VREFINT and the formula
+`Vrefcal × 4095 / raw`, computed at runtime — see `STATIC_ANALYSIS_NOTES.md` §6.2–6.3)
 
 ### GPIO map (8 pins per port)
 
@@ -205,7 +244,8 @@ ADC ch9 `DR` ≈ 1274–1281 steady. Via the sibling scheme `4914000/raw`:
 **1278 → 3845 mV**, a textbook Li-ion voltage and ≈60 % on curve B. Three-way
 plausibility (formula, curve position, cell chemistry) supports ch9 = battery
 sense, but the scaling constant has not yet been located in the image — the
-static pass is checking.
+static pass is checking. (superseded: `STATIC_ANALYSIS_NOTES.md` §6.3 — the
+constant is built at runtime from the UID Vrefint calibration, 1200 mV → 4914000)
 
 ### The LED is an idle animation, and no heater PWM is running
 
@@ -217,7 +257,8 @@ So **this is the status LED breathing in standby, not coil drive**. With no othe
 timer running, the heater on this board must be driven either as a plain GPIO
 on/off FET or by a channel the firmware enables only during a puff. Candidates
 are the pins idling HIGH (PA1/PA5/PA6/PA7, PB0) and PC1 (idles low). Unresolved
-until a puff is captured.
+until a puff is captured. (superseded: PB0 / PA1 are the coil gates — see
+"Hardware-confirmed pin map" below)
 
 ## Bench experiments with the LED array attached (2026-09-18)
 
@@ -256,6 +297,9 @@ measurement) and the pre-sleep park. **The gauge-indicator story does not hold
 up against the live state.**
 
 ### Where that leaves the coil hypothesis
+
+(superseded: resolved by the "Hardware-confirmed pin map" section below —
+PB0 / PA1 are the coil gates.)
 
 **Supporting** (user + evidence):
 - **Two P-FETs are present on the board** (user-observed) — a coil driver stage.
@@ -411,10 +455,14 @@ its code-only pin attributions should not be trusted without a bench check.
 2. ~~Confirm TIM1_CH3 = PB5~~ **CONFIRMED** by the static pass (AF2).
 3. **ADC ch9 = battery sense (near-certain, scaling unconfirmed).** 1278 →
    3845 mV via `4914000/raw`; the constant itself is not yet located in the
-   image. Confirm against a meter on the cell.
+   image. Confirm against a meter on the cell. (superseded in part: the formula is
+   computed at runtime from the UID calibration — `STATIC_ANALYSIS_NOTES.md` §6.3;
+   a meter check is still outstanding)
 4. **Which pin drives the coil.** PA1/PB0 are the live candidates (two P-FETs
    on board, no visible effect, raised before every sense conversion). Needs a
    meter on the P-FET gates/outputs — see the bench-experiments section.
+   (superseded: PB0 = coil 1 gate, PA1 = coil 2 gate, user-driven — see the
+   hardware-confirmed pin map)
 5. ~~Inputs PB1/PB2/PB3~~ **PB1 = button** (active-low, cycles the power level),
    **PB3 = mic/puff sensor** (active-high). **PB2 is the open question** — see
    its own section above.

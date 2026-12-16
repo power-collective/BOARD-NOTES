@@ -1,3 +1,27 @@
+# XL577 — NORTH BAR vape controller (PY32F002B, RGB LEDs)
+
+Board found in a NORTH BAR disposable. Only bench observations so far: SWD access, pin roles for the power switch and two RGB LEDs, and the note that SDK protection is programmed. No firmware dump.
+
+## At a glance
+
+| | |
+|---|---|
+| PCB marking | XL577 (date code not recorded) |
+| Product | NORTH BAR |
+| MCU | PY32F002Bx, Cortex-M0+, 24 KB flash / 3 KB RAM; clock not noted |
+| Protection | SDK protection programmed (`SDK_STRT`); RDP not recorded |
+| Firmware dump | none |
+| Firmware status | not dumped (`SDK_STRT` is programmed; whether a dump is possible was not recorded) |
+| Key pins | PA7 power-switch P-FET; RGB LED 1 on PA0/PA1/PA2, RGB LED 2 on PA3/PA4/PA5 |
+| Bring-up | SWD on CC1/CC2; works only at low speed; more reliable with about 4 V than 5 V on SWD/SWC |
+| Open questions | puff-sensor, charger and coil pins not recorded; SDK-protected address range not recorded |
+
+## Documents
+
+- [`README.md`](README.md) — this file
+
+## Notes
+
 Found in NORTH BAR
 
 *PY32F002Bx* - 3KB RAM, 24KB flash

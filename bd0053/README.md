@@ -1,4 +1,39 @@
-# BD0053_v05
+# BD0053_v05 — Geekbar Pulse-X-class vape controller with PLS916H LED array
+
+Main board of "Geekbar Galaxy" / "Geekbar Pulse X"-type disposables: PY32F030, 3-way switch, digital puff sensor, two PWM coil outputs and a 144-channel PLS916H LED array. The firmware was dumped, fully mapped (PLS916H protocol, channel map, modes) and rebuilt as C in [`decomp/`](decomp/README.md), checked against the stock image in emulation. The hardware tracing is below; the most current firmware facts are in "Corrections from the C port" at the end of this file and in [`decomp/README.md`](decomp/README.md).
+
+## At a glance
+
+| | |
+|---|---|
+| PCB marking | bd0053_v05, date code e532617 |
+| Product | "Geekbar Galaxy" / "Geekbar Pulse X"-type disposables |
+| MCU | PY32F030 (Cortex-M0+); SYSCLK 48 MHz (HSI 24 MHz × PLL); 64 KB flash; SRAM size not noted (stock firmware uses `0x20000000`–`0x20000A77`) |
+| Protection | not recorded (a full 64 KB image was read) |
+| Firmware dump | [`bd0053_v05.bin`](bd0053_v05.bin), 65 536 B, md5 `f3bdf019230d9e06d1ddfcb3cf951cef`; how it was verified is not recorded, but `decomp/` `make verify` rebuilds it byte-identical. App `0x08000000`–`0x08006FCF`, no bootloader, config page `0x0800F000` |
+| Firmware status | rebuildable source in [`decomp/`](decomp/README.md): all 100 application functions in C (106 HAL/runtime functions stay asm), emulator-verified; nothing run on hardware yet |
+| Key pins | PA3 puff (high = drawing), PA2 3-way switch (ADC ch2), PB3 / PA11 coil A / B (TIM1 CH2 / CH4, 2 kHz), PB0 / PB1 coil sense (ADC ch8 / ch9), PA9 / PA10 / PA12 PLS916H CLK / DIN / DIN mirror, PA15 LED array power (low = on), PF0 charger ~CHG |
+| Bring-up | SWD works reliably while awake; before STOP the firmware turns PA13/PA14 into plain inputs, so connect under reset or while awake. IWDG about 3.9 s |
+| Open questions | where PA12 goes; channel → physical pixel geometry; whether cfg[0] is global current; is PF1 / PB4 the charger PROG pin (PB4 is grounded after the first sleep); which coil is which; C build untested on hardware |
+
+## Documents
+
+- [`README.md`](README.md) — this file: hardware tracing, PLS916H summary, charging, inputs, component values, quirks, mods, corrections from the C port
+- [`bd0053_v05_led_control.md`](bd0053_v05_led_control.md) — PLS916H bit-bang protocol from the disassembly (Dec 2025; errata at its top: one driver, not four)
+- [`bd0053_v05_callgraph.md`](bd0053_v05_callgraph.md) — call graph from boot to LED output (Dec 2025; superseded where the errata and C port disagree)
+- [`bd0053_v05_channel_map.md`](bd0053_v05_channel_map.md) — which of the 144 frame bytes drives which LED group, from ROM tables
+- [`bd0053_v05_modes_and_peripherals.md`](bd0053_v05_modes_and_peripherals.md) — modes, state machines, ISRs, EXTI/sleep/IWDG, TIM1 heater (errata at its top)
+- [`pls916h_channels.h`](pls916h_channels.h) — C header of the recovered channel map
+- [`pls916h.cpp`](pls916h.cpp) — Arduino/ESP32 PLS916H driver sketch
+- [`decode_capture.py`](decode_capture.py) — decodes `output.nb` into validated frames and per-channel statistics
+- [`gen_test_frames.py`](gen_test_frames.py) — test frames for the Glasgow `display-pls916h` applet (channel toggle tests)
+- [`output.nb`](output.nb) — logic-analyser byte capture of the PLS916H link (986 valid frames)
+- [`output2.vcd`](output2.vcd) — single-channel capture of unknown provenance, not a PLS916H frame (see led_control errata)
+- [`bd0053_v05.bin`](bd0053_v05.bin) — 64 KB flash dump
+- [`decomp/README.md`](decomp/README.md) — rebuildable source: layout, tests, known differences, building, adding features
+- [`../BD0053_tracing/`](../BD0053_tracing/) — board tracing image (`BD0053_v05.png` / `.svg`)
+
+## Notes
 
 Found in: a wide array of "Geekbar Galaxy" / "Geekbar Pulse X" / -type things, with big ole LED arrays driven by a 19x6 LED driver chip.
 
@@ -60,7 +95,7 @@ Dec-2025 `bd0053_v05_led_control.md` is kept for the listings but its "four LED 
 | Element | Channels | Capture |
 |---|---|---|
 | Display 1 = **battery %** (`0x2000011a`) | tens 0–6, ones 8–14, "1" at 7+15, fixed glyph 28,29,74,76 | "100" for the whole capture |
-| Display 2 = value derived from `0x20000110` (cumulative puff word → 5-digit BCD, tens/ones drawn) | tens 40–46, ones 48–54, "1" at 47+55, fixed glyph **60,61,112,113** | "0" (tens blank) — on the sibling BD0073 this readout is liquid-remaining %, and this unit was used up |
+| Display 2 = value derived from `0x20000110` (cumulative puff word → 5-digit BCD, tens/ones drawn) (superseded: it is liquid remaining % from lifetime heating ms, see "Corrections from the C port" below) | tens 40–46, ones 48–54, "1" at 47+55, fixed glyph **60,61,112,113** | "0" (tens blank) — on the sibling BD0073 this readout is liquid-remaining %, and this unit was used up |
 | Gauge A, 14 steps | 30–39, 56–59 | full only during the 6-frame boot flash |
 | Gauge B, 12 steps | 18,16,17,27,26…19 | lit all the time (steady brightness) |
 | Icon, 30 ch | 72,71,68,70,69,82… | sweep animation (per-channel duty 44–86 %) |
@@ -92,6 +127,7 @@ where PA12 goes; whether cfg[0] really is global current.
   - Position 0: Heater OFF (0.00V ADC reading)
   - Position 1: Heater HIGH (3.30V ADC reading - full VDD)
   - Position 2: Heater LOW/Standby (0.30V ADC reading)
+  - (superseded: per "Corrections from the C port" below, the 0.30 V band is position 2 = both coils / boost, and VDD is position 1 = one coil at a time; BD0073 confirmed the same labelling live)
 - **ADC Channels**: CH2, CH8, CH9, CH12 (4 channels active)
   - PA2: Analog mode (likely ADC_IN2) - monitors switch position
   - PB0: Analog mode (likely ADC_IN8) - monitors output 1 voltage
@@ -141,7 +177,7 @@ A simple modification is to give up one of the high-power outputs and jump ie) V
 
 The PCB has *no* visible outputs without the external LED array attached, which is a) hard to clean goo off of, bulky / awkward, and hard to drive directly.
 
-The ZIF connector (0.5mm pitch?) used to attach the ribbon cable to the external LED array can be pretty trivially desoldered. Push a tip with a blob of solder from the inside to the outside of the board. Make sure the switch is in "OFF" or there is no battery connected to avoid shorting out Q17, the low-current pFET used to control power to the LED array. With this connector desoldered, there's a very easy to scratch trace between the V+ pins on the connector footprint, and an 0603 LED and 0603 series resistor can trivially be bodged between ie) the corner GND pins of the connector, and the center of that trace. If this is hard to follow, see the picture below. A 100-1k 0603 resistor works fine, and then settting PA15 low will turn on the newly added LED.
+The ZIF connector (0.5mm pitch?) used to attach the ribbon cable to the external LED array can be pretty trivially desoldered. Push a tip with a blob of solder from the inside to the outside of the board. Make sure the switch is in "OFF" or there is no battery connected to avoid shorting out Q17, the low-current pFET used to control power to the LED array. With this connector desoldered, there's a very easy to scratch trace between the V+ pins on the connector footprint, and an 0603 LED and 0603 series resistor can trivially be bodged between ie) the corner GND pins of the connector, and the center of that trace. If this is hard to follow, see the picture below (no picture is in this folder; the board tracing is in [`../BD0053_tracing/`](../BD0053_tracing/)). A 100-1k 0603 resistor works fine, and then settting PA15 low will turn on the newly added LED.
 
 ### N-FET bodge
 

@@ -1,4 +1,36 @@
-# sky-v1.4 (date code 2025/08/26) — PY32F002B / PY32C641 — **SDK-PROTECTED, NOT DUMPABLE**
+# sky-v1.4 — disposable vape board (3-position switch, pulse-count LED driver), PY32F002B, SDK-protected
+
+A vape PCB built on the same PY32F002B / PY32C641 silicon as [`../alpha-led-m/`](../alpha-led-m/).
+Its whole flash is covered by SDK protection (`FLASH_SDKR = 0x0F00`): neither SWD nor code running
+on the CPU can read it, so there is no firmware image. Everything known comes from live register
+snapshots, reset-stepping and bench actuation, summarised in "Summary — what we learned" below;
+the only non-destructive path to the code is single-step inference (see "Ways out").
+
+## At a glance
+
+| | |
+|---|---|
+| PCB marking | `sky-v1.4`, date code 2025/08/26 |
+| Product | disposable vape, brand unknown |
+| MCU | Puya PY32F002B (PY32C641), Cortex-M0+ r0p1, 24 MHz, 24 KB flash; SRAM size not stated (initial SP `0x20000600`); DBGMCU IDCODE `0x20220064` |
+| Protection | RDP level 0 (`OPTR` byte `0xAA`) but **SDK protection over the entire flash** (`FLASH_SDKR = 0x0F00`); only the vector table `0x08000000`–`0x080000AF` reads back; CPU data reads of the region HardFault |
+| Firmware dump | none (not dumpable without a mass erase) |
+| Firmware status | not dumpable; live notes only (snapshot, reset-stepped init order, bench tests) |
+| Key pins | PA0 + PB7 = 3-position switch (2-bit code); PB3 = CLK, PB4 = LATCH of a data-less pulse-count LED-driver protocol; PA3 / PA7 = coil-gate candidates (not bench-tested); PA2 / PB6 = SWD; ADC ch9 only |
+| Bring-up | BMP (`/dev/cu.usbmodem1101`); charge the cell first (`BOREN=1` level 5, a flat cell brownout-loops the part); hardware IWDG ~100 ms (`IWDG_SW=0`) but `DBGMCU_APBFZ1` IWDG freeze latches; use single-stepping, not halted polling, for fast signals |
+| Open questions | coil gates (PA3 / PA7?); puff-sensor pin; PB1 role; LED-driver IC identity; whether ADC ch9 is the battery |
+
+## Documents
+
+- [`README.md`](README.md) — this file: identity, SDK-protection proof and ways out, bring-up, reset-stepped init, live pin map, bench findings, summary, open items
+- [`snapshot_live_1.json`](snapshot_live_1.json) — raw live register snapshot (2026-09-19)
+- [`tools/snapshot_f002b.py`](tools/snapshot_f002b.py) — live register snapshot for PY32F002B over a BMP
+- [`tools/sdk_copy.s`](tools/sdk_copy.s) / [`tools/sdk_copy.bin`](tools/sdk_copy.bin) — RAM copy shellcode used to prove the CPU cannot read the protected region (patchable src/dst/count literals at `0x14`/`0x18`/`0x1C`)
+- Related: [`../dxw-mn30/BOOT_TRACE.md`](../dxw-mn30/BOOT_TRACE.md) and `RE_METHODOLOGY.md` §3c (in the parent py32-board-tools workspace, not in this repo) — the single-step inference method for SDK-protected parts
+
+## Notes
+
+**Original heading:** sky-v1.4 (date code 2025/08/26) — PY32F002B / PY32C641 — **SDK-PROTECTED, NOT DUMPABLE**
 
 A vape PCB. Same silicon family as `../alpha-led-m/` (PY32F002B, aka PY32C641),
 **not** the PY32F030 of the BD00xx boards.
@@ -175,6 +207,9 @@ but this is inference from register state, and the static-analysis route is
 closed, so **every claim here needs a bench check** (the alpha-LED-M's static
 pass was wrong about five pins).
 
+(superseded in part: a 2-wire LED-driver bit-bang on PB3/PB4 *was* found later —
+see "Serial output to the LED array" below.)
+
 ## Bench findings — switch and the serial output path (2026-09-19)
 
 ### 3-position switch = **PA0 + PB7**, a 2-bit code [CONFIRMED]
@@ -304,5 +339,5 @@ the image. Here none of that is reachable.
    Actuating the draw sensor while sampling resolves it.
 5. **Which LED-driver IC** — identifying it from the package/markings would
    confirm the pulse-count protocol and give the channel map.
-5. Whether ADC ch9 is the battery (≈4.19 V by the sibling's formula — plausible
+6. Whether ADC ch9 is the battery (≈4.19 V by the sibling's formula — plausible
    for the freshly charged cell, unconfirmed).

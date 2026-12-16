@@ -1,4 +1,37 @@
-# RAZ TN9000 / KRAZE (XD0007 board family): N32G031 firmware images
+# YK656-XD0007-A-V2.0 — RAZ TN9000 / KRAZE controller (XD0007 board family)
+
+The N32G031 controller of the RAZ TN9000 / KRAZE disposable vape: 80×160 TFT, 1 MB external SPI NOR for the UI bitmaps and usage record, no buttons. This folder holds three stock firmware builds (a, g1, w); `decomp/` turns all three into rebuildable source with every application function in C, checked against stock in an emulator. The hardware and behaviour description is [`XD0007_BOARD.md`](XD0007_BOARD.md); it comes from static analysis and emulation, nothing in this pass was measured on hardware.
+
+## At a glance
+
+| | |
+|---|---|
+| PCB marking | YK656-XD0007-A-V2.0 (bench board, image a); the w board's marking is not recorded; date code unknown |
+| Product | RAZ TN9000 / KRAZE disposable vape |
+| MCU | Nations N32G031 (QFN32), Cortex-M0, 48 MHz from HSI, 64 KB flash / 8 KB SRAM |
+| Protection | RDP off (level 0) on the bench board, per `../../n32g031-tools/docs/STOCK_N32G031_HARDWARE_NOTES.md`; not checked in this folder |
+| Firmware dump | Three 64 KB images, md5 computed here: [`rz_a.bin`](rz_a.bin) `876b35593572fc3608364eac69e40921` (= RAZ-RE XD0007_MB_V0.6B), [`rz_g1.bin`](rz_g1.bin) `1b8bc3c9133bebd214fa32abc77c3dbc` (RAZ-RE XD0007_MB_V0.6G1, padded by one `0xFF`), [`rz_w.bin`](rz_w.bin) `6fc49e144f66a2160f6b98bf64a96807` (repaired rotated dump, see below). Not double-read; w's bitmap rodata cannot be cross-checked |
+| Firmware status | Rebuildable source in [`decomp/`](decomp/): all 184 application functions in C for all three builds, 124 library/runtime functions left in asm; asm builds byte-identical; per-function emulator equivalence and a full boot trace identical to stock over ~20 s simulated. Not run on hardware |
+| Key pins | Heater gate PB8 (TIM8_CH1, active high); draw sensor PA0; charger status PB2 (low = charging), charger enable PC14; battery PA1 (ADC ch1), coil node PB0 (ADC ch8); LCD SPI1 PB3/PB5, CS PA15, RST PB6, D/C PB7; SPI NOR SPI2 PA8–PA11; LED PA5, backlight PA6 (both active low); USART2 PA2/PA3 |
+| Bring-up | SWD only while awake: after ~5.5 s idle the chip enters STOP with PA13/PA14 floating. Keep the charger plugged in, keep drawing, or connect under reset. Flash `app.bin` at `0x08000000` |
+| Open questions | Confirm PB2 = charger ~CHRG with a meter; part number of the w panel's controller; re-dump the w board with a double read; the YK656 V1.8 board (said to have a different pinout) has no dump |
+
+## Documents
+
+- [`README.md`](README.md) — this file; below it, the image table and how `stock_firmware_v2.bin` was repaired into `rz_w.bin`
+- [`XD0007_BOARD.md`](XD0007_BOARD.md) — hardware and behaviour: pinout, clocks, firing, battery/charger, screens, sleep, USART2 upload protocol, SPI NOR map, panel inits, variant differences, corrections
+- [`decomp/README.md`](decomp/README.md) — rebuildable source for the three builds: layout, build, tests, known differences, adding features
+- [`decomp/tools/notes_system.md`](decomp/tools/notes_system.md) — main loop, time base, sleep, watchdogs, USART2 link
+- [`decomp/tools/notes_fire.md`](decomp/tools/notes_fire.md) — PWM outputs, draw/fire, heater regulation, LED and backlight
+- [`decomp/tools/notes_power.md`](decomp/tools/notes_power.md) — ADC, battery gauge, charger
+- [`decomp/tools/notes_ui.md`](decomp/tools/notes_ui.md) — screens and image addressing
+- [`decomp/tools/notes_lcd.md`](decomp/tools/notes_lcd.md) — display path, ST7735S and NV3023 init tables
+- [`decomp/tools/notes_spiflash.md`](decomp/tools/notes_spiflash.md) — SPI NOR driver and usage record
+- [`rz_a.bin`](rz_a.bin), [`rz_g1.bin`](rz_g1.bin), [`rz_w.bin`](rz_w.bin) — the three stock images
+
+`XD0007_BOARD.md` reconciles the timings and the role of PB2; where it and the per-module notes disagree, `XD0007_BOARD.md` wins.
+
+## Notes
 
 This folder holds three distinct stock firmware builds for the RAZ XD0007 controller boards (Nations
 N32G031, ST7735-class 80×160 TFT, external 1 MB SPI NOR). `decomp/` turns all three into rebuildable

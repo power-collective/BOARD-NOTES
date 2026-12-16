@@ -1,4 +1,44 @@
-# DXW-MN30 B V1.3 — PY32F030 vape controller
+# DXW-MN30 B V1.3 — PY32F030 vape controller (three coils, 68-LED charlieplex + 8 WS2812)
+
+A disposable-vape controller on a PY32F030-class MCU whose first 6 KB of flash is SDK read-protected and cannot be read, even by the CPU. The readable region (`0x08001800..0x08005A9B`) was dumped, analysed live on a Black Magic Probe, fully decompiled into rebuildable asm + C (emulator-checked), and the LED layout, timers and palette were checked on the board with a webcam. Current results are in [`MN30_BOARD.md`](MN30_BOARD.md), [`decomp/README.md`](decomp/README.md) and [`live/LIVE_CHECKS.md`](live/LIVE_CHECKS.md); the notes further down are the older 2026-09 record and are superseded in parts.
+
+## At a glance
+
+| | |
+|---|---|
+| PCB marking | DXW-MN30 B V1.3, date code 20250307 |
+| Product | unknown |
+| MCU | Puya PY32F030x8/F003x8 class (DEV_ID `0x1000`), Cortex-M0+ r0p1, 24 MHz HSI; flash reported 64 KB but probably 24 KB (zeros from `0x08006000` up), SRAM 2 KB (measured) |
+| Protection | No RDP; `FLASH_SDKR = 0x0200`: SDK protection on pages 0–2 (`0x08000000–0x080017FF`, 6 KB). Data reads fault even from the CPU ([`SDK_PROTECTION.md`](SDK_PROTECTION.md)). No write protection (`WRPR = 0xFFFF`) |
+| Firmware dump | [`mn30_flash.bin`](mn30_flash.bin), 64 KB, md5 `d36d02a64336d71da78abaf9cd970863`; bit-identical to both 2025 dumps from another rig, backup in [`backups/`](backups/). First 6 KB reads as zeros (protected) |
+| Firmware status | Readable region only: rebuildable source in [`decomp/`](decomp/) (92 functions in C, 36 left in asm, byte-identical asm build, every function emulator-verified). Not run on hardware. Protected 6 KB: ~30 % of instructions inferred by single-step tracing ([`BOOT_TRACE.md`](BOOT_TRACE.md)) |
+| Key pins | Coil gates PA6 (A) / PA3 (B) / PA1 (C), active low, senses PA5 / PA4 / PA2; WS2812 data PA7; charlieplex PB8 PB6 PB5 PB4 PB3 PA15 PA11 PA9 PA8; PB0 LED power (active low); PF2 button (active low); PF3 draw sensor (active high); PF1 probably charger |
+| Bring-up | Black Magic Probe over SWD (`/dev/cu.usbmodem1101` in 2026-09, `/dev/cu.usbmodem11101` in 2026-12). IWDG cannot be frozen through DBGMCU: feed `IWDG_KR = 0xAAAA` from the host while halted or stepping. Use vector catch on reset (reset PC `0x080000D8`). Never erase pages 0–2: there is no copy of them |
+| Open questions | What PB1 and PF1 are wired to; values set only by hidden code (per-coil target mV, battery level byte, per-coil values, blink requests); rest of the protected region |
+
+## Documents
+
+- [`README.md`](README.md) — this file; below it, the 2026-09-22 live re-analysis (identity, SDK trap, first pin map, WS2812, corrections to the 2025 analysis), partly superseded
+- [`MN30_BOARD.md`](MN30_BOARD.md) — current board description from the decompilation: pinout, timers, behaviour, charlieplex and WS2812, corrections to this README
+- [`SDK_PROTECTION.md`](SDK_PROTECTION.md) — what the SDK protection blocks (CPU reads fault), HardFault vector, measured RAM size
+- [`BOOT_TRACE.md`](BOOT_TRACE.md) — reconstructing the protected 6 KB by single-step inference with host-side IWDG kicks; coverage and limits
+- [`live/LIVE_CHECKS.md`](live/LIVE_CHECKS.md) — 2026-12-08 live checks: TIM1 rate, WS2812 order and palette, PB0, physical charlieplex map, method traps
+- [`decomp/README.md`](decomp/README.md) — rebuildable source for the readable region: layout, build, tests, known differences
+- [`decomp/tools/notes_main.md`](decomp/tools/notes_main.md) — board init and the main loop
+- [`decomp/tools/notes_display.md`](decomp/tools/notes_display.md) — 9-pin / 68-LED charlieplexed display, full (anode, cathode) → bit table
+- [`decomp/tools/notes_power.md`](decomp/tools/notes_power.md) — coils, coil check, PWM, button and draw sensor
+- [`decomp/tools/notes_leds.md`](decomp/tools/notes_leds.md) — the WS2812 chain on PA7
+- [`decomp/tools/notes_system.md`](decomp/tools/notes_system.md) — clocks, timers, sleep, ADC, RAM layout
+- [`decomp/tools/PORTING.md`](decomp/tools/PORTING.md) — conventions used for the C port
+- [`mn30_flash.bin`](mn30_flash.bin), [`backups/mn30_flash_20260922.bin`](backups/mn30_flash_20260922.bin) — the 64 KB dump and its backup (same md5)
+- [`boot_trace.jsonl.gz`](boot_trace.jsonl.gz), [`inferred_insns.txt`](inferred_insns.txt) — raw single-step boot trace and per-PC instruction inference
+- [`live/led_map.png`](live/led_map.png), [`live/led_map.json`](live/led_map.json) — measured physical position of every charlieplexed LED
+- [`live/rgb_grid.jpg`](live/rgb_grid.jpg), [`live/cp_sheet.jpg`](live/cp_sheet.jpg), [`live/static_sets/`](live/static_sets/) — webcam evidence for the live checks; `live/hlt3_grid.jpg` is not described in the notes
+- [`tools/`](tools/) — dump, trace, inference, RGB and charlieplex scripts; [`tools/hw/`](tools/hw/) live-check scripts; [`tools/sdkread/`](tools/sdkread/) the protected-region read probe
+
+## Notes
+
+Original README (2026-09-22, title "DXW-MN30 B V1.3 — PY32F030 vape controller"), kept as the record.
 
 > **2026-12: superseded in parts by the full decompilation.** See `MN30_BOARD.md` (pinout, behaviour,
 > corrections table) and `decomp/` (rebuildable asm + C, emulator-checked). In short: the charlieplex
@@ -19,7 +59,7 @@ address map is wrong by a constant +0x1800.
 | CPUID | `0x410CC601` → Cortex-M0+ r0p1 |
 | DBGMCU IDCODE | `0x60001000` → Puya DEV_ID `0x1000` → PY32F030x8/F003x8 |
 | UID | `41503458 33333215 00599C51` |
-| Flash | 64 KB @ `0x08000000` |
+| Flash | 64 KB @ `0x08000000` (superseded: probably 24 KB, see [`MN30_BOARD.md`](MN30_BOARD.md)) |
 | **FLASH_SDKR** | **`0x00000200`** — SDK read protection, pages 0–2 |
 | FLASH_OPTR | `0x0000E7AA` |
 | FLASH_WRPR | `0x0000FFFF` (no write protect) |
@@ -78,13 +118,13 @@ the cartridge out.**
 | Pin | Role | Evidence |
 |---|---|---|
 | **PA7** | **WS2812 data out** (8 addressable LEDs) | OUT/no-pull/ODR=0; only 4 BSRR/BRR sites, all the bit-bang pair |
-| **PA8, PA9, PA11, PA15** | **charlieplexed LED matrix** | MODER rotates these 4 between OUT and AN/high-Z at runtime; 2–4 write sites each |
+| **PA8, PA9, PA11, PA15** | **charlieplexed LED matrix** | MODER rotates these 4 between OUT and AN/high-Z at runtime; 2–4 write sites each (superseded: 9 pins incl. PB3–PB6, PB8, see [`MN30_BOARD.md`](MN30_BOARD.md)) |
 | PA13 / PA14 | SWDIO / SWCLK | live MODER = AF |
 | **PF2** | **button**, active-low | IN + **pull-up**, IDR=1 idle; 9 read sites in one debounce routine `0x080024BE`–`0x08002582` |
 | **PF3** | **draw sensor (mic)**, active-high | IN, **no pull** (driven externally), IDR=0 idle; 3 sites with saturating 0–250 counters |
 | PF1 | third input, unidentified | no pull, IDR=1; 3 read sites, polled in main loop |
-| PB0, PB1 | outputs, unidentified | GPIOB literal pool `0x080026A4`+ |
-| ADC | **channel 12 only = VREFINT** | live `CHSELR = 0x1000` |
+| PB0, PB1 | outputs, unidentified | GPIOB literal pool `0x080026A4`+ (superseded: PB0 = LED power switch, see [`live/LIVE_CHECKS.md`](live/LIVE_CHECKS.md)) |
+| ADC | **channel 12 only = VREFINT** | live `CHSELR = 0x1000` (superseded: also ch 2/4/5 coil senses, see [`MN30_BOARD.md`](MN30_BOARD.md)) |
 
 ### Complete GPIO enumeration (live MODER/PUPDR/IDR/ODR, 2026-09-22)
 
@@ -112,7 +152,7 @@ Captured at a settled steady state, not at the reset vector. Raw registers:
 | **PA15** | AN⇄OUT | – | odr=1 | **charlieplex** |
 | PB0 | OUT | up | odr=1 | **unidentified output** |
 | PB1 | OUT | – | odr=0 | **unidentified output** |
-| PB2–PB8 | AN | – | odr set on 3,4,5,6,8 | analog/unused; ODR bits are stale leftovers |
+| PB2–PB8 | AN | – | odr set on 3,4,5,6,8 | analog/unused; ODR bits are stale leftovers (superseded: PB3–PB6, PB8 are charlieplex lines) |
 | PB9–PB15 | IN | – | idr=0 | not read by firmware; likely unbonded |
 | PF0 | AN | – | – | unused |
 | PF1 | IN | – | idr=1 | **unidentified input**, 3 read sites |
@@ -143,7 +183,7 @@ known 1.2 V reference, the standard trick on a board with no divider.
 | `leds_all_off()` | `0x08002EF0` | fill 0, `cpsid i`, tx, `cpsie i` |
 | `leds_show(hi,lo)` | `0x08002F18` | two 0–3 bar levels → LEDs 4–7 / 0–3 |
 
-**Timing check at 24 MHz: T0H ≈ 333 ns, T1H ≈ 708 ns.** WS2812 wants T0H
+**Timing check at 24 MHz: T0H ≈ 333 ns, T1H ≈ 708 ns.** (superseded: 292 / 667 ns, see [`MN30_BOARD.md`](MN30_BOARD.md)) WS2812 wants T0H
 200–500 ns and T1H 550–850 ns — both in spec. At 8 MHz or 48 MHz the numbers
 fall far outside, so the timing independently corroborates the 24 MHz `ICSCR`
 reading.
@@ -151,6 +191,8 @@ reading.
 `cpsid i` / `cpsie i` bracket the transmit, as the protocol requires.
 
 ### Bit order is LSB-first — proven twice
+
+(superseded: wire bytes are MSB-first patterns; only an unreachable fallback is LSB-first, see [`MN30_BOARD.md`](MN30_BOARD.md))
 
 1. **Constant matching.** The fixed-pattern cases emit call sequences that equal
    the constant only when read LSB-first: `0xD0`, `0xC0`, `0x48` all match
@@ -165,6 +207,8 @@ reading.
 constants being brightness levels rather than literal colour bytes.
 
 ### Data model — 3 bits per LED, not 24
+
+(superseded: 3-bit code in RAM, 24 bits per LED on the wire, see [`MN30_BOARD.md`](MN30_BOARD.md))
 
 This is the part the old doc got wrong. The transmit loop is
 `for led in 0..7: for bit in 0..2`, reading **one byte per LED** and sending
@@ -203,7 +247,7 @@ changes. No multiplexing on this path.
 **2. Charlieplexed matrix on PA8/PA9/PA11/PA15** — see the dedicated section
 below.
 
-**7-segment font**: `3f 06 5b 4f 66 6d 7d 07 7f 6f` (digits 0–9) lives in
+**7-segment font** (superseded: the bytes are unused initialised data, see [`MN30_BOARD.md`](MN30_BOARD.md)): `3f 06 5b 4f 66 6d 7d 07 7f 6f` (digits 0–9) lives in
 readable flash at **`0x08005A8C`** and is copied to RAM at `0x20000163`. Table
 bases at `0x2000016D` and `0x20000177` are referenced from 8 and 7 call sites
 respectively — the display state machine.
@@ -251,6 +295,8 @@ arm-none-eabi-objdump -D -b binary -m armv6-m -M force-thumb \
 
 ## Charlieplexed LED matrix — identified, not yet mapped
 
+(superseded: 9 pins / 68 LEDs, mapped live in [`live/led_map.png`](live/led_map.png), see [`live/LIVE_CHECKS.md`](live/LIVE_CHECKS.md))
+
 Separate from the WS2812 chain. **PA8, PA9, PA11, PA15** rotate between OUT and
 AN (high-Z) while the firmware runs — the defining charlieplex signature.
 
@@ -286,6 +332,8 @@ set/clear pairs, with no PWM or coil-adjacent logic. The coil gates (PA1/PA3/PA6
 
 ## Next steps
 
+(superseded in parts: steps 1, 2 (PB0), 4 (resolution and sample time) and 6 are answered in [`MN30_BOARD.md`](MN30_BOARD.md) and [`live/LIVE_CHECKS.md`](live/LIVE_CHECKS.md))
+
 **1. Map the charlieplex matrix (needs a camera/observer).**
 Run `tools/charlieplex.py 0.5` and record which LED lights per pair. 12 pairs,
 ~6 s per full sweep. Produces the complete matrix map.
@@ -312,6 +360,8 @@ charge state. Coverage had plateaued; tracing longer will not help.
 to learn the frame format and refresh rate.
 
 ## Open questions
+
+(superseded: see the open questions in [`MN30_BOARD.md`](MN30_BOARD.md); the charlieplex map, PB0, ADC setup and WS2812 colours are answered)
 
 - Which physical LED each of the 12 charlieplex pairs drives (blocked on visual).
 - What PB0 / PB1 drive.

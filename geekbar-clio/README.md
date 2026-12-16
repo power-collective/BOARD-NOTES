@@ -1,6 +1,50 @@
-# Geekbar Clio Platinum — detachable battery pod
+# Geekbar Clio Platinum battery pod (PCB marking not recorded) — detachable battery half with colour TFT, PY32F030
 
-Unmarked ARM MCU on a Geekbar Clio Platinum reusable battery pod. One button,
+The reusable battery pod of a Geekbar Clio Platinum: one button, an 80x160 NV3023 colour TFT, a
+2 MB P25Q16 SPI-NOR holding all UI artwork, a charger, and three pogo pins (RX / GND / VIN2) to a
+daughter board that carries the coil, puff sensor and its own MCU. This board never drives a coil.
+The 64 KB internal flash was dumped and fully reviewed, and turned into rebuildable source in
+[`decomp/`](decomp/) (all 102 application functions in C, emulator-verified, byte-identical asm
+rebuild). Later corrections from the port are listed in [`decomp/README.md`](decomp/README.md) and
+are marked "(superseded: ...)" in the text below.
+
+## At a glance
+
+| | |
+|---|---|
+| PCB marking | not recorded (MCU U4 marked Puya `F030EK48`; charger U8 `ETA6912`) |
+| Product | Geekbar Clio Platinum, detachable battery pod (coil is on the pogo-connected daughter board) |
+| MCU | Puya PY32F030x8 class (`F030EK48`, 32-pin QFN), Cortex-M0+ r0p1, 48 MHz (HSI ×2 PLL), 64 KB flash / 8 KB SRAM (measured); DBGMCU IDCODE `0x60001000`; G0-style RCC but F1-style USART |
+| Protection | none: `FLASH_OPTR` RDP `0xAA` (level 0), `FLASH_SDKR = 0x1F` (empty range), `WRPR = 0xFFFF` |
+| Firmware dump | [`dumps/flash.bin`](dumps/flash.bin) md5 `52124cfe20686fbeaad017bcc5e0a794`, read twice, identical. External P25Q16: `dumps/ext_flash.bin` md5 `2ba6e24018e892fdbfb0a2c25c187918` per the notes (read twice with per-4 KB checksums), **not present in this repo** |
+| Firmware status | rebuildable source in [`decomp/`](decomp/): all 102 application functions in C (134 HAL / runtime functions still asm), `make verify` rebuilds byte-identical, C build checked by Unicorn equivalence and boot-trace tests; not run on hardware |
+| Key pins | PA2 + PA3 = single-wire USART2 pod link (57600 8E1); PA6 = pod power (VIN2); PA0 = button; PA11 = charger status (active low, gates STOP); LCD on SPI1: PB3 SCK, PA12 MOSI, PA15 CS, PB5 DC, PB4 RESET; P25Q16 on SPI2: PF0 SCK, PB7 MOSI, PB6 MISO, PB8 CS; ADC ch5 = PA5, ch9 = PB1 (which one is the battery is disputed) |
+| Bring-up | IWDG (~3.9 s) has no DBGMCU freeze: halts longer than ~4 s reset the chip. BMP works via GDB scripts (pyrsp attach fails on this BMP); Debugprobe + probe-rs `--chip PY32F030x8` reads without halting. SWD dies in STOP (stock parks PA13/PA14) |
+| Open questions | which ADC channel is the battery (PA5 vs PB1) and what the ≈5.1 V node is; PA4 function; PB0 / PF1 / PA8 rails; ETA6912 role (charger only or VIN2 boost); BOOT0 location; NOR size (2 MB measured vs 4 MB in decomp notes) |
+
+## Documents
+
+- [`README.md`](README.md) — this file: chip ID, protection, clocks, display (NV3023) and test-pattern workflow, ADC, timers, button, SPI2 asset flash and asset map, firmware review (architecture, IRQs, main loop, pod link, power, NVM), PCB photos, `watch` port feasibility and RTC bench results, live pin map, safety, lessons, errors corrected, open questions, tools
+- [`decomp/README.md`](decomp/README.md) — rebuildable C/asm source: status, corrections to this README, layout, tests, build / flash, adding features
+- [`decomp/tools/PORTING.md`](decomp/tools/PORTING.md) — conventions used for the C port
+- [`decomp/tools/notes_system.md`](decomp/tools/notes_system.md) — boot, main loop, clocks, GPIO init, sleep / STOP entry and wake, ticks, IRQ entry
+- [`decomp/tools/notes_tasks.md`](decomp/tools/notes_tasks.md) — `button_task`, `ui_housekeeping` (charger on PA11), `session_task` (pod charging session)
+- [`decomp/tools/notes_ui.md`](decomp/tools/notes_ui.md) — UI state handlers and screen timing
+- [`decomp/tools/notes_display.md`](decomp/tools/notes_display.md) — drawing pipeline (rectangle queue, NOR → LCD DMA blit), LCD init, asset addresses
+- [`decomp/tools/notes_comms.md`](decomp/tools/notes_comms.md) — pogo single-wire UART link, frame formats, turnaround, pod power switch
+- [`decomp/tools/notes_power.md`](decomp/tools/notes_power.md) — ADC + DMA (backward scan), battery mV, gauge %, NVM record store, IWDG, reset cause
+- [`dumps/flash.bin`](dumps/flash.bin), [`dumps/flash.dis`](dumps/flash.dis) — 64 KB internal flash image and its objdump disassembly
+- [`tools/snapshot.gdb`](tools/snapshot.gdb), [`tools/oneframe.gdb`](tools/oneframe.gdb), [`tools/frames.gdb`](tools/frames.gdb) — live peripheral / GPIO frame capture over the BMP
+- [`tools/funcs.py`](tools/funcs.py), [`tools/gpio_census.py`](tools/gpio_census.py) — function inventory / call graph and GPIO call-site census from the objdump listing
+- [`tools/frames.py`](tools/frames.py) — pyrsp frame capture; does not work with this BMP, kept for reference
+- Referenced in the text but **not in this repo**: `photos/`, `tools/stub/` (RAM stub, `lcdtest`, `rtc_test.py`, `dap.py`, `dump_ext.py`, `extract_assets.py`), `watch/`, `dumps/ext_flash.bin`
+
+## Notes
+
+**Original heading:** Geekbar Clio Platinum — detachable battery pod
+
+Unmarked ARM MCU on a Geekbar Clio Platinum reusable battery pod. (superseded: the PCB
+photos show U4 marked Puya `F030EK48` — see "PCB") One button,
 three pogo pins to a **daughter board that carries the coil, the puff sensor and
 its own MCU**, one colour TFT. This board never drives a coil; it talks to the
 daughter MCU over a single-wire UART on the pogo pins (see Firmware review).
@@ -193,6 +237,11 @@ load. `clio_stub.py inject` now clears `EN` on all three DMA channels first.
 
 ## ADC — battery sense
 
+(superseded in part: the ADC scans backward and the DMA buffer holds 12 samples, so the
+even slots that `battery_read` averages are **ch9 / PB1**, not ch5 / PA5; which pin carries
+the battery needs a probe — see [`decomp/README.md`](decomp/README.md) and
+[`decomp/tools/notes_power.md`](decomp/tools/notes_power.md))
+
 `CHSELR = 0x220` → **channels 5 and 9**, matching the init at `0x080003E6`/`0x08000404`
 (`movs r0,#5` / `movs r0,#9`). `CFGR1 = 0x24C07007`: CONT=1, DMAEN=1, 12-bit, AWDEN=1.
 
@@ -220,7 +269,7 @@ Buffer at `0x20000AD0` holds 11 half-words, channels interleaved:
 ```
 
 Because the count is odd (11), the phase rotates — which is exactly why raw `DR`
-looked erratic.
+looked erratic. (superseded: the buffer holds 12 samples, not 11 — [`decomp/README.md`](decomp/README.md))
 
 ### Scaling — millivolts, from the firmware's own constant
 
@@ -391,7 +440,7 @@ function: pod power on/off ×8, nvm load/save ×6, thresholds 0x5DC/0xBB8/0xD7A/
 | 0 | `0x08007430` (1456 B) | home screen; owns the **sleep decision** |
 | 1 | `0x0800623C` | screen with 3-colour bars (0xD6B8/0x8A6B8/0x1076B8) |
 | 2 | `0x080024A0` | fill-only screen, `bl_on`, timing 750/5000 |
-| 4 | `0x08006874` | **initial state at boot**; drops PB0/PF1 low, reads a pin |
+| 4 | `0x08006874` | **initial state at boot**; drops PB0/PF1 low, reads a pin (superseded: the boot screen drives no GPIO — [`decomp/README.md`](decomp/README.md)) |
 | 7 | `0x0800714C` | timed screen (`tick/250`, `tick/25` phases) |
 | 8 | `0x08000D34` | battery-% screen using the mV tables at `0x080091A0` |
 | 3,5,6 | none | |
@@ -416,7 +465,8 @@ Two byte paths to the panel exist: blocking (`0x08008C40/CE0`) and interrupt-dri
 
 Display control pins: **PA15 = CS, PB5 = DC, PB3 = SCK, PA12 = MOSI, PB4 = RESET**
 (1-0-1 pulse in LCD init, held low in STOP), **PA4 = backlight / panel enable**
-(`bl_on 0x0800236C`, 11 callers: boot, wake, screen-on), PB0 and PF1 are driven
+(`bl_on 0x0800236C`, 11 callers: boot, wake, screen-on) (contradicted 2026-12-02: with PA4
+driven low the backlight stayed on — see the Display wiring table), PB0 and PF1 are driven
 **high before STOP and low while running**.
 
 ### Pogo link — single-wire UART, 57600 8E1
@@ -427,7 +477,8 @@ Display control pins: **PA15 = CS, PB5 = DC, PB3 = SCK, PA12 = MOSI, PB4 = RESET
   `0x0800596A` sets PA2=IN/PA3=AF4 to listen. `rx_enable 0x2000016E` gates the ISR so
   the transmitter ignores its own echo.
 * **Pod → battery, 13 bytes** (ISR `0x08008814`): `5C` header … byte 12 = `33`.
-  Parsed fields: `[1]` = percentage (clamped ≤100, `/10` → 0–10 bars; live copy
+  Parsed fields: `[1]` = percentage (clamped ≤100 — superseded: not clamped, see
+  [`decomp/tools/notes_comms.md`](decomp/tools/notes_comms.md); `/10` → 0–10 bars; live copy
   `0x20000352`), `[2]` → `0x200002D4`, `[3..4]` 16-bit → `0x200002D4`, `[5..8]` 32-bit
   big-endian → `0x20000374` (pod identity; a change triggers `level = value /
   ((([9]<<8|[10]) - 150) * 500)` clamped 0–4 into `0x20000378` — a 5-step gauge),
@@ -460,6 +511,8 @@ While running it is sampled, not interrupt-driven: the 250 Hz tick (`0x08005414`
 keeps a pressed counter `0x200002AC` and a released counter `0x200002B0`, and
 `button_task 0x080019CC` acts on them. In STOP it becomes **EXTI0, falling edge** (a
 wake source), and the power manager will not enter STOP while it is held.
+(superseded: the STOP gate is PA11 (charger status) reading high, not PA0 — see
+[`decomp/tools/notes_system.md`](decomp/tools/notes_system.md))
 
 What a press does: held for > 5 ticks (≈ 24 ms) = one click (`0x200002BC`), which
 also zeroes the idle counter (keeps the screen awake). Once released for > 9 ticks
@@ -503,7 +556,9 @@ the bench/charger). Sequence: DeInit SPI1/SPI2/DMA/ADC/USART2/TIM16/TIM17; drop 
 clock to HSI (`0x08007AE0`); GPIO to low-power + **EXTI wake sources** (`0x08005BD4`):
 **PA0** (button, EXTI0_1), **PA2/PA3** (pod line activity, EXTI2_3 — the handler calls
 `0x08008B7C` to re-arm the UART), **pin 11** (charger status, EXTI4_15 — its handler
-clears the charger flag `0x200001E5`); LCD reset low, backlight off, PB0/PF1 high,
+clears the charger flag `0x200001E5`); LCD reset low, backlight off (superseded: the code calls
+`bl_on()` = PA4 high on the way into STOP — see
+[`decomp/tools/notes_system.md`](decomp/tools/notes_system.md)), PB0/PF1 high,
 `pod_power_off`; then `HAL_PWR_EnterSTOPMode 0x08003DB0` (SLEEPDEEP + WFI). On wake:
 IWDG kick, re-init everything, `bl_on`. LPTIM1 is clocked and configured
 (CFGR=0xE00) but not running — possibly a periodic wake that is currently unused.
@@ -585,7 +640,7 @@ It is a port of the hardware layer (four small files), not of the application.
 | Backlight | PA6, active low | PA4, active **high** | one line |
 | RTC | STM32-style BCD calendar, DIVS coarse (833 ppm/step) + `RTC_CALIB` | **F1-style 32-bit seconds counter**, 20-bit prescaler, `BKP_RTCCR.CAL` | `rtc.c` rewrite (see below) |
 | Wake / input | puff sensor on PA0 | **real button on PA0** (EXTI0 falling, pull-up) | simpler, and allows on-device time set |
-| ADC | ch1 battery, ch12 temp, ch13 vref | ch5 battery (PA5, `x6000>>12` = mV), ch11 temp, ch12 vref | `adc.c` rewrite (G0-style ADC, `CHSELR`) |
+| ADC | ch1 battery, ch12 temp, ch13 vref | ch5 battery (PA5, `x6000>>12` = mV) (superseded: battery may be ch9 / PB1 — [`decomp/README.md`](decomp/README.md)), ch11 temp, ch12 vref | `adc.c` rewrite (G0-style ADC, `CHSELR`) |
 | Watchdog when RAM-injected | stock arms WWDG | stock arms **IWDG** (LSI, ≈3.9 s) | feed `0xAAAA`; `tools/stub` already does |
 | Debug / flashing | Glasgow, SWD gated in STOP | Debugprobe + probe-rs `PY32F030x8`, RDP level 0 | works today; stock is restorable from `dumps/flash.bin` |
 
@@ -668,8 +723,8 @@ the existing inject path, which exercises everything except the RTC.
 | PA1 | AN | |
 | PA2 | IN | **USART2_TX (AF4 when transmitting)** — same net as PA3 |
 | PA3 | AF4 | **USART2_RX** — pogo data wire; the pogo pin silk-screened "RX" |
-| PA4 | OUT, high | **backlight / LCD power enable** (`bl_on`) |
-| PA5 | AN | **ADC ch5 = battery sense** |
+| PA4 | OUT, high | **backlight / LCD power enable** (`bl_on`) (contradicted 2026-12-02: not the backlight — see the Display wiring table) |
+| PA5 | AN | **ADC ch5 = battery sense** (superseded: may be inverted with PB1, the ADC scans backward — [`decomp/README.md`](decomp/README.md)) |
 | PA6 | OUT, low | **pod power switch** (`pod_power_on/off`), low = off |
 | PA7–PA10 | AN | |
 | PA8 | OUT, low | driven low at boot and before STOP; purpose unknown |
@@ -679,7 +734,7 @@ the existing inject path, which exercises everything except the RTC.
 | PA14 | AF0 | **SWCLK — debug, not a board feature** |
 | PA15 | OUT | **display CS** (active low) |
 | PB0 | OUT, low | high in STOP, low in run — active-low enable (display/flash supply?) |
-| PB1 | AN | **ADC ch9** ≈5.1 V — VBUS vs pogo rail **unconfirmed** (needs Glasgow rail sweep) |
+| PB1 | AN | **ADC ch9** ≈5.1 V — VBUS vs pogo rail **unconfirmed** (needs Glasgow rail sweep) (superseded: per the backward scan ch9 / PB1 may be the battery — [`decomp/README.md`](decomp/README.md)) |
 | PB2 | AN | |
 | PB3 | AF0 | **SPI1_SCK** |
 | PB4 | OUT, high | **LCD RESET** (1-0-1 at init, low in STOP) |
@@ -741,7 +796,7 @@ What this board taught that transfers to the next one. Process mistakes are in
     RAMWR plus a +24 offset is common to all 80x160 parts; the `0xFF A5` unlock hints
     at the family, but `RDDID` read back over the bidirectional SDA line (`33 30 23`)
     settles it in one transaction. Control pins: PA15 CS, PB5 DC, PB3 SCK, PA12 SDA,
-    PB4 RESET, PA4 backlight/enable.
+    PB4 RESET, PA4 backlight/enable (PA4 contradicted 2026-12-02: not the backlight).
 11. **There IS an asset store** (retraction of the earlier lesson). A 2 MB P25Q16 on
     SPI2 holds every pixel the unit shows. The earlier "no flash" argument stacked
     three weak negatives: an opcode search that could only find `9F/AB/90/5A` (the

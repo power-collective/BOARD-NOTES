@@ -1,4 +1,44 @@
-# LOST BAR — Cortex-M0+ vape controller, **NOT a PY32**
+# SEMSE42-BM3131-V13 (LOST BAR) — colour-TFT vape controller, Cmsemicon CMS32L032 (not a PY32)
+
+Main board of a LOST BAR vape with a colour TFT LCD over SPI. The MCU is a **Cmsemicon CMS32L032**
+(Cortex-M0+, RL78-style peripherals, flash at `0x00000000`), not a Puya PY32 — the BMP's PY32
+auto-match is wrong. The 32 KB internal flash was dumped (two identical reads) and analysed
+statically; the register map was then confirmed against the vendor CMSIS pack. A 4 MB PY25Q32HB
+SPI-NOR holding display assets shares the LCD's SPI channel, but the firmware's send-only SPI
+primitive means it can never be read through the MCU — see
+"[Why the SPI assets can never be read](#why-the-spi-assets-can-never-be-read-the-flash-is-clocked-straight-into-the-display)".
+
+## At a glance
+
+| | |
+|---|---|
+| PCB marking | main PCB `SEMSE42-BM3131-V13`, vendor "Licw"; MCU package `CMS32L032` / `234702J`; separate USB-C charge board (part marked `3221-420`) |
+| Product | LOST BAR vape with colour TFT (asset notes mention a "MT 25000 TURBO" device) |
+| MCU | Cmsemicon CMS32L032, Cortex-M0+ r0p1, 64 MHz (SysTick 200 µs), 32 KB flash at `0x00000000` / 4 KB SRAM; GPIO at `0x40040000` |
+| Protection | not checked (internal flash read out without error) |
+| Firmware dump | [`lostbar.bin`](lostbar.bin) md5 `237c9db58782f490d4802f5637f58453`; [`dump1.bin`](dump1.bin) / [`dump2.bin`](dump2.bin) two independent reads, identical; backup [`backups/lostbar_original_20261006.bin`](backups/lostbar_original_20261006.bin) (same md5). External PY25Q32HB SPI-NOR: none (needs SOIC-8 clip + Glasgow) |
+| Firmware status | static notes (radare2) + live anchors + CMSIS-pack register map; single program, 30 608 / 32 768 bytes used; no rebuildable source |
+| Key pins | PD7 = LCD D/C, PD6 = LCD RESET, PD5 = backlight (also asserted in the flash CS sequence), PC2 = SPI-NOR CS, PD1 = puff sensor, PD0 = button, PC6 + PB1 = coil enable (driven together); SPI on SCI1 channel 11 (`0x40041542`), only `P23CFG` / `P24CFG` routed |
+| Bring-up | BMP (`/dev/cu.usbmodem1101`) mis-detects it as PY32: zeros at PY32 addresses mean wrong memory map, not dead/protected; code at `0x00000000`, sweep peripherals to at least `0x40050000` |
+| Open questions | contents of the SPI-NOR; what triggers PC2's ~0.91 s / 87 ms read cadence; two heater channels on silkscreen vs one firmware enable; retained-SRAM magic word mismatch; `0x00100000` alias; blocks at `0x40018000`; units of "power level" 55/60/65; panel IC |
+
+## Documents
+
+- [`README.md`](README.md) — this file: board photos summary, the PY32 mis-detection trap, identity, peripheral map, pin map, heater / battery / persistence, PC2 = flash CS, CMSIS-pack register map, why the SPI assets cannot be read, open items
+- [`STATIC_ANALYSIS_NOTES.md`](STATIC_ANALYSIS_NOTES.md) — radare2 static pass: part identification by register census, boot chain, clock, vectors / IRQs, GPIO model and pin map, display path and LCD init, heater, ADC and battery ladder, puff / button state machine, safety cut-offs, persistent state, strings. Written before the CMSIS pack and the PC2 correction; where it disagrees (part "probable CMS32L0xx", PC2 "sense input", SAU register guesses) the README wins
+- [`lostbar.bin`](lostbar.bin), [`dump1.bin`](dump1.bin), [`dump2.bin`](dump2.bin), [`backups/`](backups/) — the 32 KB internal flash image and its source reads
+- [`tools/periph_scan.py`](tools/periph_scan.py) → [`tools/periph_census.txt`](tools/periph_census.txt); [`tools/offsets.py`](tools/offsets.py) → [`tools/periph_offsets.txt`](tools/periph_offsets.txt) — peripheral census and per-base register offsets
+- [`tools/pin_map.py`](tools/pin_map.py) → [`tools/pin_map.txt`](tools/pin_map.txt); [`tools/gpio_sites.py`](tools/gpio_sites.py) → [`tools/gpio_sites.txt`](tools/gpio_sites.txt) — GPIO write / configurator call-site enumeration
+- [`tools/irq_map.py`](tools/irq_map.py) → [`tools/irq_map.txt`](tools/irq_map.txt) — the `0x40006000` interrupt-flag block
+- [`tools/lcd_init.py`](tools/lcd_init.py) — decode of the LCD init sequence at `0x0000056C`
+- [`tools/decompress_rw.py`](tools/decompress_rw.py) → [`tools/rw_init.bin`](tools/rw_init.bin) — trace of the Keil scatter-load decompressor (RW data incl. the digit font); [`tools/find_font.py`](tools/find_font.py) — glyph-run search
+- [`tools/dump_spiflash.py`](tools/dump_spiflash.py), [`tools/spird.s`](tools/spird.s) / [`tools/spird.bin`](tools/spird.bin) — injected-shellcode SPI-NOR reader; runs correctly but can only return zeros on this board
+- [`tools/r2_afl.txt`](tools/r2_afl.txt), [`tools/show.sh`](tools/show.sh) — radare2 function list, raw Thumb listing helper
+- Related, outside this repo (parent py32-board-tools workspace): `upstream/CMS32L032_CMSIS-PACK/` (vendor header + SVD, from https://github.com/jake5253/CMS32L032_CMSIS-PACK), `RE_METHODOLOGY.md` §5a (display poisons the flash read path), `puya-vape-tools/` (sibling SPI-flash dump via Glasgow)
+
+## Notes
+
+**Original heading:** LOST BAR — Cortex-M0+ vape controller, **NOT a PY32**
 
 **MCU: Cmsemicon CMS32L032** — package marking `CMS32L032` / `234702J` with the
 Cmsemicon "S" logo, **confirmed from board photos 2026-10-07**. A Renesas-RL78-
@@ -106,7 +146,7 @@ the static assignment exactly** [LIVE ✔]:
 | **PD1** | **puff sensor** (2-sample debounce) | **IN**, 0 |
 | **PD0** | **button** (1 ms sample, 10 ms debounce) | **IN**, 1 |
 | **PC6 + PB1** | **coil enable**, driven together | static |
-| PC2 | sense — configured out then in, unresolved | static |
+| PC2 | sense — configured out then in, unresolved (superseded: PC2 = SPI-NOR chip select, see "PC2 is the SPI flash chip select") | static |
 | PC3 / PB2 / PB3 / PA7 | aux | static |
 
 ### Heater, battery, persistence
@@ -127,6 +167,8 @@ the static assignment exactly** [LIVE ✔]:
   at `+0x38` that **counts DOWN** from a cold-boot budget of `0x33770` =
   **210 800** — the opposite polarity to BD0053/BD0073, which accumulate puff-ms.
   **Live read: `+0x38` = 210800 exactly** [LIVE ✔] — an untouched budget.
+  (superseded in part: the `Flash*` strings are live and a 4 MB external SPI-NOR
+  exists — see "PC2 is the SPI flash chip select" below)
 
 ## PC2 is the **SPI flash chip select** — corrected (2026-10-07)
 
@@ -394,6 +436,7 @@ sibling board's asset flash.
    this firmware**. Unidentified.
 8. No explicit **max-puff timeout** constant was found — unusual for a vape.
 9. PC2's role (configured output then input) and the PD4 charger-detect reading.
+   (superseded for PC2: it is the SPI-NOR CS — see "PC2 is the SPI flash chip select")
 10. Panel IC not identifiable from the command set alone.
 11. "Power level" 55/60/65 — units unknown; may be the three user-selectable
    settings if this board has them.

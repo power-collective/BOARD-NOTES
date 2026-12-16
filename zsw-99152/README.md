@@ -1,4 +1,37 @@
-# ZSW 99152_V1.43 (date code 20250830)
+# ZSW 99152_V1.43 — dual-output vape board with 7-pin charlieplexed LEDs, sanded-off PY32C642-family MCU
+
+A vape board whose MCU markings are sanded off; the chip was identified from registers and measured
+memory extents as a 24 KB PY32C642-family Cortex-M0+. Flash is unprotected and was dumped from two
+physical units (all reads identical). The draw / output state machine, coil-gate polarity and the
+battery-gauge ladders were recovered statically from `dumps/flash.dis` and confirmed live; see
+"Draw / puff state machine" and "Safety" below.
+
+## At a glance
+
+| | |
+|---|---|
+| PCB marking | `ZSW 99152_V1.43`, date code 20250830 |
+| Product | vape, brand unknown |
+| MCU | markings sanded off; PY32C642 family (DBGMCU IDCODE `0x20220064`), Cortex-M0+ r0p1; clock not stated; 24 KB flash / 3 KB SRAM (measured); GPIOA/B/C only, no UART / SPI / I2C |
+| Protection | none: `FLASH_OPTR` RDP `0xAA` (level 0), `FLASH_SDKR = 0x0B` (empty range), `WRPR = 0x3F` |
+| Firmware dump | [`dumps/flash.bin`](dumps/flash.bin) md5 `807dfff8269eeeb99fa3544a9f7e671d`; [`dumps/flash_24k_a.bin`](dumps/flash_24k_a.bin) (second read) and [`dumps/unit3.bin`](dumps/unit3.bin) (second physical board) have the same md5 |
+| Firmware status | static notes from objdump disassembly ([`dumps/flash.dis`](dumps/flash.dis)) + live verification; code ends at `0x08002C67` (~11.1 KB); no rebuildable source |
+| Key pins | PB1 / PB2 = output channel 1 / 2 gates, **active low** (PA3 / PB0 driven high alongside); PA4–PA7, PB7, PC0, PC1 = 7-pin charlieplex LED matrix; ADC ch9 = battery (pin PA3 or PB0, undecided); PB3 / PB4 / PB5 = button candidates; PA2 / PB6 = AF0, unidentified |
+| Bring-up | BMP shows an unknown ARM part (Designer `0x43b`, Part `0x4c0`; no driver); access via `utils/pyrsp_py32f003` (`/dev/cu.usbmodem1101`); TIM1 keeps running while halted (`DBGMCU_CR = 0`); do not drive PB1 / PB2 low |
+| Open questions | which pin is ADC ch9; PA2 / PB6; PA0 / PA1 loads; button pin; charlieplex pair → LED map; what arms EXTI; what distinguishes the two output channels |
+
+## Documents
+
+- [`README.md`](README.md) — this file: chip identification, protection check, firmware and vector table, live pin map, charlieplex, ADC, timers, draw / output state machine, battery ladders, safety, next steps
+- [`dumps/flash.bin`](dumps/flash.bin), [`dumps/flash_24k_a.bin`](dumps/flash_24k_a.bin), [`dumps/unit3.bin`](dumps/unit3.bin) — 24 KB flash images (identical, two units)
+- [`dumps/flash.dis`](dumps/flash.dis) — objdump disassembly, `--adjust-vma=0x08000000`
+- [`tools/snapshot.py`](tools/snapshot.py) — settled-state GPIO + RCC snapshot
+- [`tools/pin_table.py`](tools/pin_table.py) — mechanical pin table over N settled frames
+- Related: `RE_METHODOLOGY.md` (in the parent py32-board-tools workspace, not in this repo) — §3a (settled-state pin identification, charlieplex signature), §3b (read protection); also notes that the internal-pull nudge could not move this board's battery divider
+
+## Notes
+
+**Original heading:** ZSW 99152_V1.43 (date code 20250830)
 
 Chip has its markings sanded off. Identified electrically; see "Chip identification".
 
@@ -89,6 +122,8 @@ Three *distinct* EXTI handlers ⇒ edge-sensitive inputs across all three EXTI g
 
 A date-like constant **`0x20250229`** sits at `0x08002AC4` and is compared against SRAM
 `0x20000008` early in main — likely a firmware/config version or build stamp.
+(superseded: the compared word is `[0x20000004+8]` = `0x2000000C`, verified live — see
+"Config magic — verified live" below)
 
 ## Pin map
 
@@ -381,7 +416,8 @@ Offsets used elsewhere: `+0x14` ODR, `+0x18` **BSRR** (set high), `+0x28` **BRR*
 4. **Map the charlieplex matrix.** 7 pins / up to 42 LEDs. As on dxw-mn30, the pair → LED mapping
    **cannot be closed without visual observation**; the electrical side is already fully determined.
 5. **Trace the loads on PA0/PA1** — the only remaining untraced outputs (PB1/PB2 now solved).
-6. Decode the `0x20250229` check at `0x08002AC4` against SRAM `0x20000008`.
+6. Decode the `0x20250229` check at `0x08002AC4` against SRAM `0x20000008`. (superseded: done —
+   it compares `0x2000000C` and gates a factory-init path; see "Config magic — verified live")
 
 ## Open questions
 

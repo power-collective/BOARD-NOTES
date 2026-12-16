@@ -1,3 +1,27 @@
+# BD0069_MB_V0.5 — disposable-vape controller with 3-way switch and puff sensor (product unknown)
+
+Bench characterisation over SWD only: input pins, the 3-way switch encoding, active ADC channels and baseline GPIO states. No firmware dump. The pin and ADC set (PA3 puff, PA2 switch, ADC ch2/8/9/12) matches the BD0053 / BD0073 family.
+
+## At a glance
+
+| | |
+|---|---|
+| PCB marking | bd0069_mb_v0.5, date code 20241210 |
+| Product | unknown |
+| MCU | PY32Fxxx (Cortex-M0+), exact part, clock, flash / RAM not noted; VDD 3.29 V regulated from VBAT |
+| Protection | not checked |
+| Firmware dump | none |
+| Firmware status | not dumped; live GPIO / ADC observations only |
+| Key pins | PA6 button (active-low), PA3 puff sensor (active-high), PA2 3-way switch (1-bit), ADC ch2 / ch8 (PB0) / ch9 (PB1) / ch12 |
+| Bring-up | SWD works reliably |
+| Open questions | ADC channel roles ("battery divider", "heater monitor") are interpretations; on BD0053 / BD0073 the firmware shows ch12 = VREFINT and PA2 at VDD in the middle switch position, not checked on this board |
+
+## Documents
+
+- [`README.md`](README.md) — this file
+
+## Notes
+
 ## bd0069_mb_v0.5
 - **Date Code**: 20241210
 - **MCU**: PY32Fxxx M0+ (Cortex-M0+)
