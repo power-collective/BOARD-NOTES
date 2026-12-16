@@ -1,0 +1,60 @@
+# proposed names for src/ui.c (image a addresses)
+08004a60 ui_dispatch                 # once per UI tick (ram_07f bit7): call screen handler L_08006de8[ram_008] (0..10)
+08006808 ui_enter_screen             # ram_016 = 0, ram_07f bit6 = first-pass flag (caller sets ram_008 first)
+08006d98 ui_screen_timer_tick        # ram_016++ (TIM6 ISR, every UI tick ~0.5 ms)
+080065d8 ui_screen_home              # screen 0: ui_home_battery + ui_home_juice
+0800661c ui_home_battery             # screen 0 battery icon: redraw, low-battery blink, charge animation, plug-in detect (PB2)
+080039c4 ui_home_juice               # screen 0 juice icon: redraw on level drop, save usage record, low-juice blink
+080015f4 ui_screen_plugin            # screen 4: charger plugged in: plug-in background + logo wipe, home after 3000 ticks
+0800210c ui_plugin_start             # draw plug-in background 0x97D00 and logo-wipe frame 0
+08001674 ui_plugin_logo_step         # next logo-wipe frame (35x87 at 23,14) every 36 ticks, 29 frames, then ram_081 bit4
+08005e48 ui_screen_abort             # screen 5 (ADC protection tripped during a puff): heater off, home when LCD ready
+08005dd0 ui_screen_abort_noheat      # screen 6 (never selected): as screen 5 without heater-off
+08005b04 ui_screen_abort_dup         # screen 7 (never selected): same code as screen 5
+08006798 ui_screen_puff_timeout      # screen 8 (puff exceeded max time): heater off, home
+08005fcc ui_screen_version           # screen 9: black screen + firmware version bitmap, home after 2000 ticks
+080060a8 ui_screen_afterpuff         # screen 10: vape animation continues 2500 ticks (g1 3500) after the puff, then home
+08002bc4 ui_draw_home                # backlight off, home background, battery icon, juice icon, backlight on; ram_081 bit1
+080020ec ui_draw_battery_icon        # battery frame n (0..10) 72x72 at (4,6) from table L_08006e14
+080040c4 ui_check_version_request    # ram_080 bit5 -> enter screen 9
+08002ac4 lcd_is_ready                # return ram_077 == 13 (LCD power-up sequence finished)
+08006d84 lcd_power_state_reset       # ram_078 = 0, ram_077 = 0 (re-run LCD power-up after sleep)
+08002ad8 batt_update_empty_flag      # ram_07f bit3 = (battery icon index == 0)
+080016fc ui_anim_pace_reset          # ram_029 = 0
+08001708 ui_anim_frame_reset         # ram_028 = 0
+08002b48 ui_anim_pace_tick           # ram_029++ (TIM6 ISR, every 11 UI ticks ~5.5 ms)
+08002b58 ui_logo_pace_tick           # ram_02c++ (TIM6 ISR, every UI tick)
+08005934 filter_trimmed_mean_u16     # bubble-sort u16[n] in place, mean of all but min and max
+08005b80 filter_trimmed_mean_u32     # same for u32[n]
+08002aac adc_filtered_sample         # trimmed mean of the 8-sample ring ram_172[8]
+08006de8 ui_screen_table             # rodata: 11 screen handler pointers
+08006e14 ui_batt_icons               # rodata: 11 x {72,72,flash 0x6400+n*0x2880} battery frames
+08006e6c ui_juice_icons              # rodata: 7 x {72,72,flash 0x22180+n*0x2880} juice frames (0 empty .. 6 full)
+08006ea4 ui_backgrounds              # rodata: 4 x {80,160,flash}: [0]=0x0 home, [1]=0x97D00, [2],[3]=0 (unused)
+08006ec4 ui_digit_font               # rodata: 10 digits 0-9, 10x15 1-bit (u16 per row) -- unreferenced (dead)
+08006ff0 ui_version_bitmap           # rodata: 60x32 RGB565 version image (w: 70x32), drawn by fn_08005fb4
+20000008 g_ui_screen                 # u8 current screen 0..10 (see ui.h UI_SCR_*)
+20000016 g_ui_screen_ticks           # u16 UI ticks (~0.5 ms) since ui_enter_screen
+2000007f g_ui_flags                  # u8 bit7 UI tick pending (TIM6) / bit6 screen first pass / bit5 heater firing / bit4 (ADC protection armed) / bit3 battery empty / bit1 (cleared by PB2 pulse)
+20000080 g_ui_flags2                 # u8 bit7 plug-in screen already shown (latched while charger present) / bit5 version-screen request / bit2 UI tick for juice part (TIM6)
+20000081 g_ui_flags3                 # u8 bit7 low-juice blink phase / bit6 keep backlight off / bit5 charge complete / bit4 logo wipe done / bit2 fire screen woke LCD / bit1 home screen drawn / bit0 PB2 low (debounced)
+20000082 g_ui_flags4                 # u8 bit1 low-battery blink phase (other bits: power module)
+20000014 g_ui_unplug_debounce        # u16 home passes with charger absent (saturates 200; >20 = unplugged)
+20000019 g_ui_charge_anim_on         # u8 1 = charge animation running
+2000001a g_ui_charge_anim_frame      # u8 battery frame shown by the charge animation
+2000001c g_ui_charge_anim_div        # u16 home-pass divider, charge animation step every 350 passes
+2000001e g_ui_lowbatt_blink_div      # u16 home-pass divider, low-battery blink toggles every 501 passes
+20000028 g_ui_vape_frame             # u8 vape animation frame 0..15 (flash 0x33D00 + n*0x6400)
+20000029 g_ui_vape_pace              # u8 5.5 ms counter, next vape frame when > 4 (g1: > 8)
+2000002a g_ui_logo_frame             # u8 logo-wipe frame 0..28
+2000002c g_ui_logo_pace              # u16 UI-tick counter, next logo frame when > 35
+20000030 g_ui_lowjuice_blink_div     # u16 juice-update divider, low-juice blink toggles every 51 updates
+20000077 g_lcd_power_state           # u8 LCD power-up state machine (fn_08002698) 0..13, 13 = ready
+20000078 g_lcd_power_timer           # u16 UI ticks in the current LCD power-up state
+20000138 g_batt_icon                 # u8 battery icon index 0..10 (struct base: +2 juice, +4 puff, +0xa idle, +0x20 usage)
+2000013a g_juice_icon_shown          # u8 juice icon index last drawn (only ever decreases)
+2000013c g_puff_ticks                # u16 current puff length, 5.5 ms units (TIM6), max 905 (~5 s)
+20000142 g_idle_ticks                # u16 5.5 ms units since last activity; main loop sleeps above 500 (~2.8 s)
+20000158 g_usage_total               # u32 cumulative puff time (5.5 ms units x1.1), persisted at flash 0xF8000
+2000015c g_usage_saved               # u32 value of g_usage_total last written to flash
+20000172 g_adc_ring                  # u16[8] sample ring for adc_filtered_sample

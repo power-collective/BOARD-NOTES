@@ -1,0 +1,81 @@
+# proposed_fire.txt -- names for src/fire.c (image a addresses; same labels in g1/w)
+08004ac8 led_pwm_init  # TIM1 CH3 (PA5) PWM2 high-pol, PSC 8 ARR 4000 = 1333 Hz, CCR3 = 0
+08004b38 backlight_pwm_init  # TIM3 CH1 (PA6) PWM2 high-pol, PSC 8 ARR 4000 on 24 MHz = 666 Hz, CCR1 = 0
+08004be8 heater_pwm_init  # TIM8 CH1 (PB8) PWM2 low-pol, PSC 8 ARR 10660 = 500.3 Hz (CCR1 = 0 = off)
+08004ba8 tick_timer_base_init  # TIM6 PSC 0 ARR 12100 (24 MHz -> 1983 Hz), update IRQ, enable
+08004c54 tick_timer_clock_init  # PCLK1 = HCLK/4, TIM6 + GPIOA clocks
+08004d64 tick_timer_init  # TIM6 clock + time base + NVIC
+08004fc0 tick_timer_nvic_init  # NVIC IRQ 20 (LPTIM_TIM6) priority 2, enable
+08003858 pwm_init  # PWM clocks, TIM3, TIM1, TIM8, AF pins
+080037dc pwm_clocks_enable  # RCC: TIM1, TIM8 (APB2), TIM3 (APB1)
+080037f8 pwm_pins_init  # PA5 AF3 TIM1_CH3, PB8 AF5 TIM8_CH1, PA6 AF2 TIM3_CH1 (AF push-pull, low drive)
+0800172c backlight_idle_dim  # idle > 299 slow ticks: level 100-(idle-299)/2 %, PA6+PA5 duty 4000-40*(100-level)
+0800235c backlight_off  # level 0, TIM3 CCR1 = 0
+0800376c backlight_wake  # level 100 %, TIM3 CCR1 = 4001 (unless 0x81 bit6); LED wake
+08001828 heater_off  # TIM8 CCR1 = 0, charger hook fn_080037c0, ram_140 = 0
+08004588 heater_set_duty  # TIM8 CCR1 = duty/10661 (0 also runs the charger hook), ram_140 = 0
+08005ec4 heater_off_quiet  # TIM8 CCR1 = 0, ram_140 = 0 (no charger hook)
+08004574 led_set_pwm  # TIM1 CCR3 (PA5): 0 off .. 4001 full
+0800329c heater_measure_coil_ohms  # 100 % pulse, trimmed-mean ADC, R = 0.028*Vb/(Va-Vb) (9.9 if Va<=Vb)
+08004474 heater_duty_start  # Vbat -> ram_00c, ram_009 = Vbat>4.0, duty -> ram_004/ram_006
+08005708 heater_duty_calc  # as heater_duty_start without storing Vbat
+08005800 heater_duty_update  # duty from Vbat -> ram_006 -> TIM8
+08005bfc heater_duty_update_vbat  # as heater_duty_update + Vbat -> ram_00c
+08002350 adc_batt_raw  # return ram_034 (PA1 battery/2 ADC)
+08002380 adc_coil_raw  # return ram_036 (PB0 coil node/2 ADC)
+0800238c heater_stuck_watchdog  # no draw and coil ADC > 1000 for > 30 ticks (cumulative) -> NVIC_SystemReset
+08004830 fire_start  # battery-empty check, coil check (short <= 0.6, open >= 3.0 ohm), duty, heater on
+0800344c fire_draw_poll  # PA0 debounce result -> fire_start / release -> heater off; 20 s (g1 15 s) lockout
+08003408 draw_debounce_tick  # fast tick: PA0 high/low tick counters ram_164 / ram_166 (cap 0xFFFA)
+08003238 draw_idle_sample  # PA0 low twice -> ram_16c++
+08006bfc ui_state_firing  # UI state 3: animation, re-regulation, puff end + usage accounting
+08006d34 ui_state_prefire  # UI state 2: screen step, -> state 3 when ram_077 == 13, regulate while firing
+080047c0 ui_fire_anim_step  # every 5 (g1 9) slow ticks blit next of 16 80x160 frames from flash 0x33D00
+08006038 ui_puff_anim_step  # copy of ui_fire_anim_step used by UI state 10
+08001564 led_fade_up_step  # every n LED ticks level++ (<= 200), cb(level*20)
+080015ac led_fade_down_step  # every n LED ticks level-- (>= 0), cb(level*20)
+080063b4 led_fade_tick  # PA5 LED state machine (ram_124), fast tick
+08006380 led_solid_on  # breathing -> full on (state 2)
+0800646c led_breathe_from_on  # state 2 -> 3
+08006480 led_wake  # state 0 -> 1
+08006364 led_breathe_start  # state 0/2 -> 3
+08002b28 led_tick_count  # ram_126++ (cap 60000), fast tick
+08001848 batt_ring_push  # every TIM6 IRQ when not drawing: ram_034 -> ring 0x20000172[ram_03a]
+08005ee0 usart2_clock_enable  # RCC APB1 USART2 clock
+20000004 g_heater_duty_start  # u16: duty computed at fire start (0..10661)
+20000006 g_heater_duty  # u16: current heater duty / TIM8 CCR1 (0..10661 = 0..100 %)
+20000009 g_vbat_above_4v  # u8: 1 if Vbat > 4.0 V at the last duty calc (read but both branches use 3.4 V)
+2000000c g_vbat_volts  # float: battery volts (raw * 0.001465) at the last regulation
+20000016 g_ui_state_ticks  # u16: UI state timer, cleared when entering the post-puff screen
+20000028 g_anim_frame  # u8: firing-animation frame 0..15 (16 -> 0)
+20000029 g_anim_ticks  # u8: slow ticks since the last animation frame
+20000034 g_adc_batt  # u16: ADC injected ch1 (PA1 = Vbat/2), raw
+20000036 g_adc_coil  # u16: ADC injected ch8 (PB0, coil node /2), raw
+2000003a g_batt_ring_idx  # u8: index into g_batt_ring
+2000005a g_heater_stuck_cnt  # u16: ticks with coil voltage and no draw (reset at fire start); > 30 -> reset
+2000005c g_pwm_period  # u16: scratch ARR value used by the PWM inits (4000 / 10660)
+2000005e g_backlight_level  # u8: backlight level 0..100 %
+2000005f g_backlight_level_min  # u8: lowest level applied since the last wake (dimming only goes down)
+20000077 g_ui_step_result  # u8: result of the UI state 2 screen step (13 = go to firing screen)
+2000007f g_flags  # u8: bit1 draw lockout, bit3 battery empty, bit4 draw handled, bit5 firing, bit6 puff done, bit7 UI tick
+20000080 g_flags2  # u8: bit4 draw already acted on (bit2 set by slow tick)
+20000081 g_flags3  # u8: bit1/bit3 cleared at fire start, bit2 fire entered from pre-fire screen, bit6 no backlight wake
+20000124 g_led_state  # u8: PA5 LED state 0 off,1 on-req,2 on,3 breathe-req,4 ramp up,5 ramp down,6 off-req
+20000126 g_led_ticks  # u16: fast ticks for LED fade (cap 60000)
+20000128 g_led_level  # u16: LED fade level 0..200
+2000012a g_led_ccr  # u16: last fade compare value (level*20)
+2000012c g_coil_ohms  # float: last coil resistance (ohm; 9.9 = open)
+20000132 g_backlight_ccr  # u16: TIM3 CCR1 shadow (0..4001)
+2000013c g_puff_ticks  # u16: slow ticks (11.09 ms) firing in this puff; cutoff at > 905
+2000013e g_puff_time_cs  # u16: last puff duration in 1/100 s (= g_puff_ticks * 1.1)
+20000140 g_puff_time_shown  # u16: puff time shown on the firing screen (1000 after a 10 s cutoff)
+20000142 g_idle_ticks  # u16: slow ticks since the last draw (backlight dimming)
+20000144 g_adc_lsb  # u32: ADC LSB in 10 uV (121000 / Vrefint raw)
+2000014c g_coil_v_e5  # u32: coil-node volts * 1e5 during firing
+20000154 g_led_ccr_shadow  # u16: TIM1 CCR3 shadow (0..4001)
+20000158 g_usage_cs  # u32: total puff time in 1/100 s (usage counter)
+20000164 g_draw_ticks  # u16: fast ticks PA0 high (cap 0xFFFA)
+20000166 g_release_ticks  # u16: fast ticks PA0 low (cap 0xFFFA)
+2000016c g_idle_samples  # u16: draw_idle_sample counter
+2000016e g_puff_count  # u16: draws that reached fire_start
+20000172 g_batt_ring  # u16[8]: battery ADC samples taken while not drawing

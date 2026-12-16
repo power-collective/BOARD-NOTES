@@ -1,0 +1,208 @@
+# proposed_lib.txt -- library / startup / CMSIS / StdPeriph names for RAZ XD0007 image A (fw_a.S)
+#
+# LIBRARY VERSION: Nations N32G031 StdPeriph "Nationstech.N32G031_Library.1.0.4" (in N32G031xx_V2.2.0.zip,
+#   6-Software Development Kit), system_n32g031.c v1.0.2. The RAZ-RE keil-mdk/firmware copy is the same code
+#   (only whitespace differs), and NSING DFP 1.0.5 is the same code too (rebranded, reformatted; with comments
+#   and whitespace stripped, only n32g031_rtc.c differs, and RTC is not linked here).
+#   The older Library 1.0.0 (inside the GCC app-note in the same zip) does NOT match. Points that tell them apart:
+#     FLASH_SetLatency mask 0x3C (1.0.0: 0x38); PWR_EnterSTOPMode(uint8_t) takes one argument (1.0.0: two);
+#     ADC_AHB_/ADC_PLL_Clock_Mode_Config and ADC_ConfigClk exist (not in 1.0.0); TIM_ClrIntPendingBit
+#     does STS = ~IT (1.0.0: STS &= ~IT); USART_ClrFlag masks with 0x3FF (1.0.0: no mask).
+#   SystemInit/SetSysClock are built with SYSCLK_SRC = SYSCLK_USE_HSI_PLL, SYSCLK_FREQ = 48 MHz (8 MHz HSI x 6,
+#   FLASH latency 2). That is the vendor default.
+#
+# C RUNTIME: ARM MicroLIB (not standard armlib). Shown by the shift-subtract __aeabi_uidivmod, by
+#   _float/_double_epilogue and __ARM_clz, and by the __main/_main_scatterload/__main_after_scatterload stub at 0x080000c0.
+#   Scatter table at 0x08007f30: RW .data (0x12c bytes -> 0x20000000) uses __decompress; .bss (0xd7c bytes at
+#   0x2000012c) uses __scatterload_zeroinit. __main_after_scatterload jumps to main = 0x080064b8 (app, not named here).
+#
+# LINK ORDER: armlink placed every i.<function> section in ASCII order of the function name
+#   (uppercase < '_' < lowercase). Library, IRQ handlers and app functions are interleaved alphabetically:
+#   ADC_* 0x09a6-0x0e78, DMA_* 0x1c88-0x20d0, EXTI* 0x2160-0x2208, FLASH_ 0x2334, GPIO_ 0x27e4-0x2a64,
+#   HardFault 0x2b08, LPTIM_TIM6_IRQ 0x305c, NMI 0x357c, NVIC_* 0x3594-0x3650, PWR_ 0x3870, PendSV 0x39c0,
+#   RCC_* 0x3ab0-0x3fe0, SPI_* 0x41d8-0x42e4, SVC 0x4324, SetSysClock 0x436c, SysTick 0x49e8, SystemInit 0x49ec,
+#   TIM_* 0x4c70-0x4fda, USART* 0x5000-0x5334, __ARM_* / __scatterload_* 0x58cc-0x5926; lowercase app names from 0x5934.
+#   Neighbouring names in this order also bound the app functions in between (e.g. 0x0ae0 is ADC_Config*..ADC_DeInit).
+#   The microlib fp/runtime objects (0x00f4-0x09a5) are in library-member order, not alphabetical.
+#
+# NOTABLE FINDINGS:
+#   * DMA_GetFlagStatus (0x2030) and SPI_I2S_GetStatus (0x4298) have been CHANGED from the vendor source. After the normal
+#     flag test they read a u16 at 0x20000058 and, if it is > 50, do an inlined NVIC_SystemReset() followed by
+#     while(1). This is a wait-loop timeout watchdog: the app clears 0x20000058 before polling (e.g. 0x550c) and
+#     presumably a timer IRQ counts it up.
+#   * HardFault_Handler (0x2b08) does an inlined NVIC_SystemReset instead of the template's while(1).
+#   * ADC 0x0c28 / 0x0e78 test / set ADC->CTRL2 bit 2. No vendor version has these functions, and the header does not
+#     define that bit. The calibration sequence in app 0x0ae0 suggests STM32F1-style ADC_GetCalibrationStatus /
+#     ADC_StartCalibration that the integrator added to n32g031_adc.c. The names are guesses.
+#   * NVIC_SetPriority / NVIC_SystemReset (CMSIS core_cm0.h inlines) were emitted as real functions.
+#     NVIC_EnableIRQ/DisableIRQ were inlined into NVIC_Init.
+#   * The startup's own weak NMI/HardFault/SVC/PendSV/SysTick "B ." stubs are the five 0xe7fe halfwords at
+#     0x080000e0-0x080000e8. Nothing references them: n32g031_it.c overrides all five (bodies at the addresses below).
+#   * ADC_ConfigClk calls RCC_ConfigAdcPllClk/RCC_ConfigAdcHclk/ADC_*_Clock_Mode_Config exactly as in 1.0.4.
+#   * Pairs with identical bodies are told apart by link (alphabetical) order and by callers: DMA_ClearFlag vs ClrIntPendingBit,
+#     DMA_GetFlagStatus vs GetIntStatus. TIM_ClrIntPendingBit vs TIM_ClearFlag and EXTI_ClrITPendBit vs
+#     EXTI_ClrStatusFlag remain ambiguous: only one copy of each is present, so the choice rests on the IRQ-handler caller.
+#
+# MID-BLOCK ENTRY POINTS (no fn_ label in fw_a.S; listed here as comments only; none is reached by a bl):
+#   08000148 __aeabi_fadd        # microlib fadd.o; reached only by the branch from __aeabi_fsub
+#   080001f2 __aeabi_frsub       # raw .hword after __aeabi_fsub; unreferenced
+#   0800043a __aeabi_dsub        # raw .hword at the end of __aeabi_dadd, before its literal; flips sign of b, b __aeabi_dadd; unreferenced
+#   08000446 __aeabi_drsub       # raw .hword; flips sign of a, b __aeabi_dadd; unreferenced
+#   080000c4 _main_scatterload   # the bl __scatterload inside __main
+#   08005916 __scatterload_copy  # raw .hword between __ARM_common_switch8 and zeroinit; unreferenced (table uses decompress)
+#
+# ---- (1) ARM MicroLIB C runtime / fplib ----
+080000c0 __main  # microlib entry.o: _main_stk (sp = __initial_sp 0x20000ea8) + _main_scatterload (bl __scatterload)
+080000c8 __main_after_scatterload  # microlib; = _main_clock/_main_cpp_init/_main_init: ldr r0,=main; bx r0 (main = 0x080064b8)
+080000f4 __aeabi_uidivmod  # microlib uidiv.o (alias __aeabi_uidiv); 32-step shift-subtract loop
+08000120 __aeabi_idivmod  # microlib idiv.o (alias __aeabi_idiv); sign-fixup wrapper around __aeabi_uidivmod. fadd follows at 0x08000148
+080001ea __aeabi_fsub  # microlib fadd.o; eor sign of b, b __aeabi_fadd (0x08000148)
+080001fa __aeabi_fmul  # microlib fmul.o
+08000274 __aeabi_fdiv  # microlib fdiv.o
+080002f0 __aeabi_dadd  # microlib dadd.o; dsub/drsub tails at 0x0800043a/0x08000446
+08000458 __aeabi_dmul  # microlib dmul.o (16x16 partial-product loop, bias 0xfffffc0d)
+08000528 __aeabi_ddiv  # microlib ddiv.o
+08000618 __aeabi_i2d  # microlib dflti.o
+08000640 __aeabi_ui2d  # microlib dfltui.o
+0800065c __aeabi_f2uiz  # microlib ffixui.o (no sign handling)
+08000684 __aeabi_d2uiz  # microlib dfixui.o
+080006c0 __aeabi_f2d  # microlib f2d.o
+080006e8 __aeabi_cdcmple  # microlib cdcmple.o (also __aeabi_cdcmpeq); flags = cmp(a,b): HS iff a>=b
+08000710 __aeabi_cdrcmple  # microlib cdrcmple.o; flags = cmp(b,a)
+08000738 __aeabi_d2f  # microlib d2f.o
+08000770 __aeabi_cfrcmple  # microlib cfrcmple.o; callers use bhs after it (HS iff a<=b); no cfcmple linked
+08000784 __aeabi_llsl  # microlib llshl.o (alias _ll_shift_l)
+080007a4 __aeabi_llsr  # microlib llushr.o (alias _ll_ushift_r)
+080007c6 __aeabi_lasr  # microlib llsshr.o (alias _ll_sshift_r)
+080007ec _float_round  # microlib fepilogue.o
+080007fc _float_epilogue  # microlib fepilogue.o
+0800086e _double_round  # microlib depilogue.o
+08000888 _double_epilogue  # microlib depilogue.o; uses __ARM_clz
+0800092c __scatterload  # microlib init.o (alias __scatterload_rt2); walks table 0x08007f30..0x08007f50, then __main_after_scatterload
+08000950 __decompress  # microlib (alias __decompress1); LZ/RLE decompressor for .data (scatter table entry 1)
+080058cc __ARM_clz  # microlib clz helper used by _double_epilogue
+080058fa __ARM_common_switch8  # microlib switch8.o (byte jump table after the bl)
+08005926 __scatterload_zeroinit  # microlib; .bss clear (scatter table entry 2)
+#
+# ---- (2) startup_n32g031.s ----
+080000d8 Reset_Handler  # startup_n32g031.s: blx SystemInit (0x080049ec); bx __main (0x080000c0)
+080000ea Default_Handler  # startup_n32g031.s: B . ; every unused IRQ vector points here
+#
+# ---- (3) CMSIS system_n32g031.c / core_cm0.h ----
+0800436c SetSysClock  # system_n32g031.c v1.0.2 (static): HSI_PLL 48 MHz, HSI timeout 0x500 then while(1), FLASH->AC latency 2, PLLMUL x6
+080049ec SystemInit  # system_n32g031.c: RCC reset sequence (same as RCC_DeInit), FLASH->AC |= PRFTBFEN, SetSysClock()
+080035d8 NVIC_SetPriority  # core_cm0.h static inline, emitted out of line; called only from NVIC_Init
+08003650 NVIC_SystemReset  # core_cm0.h static inline, emitted out of line (AIRCR = 0x05FA0004; while(1))
+#
+# ---- (4) Nations StdPeriph 1.0.4 ----
+# n32g031_adc.c
+080009a6 ADC_AHB_Clock_Mode_Config  # n32g031_adc.c; CTRL3 &= ~0x10 (only in 1.0.1+ adc.c / Library 1.0.4)
+080009b0 ADC_ClearIntPendingBit  # n32g031_adc.c; STS = ~(IT>>8) & 0x7F (ADC_ClearFlag not linked)
+080009bc ADC_ConfigClk  # n32g031_adc.c; AHB: RCC_ConfigAdcPllClk(DIV1,DISABLE)+RCC_ConfigAdcHclk+AHB mode, else PLL mode
+080009f8 ADC_ConfigExternalTrigInjectedConv  # n32g031_adc.c; CTRL2 &= 0xFFFF8FFF | arg
+08000a14 ADC_ConfigInjectedChannel  # n32g031_adc.c; SAMPT2/SAMPT3 + JSEQ (rank+3-(len+1))*5
+08000aa8 ADC_ConfigInjectedSequencerLength  # n32g031_adc.c; JSEQ bits 21:20 = len-1
+08000ac6 ADC_ConfigInt  # n32g031_adc.c; CTRL1 |=/&= (u8)IT
+08000b94 ADC_DeInit  # n32g031_adc.c; RCC_EnableAHBPeriphReset(RCC_AHB_PERIPH_ADC 0x1000)
+08000bb4 ADC_Enable  # n32g031_adc.c; CTRL2 bit0 AD_ON
+08000bcc ADC_EnableAutoInjectedConv  # n32g031_adc.c; CTRL1 bit10 JAUTO
+08000be8 ADC_EnableSoftwareStartInjectedConv  # n32g031_adc.c; CTRL2 |= 0x00208000 (EXTJTRIG|JSWSTART)
+08000c04 ADC_EnableVrefint  # n32g031_adc.c; ADC->CTRL3 bit1 (literal 0x40020840 + 0x14)
+08000c28 ADC_GetCalibrationStatus  # NOT in any vendor version: returns (CTRL2 & 4) != 0; name guessed (STM32F1 style); ? app-added
+08000c3e ADC_GetFlagStatusNew  # n32g031_adc.c; CTRL3 & flag (RDY 0x20 / PD_RDY 0x40)
+08000c52 ADC_GetInjectedConversionDat  # n32g031_adc.c; *(ADCx + ch + 0x28)
+08000c6e ADC_GetIntStatus  # n32g031_adc.c
+08000de8 ADC_Init  # n32g031_adc.c; CTRL1 &= ~0x100, CTRL2 &= 0xFFF1F7FD, RSEQ1 L field
+08000e6e ADC_PLL_Clock_Mode_Config  # n32g031_adc.c; CTRL3 |= 0x10
+08000e78 ADC_StartCalibration  # NOT in any vendor version: CTRL2 |= 4; name guessed (STM32F1 style); ? app-added
+# n32g031_dma.c
+08001ca4 DMA_ClearFlag  # n32g031_dma.c; DMAy->INTCLR = flag (same body as ClrIntPendingBit; link order puts ClearFlag first)
+08001ca8 DMA_ClrIntPendingBit  # n32g031_dma.c; called from DMA_Channel3_4_IRQHandler
+08001cac DMA_DeInit  # n32g031_dma.c; CHCFG &= 0xFFFE, clear regs, INTCLR |= per-channel 0xF<<4n
+08001d4c DMA_EnableChannel  # n32g031_dma.c
+08002030 DMA_GetFlagStatus  # n32g031_dma.c, MODIFIED: adds if (*(u16*)0x20000058 > 50) NVIC_SystemReset() (inlined) + while(1)
+08002074 DMA_GetIntStatus  # n32g031_dma.c; unmodified; called from DMA_Channel3_4_IRQHandler
+08002090 DMA_Init  # n32g031_dma.c; CHCFG &= 0xFFFF800F
+080020d0 DMA_RequestRemap  # n32g031_dma.c; DMAChx->CHSEL = remap or 0
+# n32g031_exti.c
+080021d4 EXTI_ClrITPendBit  # n32g031_exti.c; EXTI->PEND = line (same body as ? EXTI_ClrStatusFlag; used by EXTI IRQs with GetITStatus)
+080021e0 EXTI_GetITStatus  # n32g031_exti.c
+08002208 EXTI_InitPeripheral  # n32g031_exti.c
+# n32g031_flash.c
+08002334 FLASH_SetLatency  # n32g031_flash.c; AC &= 0x3C (1.0.4 mask; 1.0.0 used 0x38) | latency
+# n32g031_gpio.c
+080027e4 GPIO_ConfigEXTILine  # n32g031_gpio.c; AFIO->EXTI_CFG[line>>2] 4-bit field
+0800285c GPIO_InitPeripheral  # n32g031_gpio.c
+08002a44 GPIO_InitStruct  # n32g031_gpio.c; Pin=0xFFFF, Alternate=0xF, ...
+08002a60 GPIO_ResetBits  # n32g031_gpio.c; PBC (0x28) = pin
+08002a64 GPIO_SetBits  # n32g031_gpio.c; PBSC (0x18) = pin
+# misc.c
+08003594 NVIC_Init  # misc.c; NVIC_SetPriority + inlined NVIC_EnableIRQ/DisableIRQ
+# n32g031_pwr.c
+08003870 PWR_EnterSTOPMode  # n32g031_pwr.c 1.0.4 single-arg version (1.0.0 has (STOPplus, entry)); keeps vendor quirk PWR->CTRL |= (CTRL & ~3)
+# n32g031_rcc.c
+08003ab0 RCC_ConfigAdc1mClk  # n32g031_rcc.c; CFG2 clear bit10 + bits15:11, |= src | presc
+08003ae4 RCC_ConfigAdcHclk  # n32g031_rcc.c; CFG2 bits3:0
+08003b00 RCC_ConfigAdcPllClk  # n32g031_rcc.c; CFG2 bits8:4 (+ enable bit8)
+08003b34 RCC_ConfigHclk  # n32g031_rcc.c; CFG bits7:4
+08003b54 RCC_ConfigHse  # n32g031_rcc.c
+08003bac RCC_ConfigHsi  # n32g031_rcc.c
+08003bd4 RCC_ConfigPclk1  # n32g031_rcc.c; CFG bits10:8
+08003bf8 RCC_ConfigPclk2  # n32g031_rcc.c; CFG bits13:11 (arg<<3)
+08003c18 RCC_ConfigPll  # n32g031_rcc.c 1.0.4 (ORs RCC_PLLSource in; 1.0.0 did not)
+08003c70 RCC_ConfigSysclk  # n32g031_rcc.c; CFG bits2:0
+08003c8c RCC_DeInit  # n32g031_rcc.c
+08003ce8 RCC_EnableAHBPeriphClk  # n32g031_rcc.c; AHBPCLKEN 0x14
+08003d08 RCC_EnableAHBPeriphReset  # n32g031_rcc.c; AHBPRST 0x28
+08003d28 RCC_EnableAPB1PeriphClk  # n32g031_rcc.c; APB1PCLKEN 0x1C
+08003d48 RCC_EnableAPB1PeriphReset  # n32g031_rcc.c; APB1PRST 0x10
+08003d68 RCC_EnableAPB2PeriphClk  # n32g031_rcc.c; APB2PCLKEN 0x18
+08003d88 RCC_EnableAPB2PeriphReset  # n32g031_rcc.c; APB2PRST 0x0C
+08003da8 RCC_EnablePll  # n32g031_rcc.c; CTRL bit24
+08003dd0 RCC_GetClocksFreqValue  # n32g031_rcc.c; tables at 0x08007ef0 (ApbAhbPres), 0x08007f00 (AdcHclk), 0x08007f10 (AdcPll)
+08003f50 RCC_GetFlagStatus  # n32g031_rcc.c
+08003f90 RCC_GetSysclkSrc  # n32g031_rcc.c; CFG & 0xC008
+08003fa4 RCC_WaitHseStable  # n32g031_rcc.c; flag 0x31, HSE_STARTUP_TIMEOUT 0x2000
+08003fe0 RCC_WaitHsiStable  # n32g031_rcc.c; flag 0x21, HSI_STARTUP_TIMEOUT 0x500
+# n32g031_spi.c
+080041d8 SPI_Enable  # n32g031_spi.c; CTRL1 bit6
+08004248 SPI_I2S_DeInit  # n32g031_spi.c; APB2 reset SPI1 0x200 / SPI2 0x400
+08004284 SPI_I2S_EnableDma  # n32g031_spi.c; CTRL2 |=/&= req (same shape as ? SPI_I2S_EnableInt but no 1<<(IT>>4))
+08004298 SPI_I2S_GetStatus  # n32g031_spi.c, MODIFIED: same injected 0x20000058 > 50 -> NVIC_SystemReset + while(1) as DMA_GetFlagStatus
+080042d8 SPI_I2S_ReceiveData  # n32g031_spi.c; DAT 0x0C
+080042de SPI_I2S_TransmitData  # n32g031_spi.c; DAT 0x0C
+080042e4 SPI_Init  # n32g031_spi.c; CTRL1 &= 0x3040, I2SCFG &= ~0x800 (I2SMOD), CRCPOLY
+# n32g031_tim.c
+08004c70 TIM_ClrIntPendingBit  # n32g031_tim.c 1.0.4: STS = ~IT (same body as ? TIM_ClearFlag; caller is LPTIM_TIM6_IRQHandler)
+08004c76 TIM_ConfigInt  # n32g031_tim.c; DINTEN 0x0C
+08004c8a TIM_ConfigPrescaler  # n32g031_tim.c; PSC 0x28, EVTGEN 0x14
+08004c90 TIM_DeInit  # n32g031_tim.c; TIM1/TIM3/TIM6/TIM8 resets
+08004d04 TIM_Enable  # n32g031_tim.c; CTRL1 bit0
+08004d1c TIM_EnableCtrlPwmOutputs  # n32g031_tim.c; BKDT (0x44) bit15 MOEN
+08004d3e TIM_GetIntStatus  # n32g031_tim.c
+08004d74 TIM_InitOc1  # n32g031_tim.c; CCMOD1 0x18, CCDAT1 0x34
+08004dfc TIM_InitOc3  # n32g031_tim.c; CCMOD2 0x1C, CCDAT3 0x3C (no InitOc2/4 linked)
+08004e94 TIM_InitOcStruct  # n32g031_tim.c
+08004ea8 TIM_InitTimeBase  # n32g031_tim.c; includes the N32G031 CapCh*FromCompEn / CapEtr* CTRL1/CTRL2 bits
+08004fd6 TIM_SetCmp1  # n32g031_tim.c; CCDAT1 0x34
+08004fda TIM_SetCmp3  # n32g031_tim.c; CCDAT3 0x3C
+# n32g031_usart.c
+08005140 USART_ClrFlag  # n32g031_usart.c 1.0.4: STS = ~flag & 0x3FF
+080051b0 USART_ConfigInt  # n32g031_usart.c
+08005204 USART_Enable  # n32g031_usart.c; CTRL1 bit13
+08005224 USART_GetIntStatus  # n32g031_usart.c
+08005280 USART_Init  # n32g031_usart.c; uses RCC_GetClocksFreqValue (Pclk2 for USART1 else Pclk1)
+08005334 USART_ReceiveData  # n32g031_usart.c; DAT & 0x1FF
+#
+# ---- exception / IRQ vector handlers (bodies are app / n32g031_it.c, NOT library) ----
+0800357c NMI_Handler  # app n32g031_it.c (vector 2); empty, as in the vendor template
+08002b08 HardFault_Handler  # app n32g031_it.c (vector 3); inlined NVIC_SystemReset, NOT the template's while(1)
+08004324 SVC_Handler  # app n32g031_it.c (vector 11); empty
+080039c0 PendSV_Handler  # app n32g031_it.c (vector 14); empty
+080049e8 SysTick_Handler  # app n32g031_it.c (vector 15); empty (SysTick unused)
+08002160 EXTI0_1_IRQHandler  # app (IRQ6)
+080021a4 EXTI2_3_IRQHandler  # app (IRQ7)
+08001c88 DMA_Channel3_4_IRQHandler  # app (IRQ15); DMA_GetIntStatus/DMA_ClrIntPendingBit on 0x40020000>>21 flag
+08005000 USART2_IRQHandler  # app (IRQ17)
+0800305c LPTIM_TIM6_IRQHandler  # app (IRQ20); main TIM6 tick
+08000c98 ADC_IRQHandler  # app (IRQ21)

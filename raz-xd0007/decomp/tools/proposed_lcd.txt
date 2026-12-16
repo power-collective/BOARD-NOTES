@@ -1,0 +1,46 @@
+# proposed_lcd.txt -- names for the display module (src/lcd.c), image-a addresses
+08001c24 lcd_set_window  # CASET x+24..x+24+w-1, RASET y..y+h-1 (low bytes only), RAMWR
+08001c88 DMA_Channel3_4_IRQHandler  # clears DMA TC3 if pending (vector name kept)
+08001d68 lcd_blit_xflash  # draw sprite from external NOR: READ 0x03 + 24-bit addr, 2x512 B DMA ping-pong SPI2->RAM->SPI1
+080020e0 delay_loop  # busy loop, n x 3 instructions
+08002468 lcd_init_regs  # controller register init (ST7735S in a/g1, NV3023 in w)
+0800261c lcd_power_on_blocking  # reset pulse, SLPOUT, 120 ms, init, DISPON, RAMWR, clear to black, state = 13
+08002698 lcd_power_on_step  # non-blocking power-up state machine (ram_077 state, ram_078 ms); g1 adds backlight branch
+08002a68 lcd_spi_busy  # SPI1 STS.BUSY ? 1 : 0
+08002a80 lcd_spi_tx_pending  # SPI1 STS.TE clear ? 1 : 0
+08002c28 lcd_power_on_task  # lcd_power_on_step + hand-over to UI when state 13 reached
+08002cbc lcd_fill_rect  # solid RGB565 fill by DMA, SPI1 16-bit; sends 2x the pixels (stock bug)
+08002dc8 lcd_dma_tx  # configure DMA CH5 -> SPI1 DAT (modes 0..3), CS low, start (except mode 2)
+08002e94 lcd_ctl_pins_init  # PB6 RESET + PB7 D/C outputs
+08002ec0 lcd_spi_pins_init  # PB3 SCK / PB5 MOSI AF0, PA15 CS out; SPI1, AFIO, DMA clocks
+08002f24 lcd_spi_shutdown  # SPI1 off + clock off, PB3/PB5/PA15 inputs (sleep)
+08002f7c lcd_spi_init  # pins + SPI1 8-bit + enable
+08002f9c lcd_spi_config  # CS high, SPI1 master mode 3, /4, MSB first, 8- or 16-bit
+08002ff8 lcd_write_bytes  # D/C high, DMA n bytes from memory, wait
+0800301c lcd_write_cmd  # D/C low, 1 byte by DMA, wait
+0800303c lcd_write_data  # D/C high, 1 byte by DMA, wait
+080040f4 xflash_dma_setup  # DMA CH3 = SPI2 RX (+ CH4 = SPI2 TX dummy in ping-pong mode)
+080054e0 lcd_wait_idle  # delay, wait up to 20 x delay_loop(10) for SPI1 not busy; returns 0xFF
+0800550c lcd_dma_wait  # wait DMA TC5 (50 ms watchdog), then SPI1 TXE
+08005f4c lcd_draw_xflash  # (x, y, w, h, flash_addr): builds a sprite descriptor, calls lcd_blit_xflash
+08005f78 lcd_draw_bitmap  # (x, y, w, h, ptr): window + DMA stream of an RGB565 bitmap in MCU memory
+08005fb4 lcd_draw_version_bitmap  # draws L_08006ff0 (60x32 at 10,64; w: 70x32 at 5,64)
+08006ff0 lcd_version_bitmap  # rodata: RGB565 big-endian bitmap (a/g1 60x32 = 0xF00 bytes, w 70x32 = 0x1180 bytes)
+08006e14 lcd_sprites_anim_a  # rodata: 11 x {u16 w=72, u16 h=72, u32 flash addr} (0x06400.. step 0x2880)
+08006e6c lcd_sprites_anim_b  # rodata: 7 x {72, 72, addr} (0x22180.. step 0x2880)
+08006ea4 lcd_sprites_full  # rodata: 4 x {80, 160, addr} full-screen images (addr 0, 0x97D00, 0, 0), then digit glyph bitmaps (u16 rows, 10 px wide)
+20000058 g_bus_wd_ms  # u16, cleared before every DMA/SPI poll; tick ISR increments; DMA_GetFlagStatus/SPI_I2S_GetStatus reset MCU if > 50
+20000077 g_lcd_pwr_state  # u8, power-up state machine 0..13 (13 = panel ready)
+20000078 g_lcd_pwr_ms  # u16, ms counter for the power-up state machine (cleared on each transition)
+200000bc g_lcd_fill_nchunks  # u32, fill: number of full 0xFFFF-unit DMA chunks
+200000c0 g_lcd_fill_chunk  # u32, fill: chunk size 0xFFFF (read back as u16)
+200000c4 g_lcd_fill_rest  # u32, fill: remainder units after the full chunks
+200000c8 g_lcd_fill_src  # u32, fill: pointer to the colour buffer (always 0x200000CC)
+200000cc g_lcd_fill_color  # u8[4], fill colour {lo, hi, lo, hi} (DMA source, halfword, no increment)
+200000fc g_xflash_half  # u32, ping-pong half index 0/1 (buffer 0x2000022C + half*512); persists between blits
+20000100 g_xflash_total  # u32, blit: total bytes (sprite w*h*2)
+20000104 g_xflash_done  # u32, blit: bytes sent so far
+20000108 g_xflash_chunk  # u32, blit: current chunk size (<= 512)
+2000010c g_xflash_blit_done  # u32, 0 while a blit runs, 1 when finished
+20000110 g_xflash_dummy  # u8, byte clocked out on SPI2 MOSI by DMA CH4 during reads (value irrelevant)
+2000022c g_xflash_buf  # u8[1024], 2 x 512-byte ping-pong buffer (flash -> LCD)

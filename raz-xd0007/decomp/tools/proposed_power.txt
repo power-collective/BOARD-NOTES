@@ -1,0 +1,51 @@
+# power module (src/power.c): ADC, battery voltage/gauge, charger control
+08000ae0 adc_init                 # ADC_Init + injected seq ch1(PA1) ch8(PB0) ch13(VREFINT), 182.5 cyc, JENDC IRQ, wait ready, calibrate
+08000c98 ADC_IRQHandler           # (keep vector name) store JDAT1..3, lsb=121000/vref, batt=2*raw*lsb [10 uV]; under-load cut-off while firing
+08000e3c adc_start                # adc_clock_init + adc_nvic_init + adc_init + software-start injected group
+08000e58 adc_nvic_init            # NVIC: ADC_IRQn (21), priority 0, enabled
+08000e82 batt_trimmed_mean        # bubble-sort double[n], return mean of a[trim..n-trim-1]
+08000f58 batt_hist_push           # push sample into 12-entry history; when full: trimmed mean (drop 2+2) -> filtered, set 0x2000007F bit2
+08000fcc batt_tick                # gauge tick: freeze during draw + 1250 ticks after; idle counter; calls batt_measure
+08001054 batt_init_cold           # power-up: read battery, seed level with batt_level_from_volts
+08001088 batt_level_update        # batt_level_step + redraw battery icon on change + empty flag + clamp to 10
+080013ec batt_measure             # one measurement: not charging -> 12-sample filter; charging -> pause charger every 3000 ticks, sample
+08001928 batt_level_step          # 0..10 level hysteresis state machine on g_batt_v (table in notes)
+08002c70 adc_clock_init           # AHB clk DMA+ADC, ADC clk HCLK/6, ADC 1 MHz clk = HSI/8
+08002c94 batt_read_volts          # (float)(g_batt_10uv / 100000.0)
+080031cc batt_dead_check          # 0x20000081 bit6: set at V <= 2.4, cleared at V >= 2.5 (then redraw main screen)
+08004fe0 power_poll               # main loop: if tick flag set: clear, batt_tick, batt_dead_check
+08005538 batt_level_reseed        # wake-up: batt_level_from_volts unless level 0 and not charging
+08005564 batt_init_wake           # wake-up: read battery, batt_level_reseed
+08005598 batt_level_from_volts    # level straight from voltage, no hysteresis (3.40..3.95 V)
+08005d2c chg_anim_step            # charging animation bar count; full detect at level 10 & V > 4.06 V -> 0x20000081 bit5
+08005da4 chg_measure_soon         # if charging: schedule the charger-off measurement 10 ticks from now
+080017ac chg_disable              # if PC14 low and PB2 low: PC14 -> floating input (charger off)
+08005cd0 chg_pin_float            # PC14 input, no pull
+08005cf8 chg_pin_drive_low        # PC14 push-pull output, reset (low)
+080037c0 chg_enable               # if PC14 not driven: drive it low (charger on)
+08006bd4 power_tick_set           # 0x20000122 = arg (TIM6 ISR sets 1)
+080018a4 juice_level_index        # 0..6: 0 if usage >= 228000 else 6 - usage/38000
+08004074 batt_revive_redraw       # background image, battery icon, juice icon, fn_0800376c
+080016e8 ui_anim_reset            # 0x2000005E = 0, 0x20000132 = 0
+20000034 g_adc_batt_raw           # u16 ADC JDAT1, ch1 PA1 battery divider (raw 12-bit)
+20000036 g_adc_coil_raw           # u16 ADC JDAT2, ch8 PB0 coil-node sense tap (raw) -- used by fn_08002380/0800238c/0800329c
+20000038 g_adc_vref_raw           # u16 ADC JDAT3, ch13 VREFINT raw
+20000040 g_batt_rest_10uv         # u32 battery voltage before the draw (4-sample, 80 ms apart, fn_0800539c), 10 uV units
+2000007a g_chg_pc14_low           # u8 1 = PC14 driven low (charger enabled), 0 = PC14 floating (charger off)
+2000001a g_chg_anim_step          # u8 charging-animation bar count (level..10)
+20000114 g_batt_level_shown       # u8 last level for which the battery icon was redrawn
+20000115 g_chg_meas_state         # u8 0 = charging, counting to 3000; 1 = charger paused, sampling
+20000118 g_chg_meas_cnt           # u32 tick counter for g_chg_meas_state
+2000011c g_post_fire_hold         # u8 1 = gauge frozen after a draw
+2000011e g_post_fire_cnt          # u16 ticks since end of draw (release at > 1250)
+20000120 g_gauge_idle_cnt         # u16 ticks of gauge activity, saturates at 10000
+20000122 g_power_tick             # u8 1 = power tick pending (set by TIM6 ISR via power_tick_set)
+20000138 g_batt_level             # u8 battery level 0..10 (bars, ~10 % each)
+20000139 g_batt_level_saved       # u8 copy of g_batt_level once g_gauge_idle_cnt reached 10000
+20000144 g_adc_lsb_10uv           # i32 121000 / vref_raw = ADC LSB in 10 uV (VREFINT taken as 1.21 V)
+20000148 g_batt_10uv              # u32 battery voltage, 10 uV units = 2 * batt_raw * lsb
+20000150 g_batt_v                 # float battery voltage in volts used by the gauge (filtered or latest)
+20000a30 g_batt_hist              # double[12] battery samples (volts); while charging [0..3] = charger-off samples
+20000a90 g_batt_sample            # double latest single battery sample (volts)
+20000a98 g_batt_filtered          # double filtered battery voltage (trimmed mean or charger-off mean)
+20000aa0 g_batt_hist_idx          # u8 0..12 history write index

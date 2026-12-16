@@ -1,0 +1,17 @@
+0800401c flash_load_usage  # boot: read 5-byte record at 0xF8000; tag 0xBB -> g_usage = u32 LE, else 0
+080041f4 flash_spi_init  # power up SPI2 bus: pins/clocks, CS# high, SPI2 master mode 3 8-bit PCLK2/4, enable
+0800492c flash_dma_read_end  # end of blitter DMA stream: wait DMA ch3 TC, CS# high, RX-DMA/ch3 off, SPI2 back to full duplex, wait busy
+08004994 flash_save_usage  # erase sector 0xF8000 and program g_usage (u32 LE) + 0xBB tag
+08006828 flash_sector_erase  # WREN + 0x20 addr24 (4 KB) + wait busy
+08006874 flash_spi_power_down  # sleep: SPI2 disable/reset/clock off, PA8-PA11 -> input (pull/speed/drive = stale stack)
+080068d8 flash_spi_gpio_init  # GPIOA/AFIO/SPI2 clocks on; PA9 SCK, PA10 MISO, PA11 MOSI AF0; PA8 CS# output
+08006948 flash_read  # 0x03 READ addr24, n bytes into buf
+080069a4 spi2_xfer  # one full-duplex SPI2 byte; clears wait watchdog ram_058 before each flag poll
+080069ec flash_wait_busy  # 0x05 RDSR until WIP = 0 (no limit)
+08006a24 flash_write  # page-splitting program (ST BufferWrite example); no erase
+08006b4c flash_write_enable  # 0x06 WREN
+08006b70 flash_page_program  # WREN + 0x02 addr24 + n bytes + wait busy (within one page)
+20000058 g_wait_watchdog  # u16: cleared before every SPI/DMA flag poll, +1 per TIM6 tick (saturates 0xFFFA); SPI_I2S_GetStatus/DMA_GetFlagStatus reset the MCU when > 50
+20000158 g_usage  # u32: cumulative usage counter (persisted at flash 0xF8000); +1000 steps in the TIM6 ISR while firing; liquid level = 6 - g_usage/38000 (fn_080018a4)
+2000015c g_usage_saved  # u32: value of g_usage last written to flash (fn_080039c4 saves when they differ)
+2000021a g_spi2_init  # SPI_InitType (9 x u16, to 0x2000022b): SPI2 parameters for flash_spi_init / flash_dma_read_end

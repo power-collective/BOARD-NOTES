@@ -1,0 +1,317 @@
+# names for image A (rz_a.bin). Library names: tools/proposed_lib.txt; app names added as they are identified.
+080000c0 __main  # microlib entry.o: _main_stk (sp = __initial_sp 0x20000ea8) + _main_scatterload (bl __scatterload)
+080000c8 __main_after_scatterload  # microlib; = _main_clock/_main_cpp_init/_main_init: ldr r0,=main; bx r0 (main = 0x080064b8)
+080000f4 __aeabi_uidivmod  # microlib uidiv.o (alias __aeabi_uidiv); 32-step shift-subtract loop
+08000120 __aeabi_idivmod  # microlib idiv.o (alias __aeabi_idiv); sign-fixup wrapper around __aeabi_uidivmod. fadd follows at 0x08000148
+080001ea __aeabi_fsub  # microlib fadd.o; eor sign of b, b __aeabi_fadd (0x08000148)
+080001fa __aeabi_fmul  # microlib fmul.o
+08000274 __aeabi_fdiv  # microlib fdiv.o
+080002f0 __aeabi_dadd  # microlib dadd.o; dsub/drsub tails at 0x0800043a/0x08000446
+08000458 __aeabi_dmul  # microlib dmul.o (16x16 partial-product loop, bias 0xfffffc0d)
+08000528 __aeabi_ddiv  # microlib ddiv.o
+08000618 __aeabi_i2d  # microlib dflti.o
+08000640 __aeabi_ui2d  # microlib dfltui.o
+0800065c __aeabi_f2uiz  # microlib ffixui.o (no sign handling)
+08000684 __aeabi_d2uiz  # microlib dfixui.o
+080006c0 __aeabi_f2d  # microlib f2d.o
+080006e8 __aeabi_cdcmple  # microlib cdcmple.o (also __aeabi_cdcmpeq); flags = cmp(a,b): HS iff a>=b
+08000710 __aeabi_cdrcmple  # microlib cdrcmple.o; flags = cmp(b,a)
+08000738 __aeabi_d2f  # microlib d2f.o
+08000770 __aeabi_cfrcmple  # microlib cfrcmple.o; callers use bhs after it (HS iff a<=b); no cfcmple linked
+08000784 __aeabi_llsl  # microlib llshl.o (alias _ll_shift_l)
+080007a4 __aeabi_llsr  # microlib llushr.o (alias _ll_ushift_r)
+080007c6 __aeabi_lasr  # microlib llsshr.o (alias _ll_sshift_r)
+080007ec _float_round  # microlib fepilogue.o
+080007fc _float_epilogue  # microlib fepilogue.o
+0800086e _double_round  # microlib depilogue.o
+08000888 _double_epilogue  # microlib depilogue.o; uses __ARM_clz
+0800092c __scatterload  # microlib init.o (alias __scatterload_rt2); walks table 0x08007f30..0x08007f50, then __main_after_scatterload
+08000950 __decompress  # microlib (alias __decompress1); LZ/RLE decompressor for .data (scatter table entry 1)
+080058cc __ARM_clz  # microlib clz helper used by _double_epilogue
+080058fa __ARM_common_switch8  # microlib switch8.o (byte jump table after the bl)
+08005926 __scatterload_zeroinit  # microlib; .bss clear (scatter table entry 2)
+080000d8 Reset_Handler  # startup_n32g031.s: blx SystemInit (0x080049ec); bx __main (0x080000c0)
+080000ea Default_Handler  # startup_n32g031.s: B . ; every unused IRQ vector points here
+0800436c SetSysClock  # system_n32g031.c v1.0.2 (static): HSI_PLL 48 MHz, HSI timeout 0x500 then while(1), FLASH->AC latency 2, PLLMUL x6
+080049ec SystemInit  # system_n32g031.c: RCC reset sequence (same as RCC_DeInit), FLASH->AC |= PRFTBFEN, SetSysClock()
+080035d8 NVIC_SetPriority  # core_cm0.h static inline, emitted out of line; called only from NVIC_Init
+08003650 NVIC_SystemReset  # core_cm0.h static inline, emitted out of line (AIRCR = 0x05FA0004; while(1))
+080009a6 ADC_AHB_Clock_Mode_Config  # n32g031_adc.c; CTRL3 &= ~0x10 (only in 1.0.1+ adc.c / Library 1.0.4)
+080009b0 ADC_ClearIntPendingBit  # n32g031_adc.c; STS = ~(IT>>8) & 0x7F (ADC_ClearFlag not linked)
+080009bc ADC_ConfigClk  # n32g031_adc.c; AHB: RCC_ConfigAdcPllClk(DIV1,DISABLE)+RCC_ConfigAdcHclk+AHB mode, else PLL mode
+080009f8 ADC_ConfigExternalTrigInjectedConv  # n32g031_adc.c; CTRL2 &= 0xFFFF8FFF | arg
+08000a14 ADC_ConfigInjectedChannel  # n32g031_adc.c; SAMPT2/SAMPT3 + JSEQ (rank+3-(len+1))*5
+08000aa8 ADC_ConfigInjectedSequencerLength  # n32g031_adc.c; JSEQ bits 21:20 = len-1
+08000ac6 ADC_ConfigInt  # n32g031_adc.c; CTRL1 |=/&= (u8)IT
+08000b94 ADC_DeInit  # n32g031_adc.c; RCC_EnableAHBPeriphReset(RCC_AHB_PERIPH_ADC 0x1000)
+08000bb4 ADC_Enable  # n32g031_adc.c; CTRL2 bit0 AD_ON
+08000bcc ADC_EnableAutoInjectedConv  # n32g031_adc.c; CTRL1 bit10 JAUTO
+08000be8 ADC_EnableSoftwareStartInjectedConv  # n32g031_adc.c; CTRL2 |= 0x00208000 (EXTJTRIG|JSWSTART)
+08000c04 ADC_EnableVrefint  # n32g031_adc.c; ADC->CTRL3 bit1 (literal 0x40020840 + 0x14)
+08000c28 ADC_GetCalibrationStatus  # NOT in any vendor version: returns (CTRL2 & 4) != 0; name guessed (STM32F1 style); ? app-added
+08000c3e ADC_GetFlagStatusNew  # n32g031_adc.c; CTRL3 & flag (RDY 0x20 / PD_RDY 0x40)
+08000c52 ADC_GetInjectedConversionDat  # n32g031_adc.c; *(ADCx + ch + 0x28)
+08000c6e ADC_GetIntStatus  # n32g031_adc.c
+08000de8 ADC_Init  # n32g031_adc.c; CTRL1 &= ~0x100, CTRL2 &= 0xFFF1F7FD, RSEQ1 L field
+08000e6e ADC_PLL_Clock_Mode_Config  # n32g031_adc.c; CTRL3 |= 0x10
+08000e78 ADC_StartCalibration  # NOT in any vendor version: CTRL2 |= 4; name guessed (STM32F1 style); ? app-added
+08001ca4 DMA_ClearFlag  # n32g031_dma.c; DMAy->INTCLR = flag (same body as ClrIntPendingBit; link order puts ClearFlag first)
+08001ca8 DMA_ClrIntPendingBit  # n32g031_dma.c; called from DMA_Channel3_4_IRQHandler
+08001cac DMA_DeInit  # n32g031_dma.c; CHCFG &= 0xFFFE, clear regs, INTCLR |= per-channel 0xF<<4n
+08001d4c DMA_EnableChannel  # n32g031_dma.c
+08002030 DMA_GetFlagStatus  # n32g031_dma.c, MODIFIED: adds if (*(u16*)0x20000058 > 50) NVIC_SystemReset() (inlined) + while(1)
+08002074 DMA_GetIntStatus  # n32g031_dma.c; unmodified; called from DMA_Channel3_4_IRQHandler
+08002090 DMA_Init  # n32g031_dma.c; CHCFG &= 0xFFFF800F
+080020d0 DMA_RequestRemap  # n32g031_dma.c; DMAChx->CHSEL = remap or 0
+080021d4 EXTI_ClrITPendBit  # n32g031_exti.c; EXTI->PEND = line (same body as ? EXTI_ClrStatusFlag; used by EXTI IRQs with GetITStatus)
+080021e0 EXTI_GetITStatus  # n32g031_exti.c
+08002208 EXTI_InitPeripheral  # n32g031_exti.c
+08002334 FLASH_SetLatency  # n32g031_flash.c; AC &= 0x3C (1.0.4 mask; 1.0.0 used 0x38) | latency
+080027e4 GPIO_ConfigEXTILine  # n32g031_gpio.c; AFIO->EXTI_CFG[line>>2] 4-bit field
+0800285c GPIO_InitPeripheral  # n32g031_gpio.c
+08002a44 GPIO_InitStruct  # n32g031_gpio.c; Pin=0xFFFF, Alternate=0xF, ...
+08002a60 GPIO_ResetBits  # n32g031_gpio.c; PBC (0x28) = pin
+08002a64 GPIO_SetBits  # n32g031_gpio.c; PBSC (0x18) = pin
+08003594 NVIC_Init  # misc.c; NVIC_SetPriority + inlined NVIC_EnableIRQ/DisableIRQ
+08003870 PWR_EnterSTOPMode  # n32g031_pwr.c 1.0.4 single-arg version (1.0.0 has (STOPplus, entry)); keeps vendor quirk PWR->CTRL |= (CTRL & ~3)
+08003ab0 RCC_ConfigAdc1mClk  # n32g031_rcc.c; CFG2 clear bit10 + bits15:11, |= src | presc
+08003ae4 RCC_ConfigAdcHclk  # n32g031_rcc.c; CFG2 bits3:0
+08003b00 RCC_ConfigAdcPllClk  # n32g031_rcc.c; CFG2 bits8:4 (+ enable bit8)
+08003b34 RCC_ConfigHclk  # n32g031_rcc.c; CFG bits7:4
+08003b54 RCC_ConfigHse  # n32g031_rcc.c
+08003bac RCC_ConfigHsi  # n32g031_rcc.c
+08003bd4 RCC_ConfigPclk1  # n32g031_rcc.c; CFG bits10:8
+08003bf8 RCC_ConfigPclk2  # n32g031_rcc.c; CFG bits13:11 (arg<<3)
+08003c18 RCC_ConfigPll  # n32g031_rcc.c 1.0.4 (ORs RCC_PLLSource in; 1.0.0 did not)
+08003c70 RCC_ConfigSysclk  # n32g031_rcc.c; CFG bits2:0
+08003c8c RCC_DeInit  # n32g031_rcc.c
+08003ce8 RCC_EnableAHBPeriphClk  # n32g031_rcc.c; AHBPCLKEN 0x14
+08003d08 RCC_EnableAHBPeriphReset  # n32g031_rcc.c; AHBPRST 0x28
+08003d28 RCC_EnableAPB1PeriphClk  # n32g031_rcc.c; APB1PCLKEN 0x1C
+08003d48 RCC_EnableAPB1PeriphReset  # n32g031_rcc.c; APB1PRST 0x10
+08003d68 RCC_EnableAPB2PeriphClk  # n32g031_rcc.c; APB2PCLKEN 0x18
+08003d88 RCC_EnableAPB2PeriphReset  # n32g031_rcc.c; APB2PRST 0x0C
+08003da8 RCC_EnablePll  # n32g031_rcc.c; CTRL bit24
+08003dd0 RCC_GetClocksFreqValue  # n32g031_rcc.c; tables at 0x08007ef0 (ApbAhbPres), 0x08007f00 (AdcHclk), 0x08007f10 (AdcPll)
+08003f50 RCC_GetFlagStatus  # n32g031_rcc.c
+08003f90 RCC_GetSysclkSrc  # n32g031_rcc.c; CFG & 0xC008
+08003fa4 RCC_WaitHseStable  # n32g031_rcc.c; flag 0x31, HSE_STARTUP_TIMEOUT 0x2000
+08003fe0 RCC_WaitHsiStable  # n32g031_rcc.c; flag 0x21, HSI_STARTUP_TIMEOUT 0x500
+080041d8 SPI_Enable  # n32g031_spi.c; CTRL1 bit6
+08004248 SPI_I2S_DeInit  # n32g031_spi.c; APB2 reset SPI1 0x200 / SPI2 0x400
+08004284 SPI_I2S_EnableDma  # n32g031_spi.c; CTRL2 |=/&= req (same shape as ? SPI_I2S_EnableInt but no 1<<(IT>>4))
+08004298 SPI_I2S_GetStatus  # n32g031_spi.c, MODIFIED: same injected 0x20000058 > 50 -> NVIC_SystemReset + while(1) as DMA_GetFlagStatus
+080042d8 SPI_I2S_ReceiveData  # n32g031_spi.c; DAT 0x0C
+080042de SPI_I2S_TransmitData  # n32g031_spi.c; DAT 0x0C
+080042e4 SPI_Init  # n32g031_spi.c; CTRL1 &= 0x3040, I2SCFG &= ~0x800 (I2SMOD), CRCPOLY
+08004c70 TIM_ClrIntPendingBit  # n32g031_tim.c 1.0.4: STS = ~IT (same body as ? TIM_ClearFlag; caller is LPTIM_TIM6_IRQHandler)
+08004c76 TIM_ConfigInt  # n32g031_tim.c; DINTEN 0x0C
+08004c8a TIM_ConfigPrescaler  # n32g031_tim.c; PSC 0x28, EVTGEN 0x14
+08004c90 TIM_DeInit  # n32g031_tim.c; TIM1/TIM3/TIM6/TIM8 resets
+08004d04 TIM_Enable  # n32g031_tim.c; CTRL1 bit0
+08004d1c TIM_EnableCtrlPwmOutputs  # n32g031_tim.c; BKDT (0x44) bit15 MOEN
+08004d3e TIM_GetIntStatus  # n32g031_tim.c
+08004d74 TIM_InitOc1  # n32g031_tim.c; CCMOD1 0x18, CCDAT1 0x34
+08004dfc TIM_InitOc3  # n32g031_tim.c; CCMOD2 0x1C, CCDAT3 0x3C (no InitOc2/4 linked)
+08004e94 TIM_InitOcStruct  # n32g031_tim.c
+08004ea8 TIM_InitTimeBase  # n32g031_tim.c; includes the N32G031 CapCh*FromCompEn / CapEtr* CTRL1/CTRL2 bits
+08004fd6 TIM_SetCmp1  # n32g031_tim.c; CCDAT1 0x34
+08004fda TIM_SetCmp3  # n32g031_tim.c; CCDAT3 0x3C
+08005140 USART_ClrFlag  # n32g031_usart.c 1.0.4: STS = ~flag & 0x3FF
+080051b0 USART_ConfigInt  # n32g031_usart.c
+08005204 USART_Enable  # n32g031_usart.c; CTRL1 bit13
+08005224 USART_GetIntStatus  # n32g031_usart.c
+08005280 USART_Init  # n32g031_usart.c; uses RCC_GetClocksFreqValue (Pclk2 for USART1 else Pclk1)
+08005334 USART_ReceiveData  # n32g031_usart.c; DAT & 0x1FF
+0800357c NMI_Handler  # app n32g031_it.c (vector 2); empty, as in the vendor template
+08002b08 HardFault_Handler  # app n32g031_it.c (vector 3); inlined NVIC_SystemReset, NOT the template's while(1)
+08004324 SVC_Handler  # app n32g031_it.c (vector 11); empty
+080039c0 PendSV_Handler  # app n32g031_it.c (vector 14); empty
+080049e8 SysTick_Handler  # app n32g031_it.c (vector 15); empty (SysTick unused)
+08002160 EXTI0_1_IRQHandler  # app (IRQ6)
+080021a4 EXTI2_3_IRQHandler  # app (IRQ7)
+08001c88 DMA_Channel3_4_IRQHandler  # app (IRQ15); DMA_GetIntStatus/DMA_ClrIntPendingBit on 0x40020000>>21 flag
+08005000 USART2_IRQHandler  # app (IRQ17)
+0800305c LPTIM_TIM6_IRQHandler  # app (IRQ20); main TIM6 tick
+08000c98 ADC_IRQHandler  # app (IRQ21)
+080064b8 main
+
+# --- application names (from tools/proposed_<module>.txt) ---
+08000ae0 adc_init  # ADC_Init + injected seq ch1(PA1) ch8(PB0) ch13(VREFINT), 182.5 cyc, JENDC IRQ, wait ready, calibrate
+08000e3c adc_start  # adc_clock_init + adc_nvic_init + adc_init + software-start injected group
+08000e58 adc_nvic_init  # NVIC: ADC_IRQn (21), priority 0, enabled
+08000e82 batt_trimmed_mean  # bubble-sort double[n], return mean of a[trim..n-trim-1]
+08000f58 batt_hist_push  # push sample into 12-entry history; when full: trimmed mean (drop 2+2) -> filtered, set 0x2000007F bit2
+08000fcc batt_tick  # gauge tick: freeze during draw + 1250 ticks after; idle counter; calls batt_measure
+08001054 batt_init_cold  # power-up: read battery, seed level with batt_level_from_volts
+08001088 batt_level_update  # batt_level_step + redraw battery icon on change + empty flag + clamp to 10
+080013ec batt_measure  # one measurement: not charging -> 12-sample filter; charging -> pause charger every 3000 ticks, sample
+08001564 led_fade_up_step  # every n LED ticks level++ (<= 200), cb(level*20)
+080015ac led_fade_down_step  # every n LED ticks level-- (>= 0), cb(level*20)
+080015f4 ui_screen_plugin  # screen 4: charger plugged in: plug-in background + logo wipe, home after 3000 ticks
+08001674 ui_plugin_logo_step  # next logo-wipe frame (35x87 at 23,14) every 36 ticks, 29 frames, then ram_081 bit4
+080016dc draw_cnt2_clear  # 0x2000016E = 0 (before STOP)
+080016e8 ui_anim_reset  # 0x2000005E = 0, 0x20000132 = 0
+080016fc ui_anim_pace_reset  # ram_029 = 0
+08001708 ui_anim_frame_reset  # ram_028 = 0
+08001714 wdt_feed_tick_side  # 0x20000050 = 0; slow tick feeds the main-loop-side watchdog
+08001720 wdt_feed_loop_side  # 0x2000004C = 0; main loop feeds the tick-side watchdog (only w counts it)
+0800172c backlight_idle_dim  # idle > 299 slow ticks: level 100-(idle-299)/2 %, PA6+PA5 duty 4000-40*(100-level)
+080017ac chg_disable  # if PC14 low and PB2 low: PC14 -> floating input (charger off)
+080017d8 exti_wake_disable  # after wake: EXTI lines 0+2 off, NVIC EXTI0_1/EXTI2_3 off (also maps EXTI6<-PB6)
+08001828 heater_off  # TIM8 CCR1 = 0, charger hook fn_080037c0, ram_140 = 0
+08001848 batt_ring_push  # every TIM6 IRQ when not drawing: ram_034 -> ring 0x20000172[ram_03a]
+080018a4 juice_level_index  # 0..6: 0 if usage >= 228000 else 6 - usage/38000
+080018d4 draw_exti_init  # PA0 input, EXTI0 both edges, NVIC EXTI0_1 on; Pull/Current/prio = stale stack
+08001928 batt_level_step  # 0..10 level hysteresis state machine on g_batt_v (table in notes)
+08001c24 lcd_set_window  # CASET x+24..x+24+w-1, RASET y..y+h-1 (low bytes only), RAMWR
+08001d68 lcd_blit_xflash  # draw sprite from external NOR: READ 0x03 + 24-bit addr, 2x512 B DMA ping-pong SPI2->RAM->SPI1
+080020e0 delay_short  # busy loop, n x 3 instructions
+080020ec ui_draw_battery_icon  # battery frame n (0..10) 72x72 at (4,6) from table L_08006e14
+0800210c ui_plugin_start  # draw plug-in background 0x97D00 and logo-wipe frame 0
+08002290 sleep_wake_sources_init  # STOP wake: PA0 in pull-down EXTI0 rising, PB2 in pull-up EXTI2 falling, NVIC prio 1
+08002350 adc_batt_raw  # return ram_034 (PA1 battery/2 ADC)
+0800235c backlight_off  # level 0, TIM3 CCR1 = 0
+08002380 adc_coil_raw  # return ram_036 (PB0 coil node/2 ADC)
+0800238c heater_stuck_watchdog  # no draw and coil ADC > 1000 for > 30 ticks (cumulative) -> NVIC_SystemReset
+080023d0 draw_glitch_window_tick  # 1 ms: 120 ms window, >=30 PA0 glitches -> 0x7F bit1 (draw fault)
+0800240c draw_event_window_tick  # slow tick: 0x2000016E >= 50 -> 0x7F bit1; window 2000 slow ticks (~22 s)
+08002468 lcd_init_regs  # controller register init (ST7735S in a/g1, NV3023 in w)
+0800261c lcd_power_on_blocking  # reset pulse, SLPOUT, 120 ms, init, DISPON, RAMWR, clear to black, state = 13
+08002698 lcd_power_on_step  # non-blocking power-up state machine (ram_077 state, ram_078 ms); g1 adds backlight branch
+08002824 usart2_pins_init  # PA2 USART2_TX / PA3 USART2_RX, AF4 push-pull, no pull
+08002a68 lcd_spi_busy  # SPI1 STS.BUSY ? 1 : 0
+08002a80 lcd_spi_tx_pending  # SPI1 STS.TE clear ? 1 : 0
+08002a98 heater_is_busy  # returns 0x2000005E != 0 (output active; blocks sleep)
+08002aac adc_filtered_sample  # trimmed mean of the 8-sample ring ram_172[8]
+08002ac4 lcd_is_ready  # return ram_077 == 13 (LCD power-up sequence finished)
+08002ad8 batt_update_empty_flag  # ram_07f bit3 = (battery icon index == 0)
+08002b28 led_tick_count  # ram_126++ (cap 60000), fast tick
+08002b48 ui_anim_pace_tick  # ram_029++ (TIM6 ISR, every 11 UI ticks ~5.5 ms)
+08002b58 ui_logo_pace_tick  # ram_02c++ (TIM6 ISR, every UI tick)
+08002b68 usart2_init  # USART2 57600 8N1 RX+TX, RXDNE interrupt (NVIC prio 0), enable
+08002bc4 ui_draw_home  # backlight off, home background, battery icon, juice icon, backlight on; ram_081 bit1
+08002c28 lcd_power_on_task  # lcd_power_on_step + hand-over to UI when state 13 reached
+08002c70 adc_clock_init  # AHB clk DMA+ADC, ADC clk HCLK/6, ADC 1 MHz clk = HSI/8
+08002c94 batt_read_volts  # (float)(g_batt_10uv / 100000.0)
+08002cbc lcd_fill_rect  # solid RGB565 fill by DMA, SPI1 16-bit; sends 2x the pixels (stock bug)
+08002dc8 lcd_dma_tx  # configure DMA CH5 -> SPI1 DAT (modes 0..3), CS low, start (except mode 2)
+08002e94 lcd_ctl_pins_init  # PB6 RESET + PB7 D/C outputs
+08002ec0 lcd_spi_pins_init  # PB3 SCK / PB5 MOSI AF0, PA15 CS out; SPI1, AFIO, DMA clocks
+08002f24 lcd_spi_shutdown  # SPI1 off + clock off, PB3/PB5/PA15 inputs (sleep)
+08002f7c lcd_spi_init  # pins + SPI1 8-bit + enable
+08002f9c lcd_spi_config  # CS high, SPI1 master mode 3, /4, MSB first, 8- or 16-bit
+08002ff8 lcd_write_bytes  # D/C high, DMA n bytes from memory, wait
+0800301c lcd_write_cmd  # D/C low, 1 byte by DMA, wait
+0800303c lcd_write_data  # D/C high, 1 byte by DMA, wait
+080031cc batt_dead_check  # 0x20000081 bit6: set at V <= 2.4, cleared at V >= 2.5 (then redraw main screen)
+08003238 draw_idle_sample  # PA0 low twice -> ram_16c++
+0800326c upload_poll  # upload mode main loop: on frame-ready run exit-command check + data block handler
+0800329c heater_measure_coil_ohms  # 100 % pulse, trimmed-mean ADC, R = 0.028*Vb/(Va-Vb) (9.9 if Va<=Vb)
+08003408 draw_debounce_tick  # fast tick: PA0 high/low tick counters ram_164 / ram_166 (cap 0xFFFA)
+0800344c fire_draw_poll  # PA0 debounce result -> fire_start / release -> heater off; 20 s (g1 15 s) lockout
+0800357e usart2_nvic_init  # NVIC USART2 (IRQ 17) priority 0 enable
+0800366c button_debounce_tick  # PB2 button debounce (3 slow ticks), press counter, >=5 presses in ~11 s -> 0x80 bit5
+0800376c backlight_wake  # level 100 %, TIM3 CCR1 = 4001 (unless 0x81 bit6); LED wake
+080037c0 chg_enable  # if PC14 not driven: drive it low (charger on)
+080037dc pwm_clocks_enable  # RCC: TIM1, TIM8 (APB2), TIM3 (APB1)
+080037f8 pwm_pins_init  # PA5 AF3 TIM1_CH3, PB8 AF5 TIM8_CH1, PA6 AF2 TIM3_CH1 (AF push-pull, low drive)
+08003858 pwm_init  # PWM clocks, TIM3, TIM1, TIM8, AF pins
+080038b4 clock_config  # (sysclk_hz, src 0=HSI/1=HSE): PLL src/2 x8 (32 MHz) or x12 (48 MHz), PCLK1=HCLK/2
+080039c4 ui_home_juice  # screen 0 juice icon: redraw on level drop, save usage record, low-juice blink
+0800401c flash_load_usage  # boot: read 5-byte record at 0xF8000; tag 0xBB -> g_usage = u32 LE, else 0
+08004074 batt_revive_redraw  # background image, battery icon, juice icon, fn_0800376c
+080040c4 ui_check_version_request  # ram_080 bit5 -> enter screen 9
+080040f4 xflash_dma_setup  # DMA CH3 = SPI2 RX (+ CH4 = SPI2 TX dummy in ping-pong mode)
+080041f4 flash_spi_init  # power up SPI2 bus: pins/clocks, CS# high, SPI2 master mode 3 8-bit PCLK2/4, enable
+08004328 swd_pins_init  # PA13 SWDIO AF0 pull-up, PA14 SWCLK AF0 pull-down
+08004454 tick_event_set  # 0x7E bit1 = 1 every 1 ms tick
+08004468 ui_ram010_set  # 0x20000010 = arg (1 every tick)
+08004474 heater_duty_start  # Vbat -> ram_00c, ram_009 = Vbat>4.0, duty -> ram_004/ram_006
+08004574 led_set_pwm  # TIM1 CCR3 (PA5): 0 off .. 4001 full
+08004588 heater_set_duty  # TIM8 CCR1 = duty/10661 (0 also runs the charger hook), ram_140 = 0
+080045ac sleep_park_pins  # before STOP: ADC/TIM6/SPI1/SPI2/TIM3/TIM1/TIM8 deinit, all pins parked
+080047c0 ui_fire_anim_step  # every 5 (g1 9) slow ticks blit next of 16 80x160 frames from flash 0x33D00
+08004830 fire_start  # battery-empty check, coil check (short <= 0.6, open >= 3.0 ohm), duty, heater on
+0800492c flash_dma_read_end  # end of blitter DMA stream: wait DMA ch3 TC, CS# high, RX-DMA/ch3 off, SPI2 back to full duplex, wait busy
+08004994 flash_save_usage  # erase sector 0xF8000 and program g_usage (u32 LE) + 0xBB tag
+08004a60 ui_dispatch  # once per UI tick (ram_07f bit7): call screen handler L_08006de8[ram_008] (0..10)
+08004a9c wdt_check_loop_stall  # slow tick: armed && 0x2000004C > 50 (a,g1) / 500 (w) -> NVIC_SystemReset
+08004ac8 led_pwm_init  # TIM1 CH3 (PA5) PWM2 high-pol, PSC 8 ARR 4000 = 1333 Hz, CCR3 = 0
+08004b38 backlight_pwm_init  # TIM3 CH1 (PA6) PWM2 high-pol, PSC 8 ARR 4000 on 24 MHz = 666 Hz, CCR1 = 0
+08004ba8 tick_timer_base_init  # TIM6 PSC 0 ARR 12100 (24 MHz -> 1983 Hz), update IRQ, enable
+08004be8 heater_pwm_init  # TIM8 CH1 (PB8) PWM2 low-pol, PSC 8 ARR 10660 = 500.3 Hz (CCR1 = 0 = off)
+08004c54 tick_timer_clock_init  # PCLK1 = HCLK/4, TIM6 + GPIOA clocks
+08004d64 tick_timer_init  # TIM6 clock + time base + NVIC
+08004fc0 tick_timer_nvic_init  # NVIC IRQ 20 (LPTIM_TIM6) priority 2, enable
+08004fe0 power_poll  # main loop: if tick flag set: clear, batt_tick, batt_dead_check
+08005088 uart_frame_gap_tick  # every TIM6 ISR: >6 ISRs silence ends frame: <=3 B cmd (2), >=133 B data (1)
+08005100 uart_send3  # send 3 bytes on USART2 (poll TXDE/TXC)
+0800515c uart_cmd_exit_upload  # cmd 01 01 EE -> reply "ok\0", leave upload mode
+08005340 uart_cmd_enter_upload  # cmd 01 01 AA -> reply "ok\0", enter upload mode
+0800539c meas_sample4  # 4 samples of 0x20000148 (~40 us apart) -> fn_08005b80 -> 0x20000040
+080053e0 uart_upload_block  # 128 B + len + u32 sum16 -> SPI NOR at page*128, 4 KB erase per 32 blocks
+080054e0 lcd_wait_idle  # delay, wait up to 20 x delay_loop(10) for SPI1 not busy; returns 0xFF
+0800550c lcd_dma_wait  # wait DMA TC5 (50 ms watchdog), then SPI1 TXE
+08005538 batt_level_reseed  # wake-up: batt_level_from_volts unless level 0 and not charging
+08005564 batt_init_wake  # wake-up: read battery, batt_level_reseed
+08005598 batt_level_from_volts  # level straight from voltage, no hysteresis (3.40..3.95 V)
+08005708 heater_duty_calc  # as heater_duty_start without storing Vbat
+08005800 heater_duty_update  # duty from Vbat -> ram_006 -> TIM8
+08005934 filter_trimmed_mean_u16  # bubble-sort u16[n] in place, mean of all but min and max
+080059b0 board_gpio_init  # GPIO clocks + run-mode pin configuration, SWD pins, PA0 EXTI
+08005b04 ui_screen_abort_dup  # screen 7 (never selected): same code as screen 5
+08005b80 filter_trimmed_mean_u32  # same for u32[n]
+08005bfc heater_duty_update_vbat  # as heater_duty_update + Vbat -> ram_00c
+08005cd0 chg_pin_float  # PC14 input, no pull
+08005cf8 chg_pin_drive_low  # PC14 push-pull output, reset (low)
+08005d2c chg_anim_step  # charging animation bar count; full detect at level 10 & V > 4.06 V -> 0x20000081 bit5
+08005da4 chg_measure_soon  # if charging: schedule the charger-off measurement 10 ticks from now
+08005dd0 ui_screen_abort_noheat  # screen 6 (never selected): as screen 5 without heater-off
+08005e48 ui_screen_abort  # screen 5 (ADC protection tripped during a puff): heater off, home when LCD ready
+08005ec4 heater_off_quiet  # TIM8 CCR1 = 0, ram_140 = 0 (no charger hook)
+08005ee0 usart2_clock_enable  # RCC APB1 USART2 clock
+08005eec wait_ms  # set 0x200000B8 and spin until the 1 ms tick counts it to 0
+08005f00 delay_loop  # (n+1) x ~24 cycles busy loop
+08005f34 wait_ms_tick  # 1 ms: decrement 0x200000B8 if non-zero
+08005f4c lcd_draw_xflash  # (x, y, w, h, flash_addr): builds a sprite descriptor, calls lcd_blit_xflash
+08005f78 lcd_draw_bitmap  # (x, y, w, h, ptr): window + DMA stream of an RGB565 bitmap in MCU memory
+08005fb4 lcd_draw_version_bitmap  # draws L_08006ff0 (60x32 at 10,64; w: 70x32 at 5,64)
+08005fcc ui_screen_version  # screen 9: black screen + firmware version bitmap, home after 2000 ticks
+08006038 ui_puff_anim_step  # copy of ui_fire_anim_step used by UI state 10
+080060a8 ui_screen_afterpuff  # screen 10: vape animation continues 2500 ticks (g1 3500) after the puff, then home
+0800611c sys_sleep  # STOP mode entry, wake, full re-init, draw-on-wake coil check / fire arm
+08006328 ui_ms_counter_tick  # 0x20000078 saturating 1 ms counter
+08006348 ui_ram010_poll  # main loop: 0x20000010 == 1 -> clear, fn_0800344c
+08006364 led_breathe_start  # state 0/2 -> 3
+08006380 led_solid_on  # breathing -> full on (state 2)
+080063b4 led_fade_tick  # PA5 LED state machine (ram_124), fast tick
+0800646c led_breathe_from_on  # state 2 -> 3
+08006480 led_wake  # state 0 -> 1
+080065d8 ui_screen_home  # screen 0: ui_home_battery + ui_home_juice
+080065e4 wdt_check_tick_stall  # main loop: armed && >30000 passes without slow tick -> NVIC_SystemReset
+0800661c ui_home_battery  # screen 0 battery icon: redraw, low-battery blink, charge animation, plug-in detect (PB2)
+08006798 ui_screen_puff_timeout  # screen 8 (puff exceeded max time): heater off, home
+08006808 ui_enter_screen  # ram_016 = 0, ram_07f bit6 = first-pass flag (caller sets ram_008 first)
+08006828 flash_sector_erase  # WREN + 0x20 addr24 (4 KB) + wait busy
+08006874 flash_spi_power_down  # sleep: SPI2 disable/reset/clock off, PA8-PA11 -> input (pull/speed/drive = stale stack)
+080068d8 flash_spi_gpio_init  # GPIOA/AFIO/SPI2 clocks on; PA9 SCK, PA10 MISO, PA11 MOSI AF0; PA8 CS# output
+08006948 flash_read  # 0x03 READ addr24, n bytes into buf
+080069a4 spi2_xfer  # one full-duplex SPI2 byte; clears wait watchdog ram_058 before each flag poll
+080069ec flash_wait_busy  # 0x05 RDSR until WIP = 0 (no limit)
+08006a24 flash_write  # page-splitting program (ST BufferWrite example); no erase
+08006b4c flash_write_enable  # 0x06 WREN
+08006b70 flash_page_program  # WREN + 0x02 addr24 + n bytes + wait busy (within one page)
+08006bd4 power_tick_set  # 0x20000122 = arg (TIM6 ISR sets 1)
+08006be0 flag7f_bit7_set  # 0x7F bit7 = arg & 1 (1 every tick)
+08006bfc ui_state_firing  # UI state 3: animation, re-regulation, puff end + usage accounting
+08006d34 ui_state_prefire  # UI state 2: screen step, -> state 3 when ram_077 == 13, regulate while firing
+08006d84 lcd_power_state_reset  # ram_078 = 0, ram_077 = 0 (re-run LCD power-up after sleep)
+08006d98 ui_screen_timer_tick  # ram_016++ (TIM6 ISR, every UI tick ~0.5 ms)
+08006da8 upload_timeout_tick  # 1 ms: upload mode and >10000 ms without RX -> leave upload mode
+08006de8 ui_screen_table  # rodata: 11 screen handler pointers
+08006e14 ui_batt_icons  # rodata: 11 x {u16 w=72, u16 h=72, u32 flash addr} (0x06400.. step 0x2880)
+08006e6c ui_juice_icons  # rodata: 7 x {72, 72, addr} (0x22180.. step 0x2880)
+08006ea4 ui_backgrounds  # rodata: 4 x {80, 160, addr} full-screen images (addr 0, 0x97D00, 0, 0), then digit glyph bitmaps (u16 rows, 10 px wide)
+08006ec4 ui_digit_font  # rodata: 10 digits 0-9, 10x15 1-bit (u16 per row) -- unreferenced (dead)
+08006ff0 ui_version_bitmap  # rodata: RGB565 big-endian bitmap (a/g1 60x32 = 0xF00 bytes, w 70x32 = 0x1180 bytes)

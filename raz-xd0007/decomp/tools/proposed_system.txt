@@ -1,0 +1,86 @@
+080016dc draw_cnt2_clear  # 0x2000016E = 0 (before STOP)
+08001714 wdt_feed_tick_side  # 0x20000050 = 0; slow tick feeds the main-loop-side watchdog
+08001720 wdt_feed_loop_side  # 0x2000004C = 0; main loop feeds the tick-side watchdog (only w counts it)
+080017d8 exti_wake_disable  # after wake: EXTI lines 0+2 off, NVIC EXTI0_1/EXTI2_3 off (also maps EXTI6<-PB6)
+080018d4 draw_exti_init  # PA0 input, EXTI0 both edges, NVIC EXTI0_1 on; Pull/Current/prio = stale stack
+08002160 EXTI0_1_IRQHandler  # PA0 edge: asleep -> wake reason 1, awake -> glitch counter (fn_08003238)
+080021a4 EXTI2_3_IRQHandler  # PB2 falling: wake reason 2
+08002290 sleep_wake_sources_init  # STOP wake: PA0 in pull-down EXTI0 rising, PB2 in pull-up EXTI2 falling, NVIC prio 1
+080023d0 draw_glitch_window_tick  # 1 ms: 120 ms window, >=30 PA0 glitches -> 0x7F bit1 (draw fault)
+0800240c draw_event_window_tick  # slow tick: 0x2000016E >= 50 -> 0x7F bit1; window 2000 slow ticks (~22 s)
+08002824 usart2_pins_init  # PA2 USART2_TX / PA3 USART2_RX, AF4 push-pull, no pull
+08002a98 heater_is_busy  # returns 0x2000005E != 0 (output active; blocks sleep)
+08002b08 HardFault_Handler  # inlined NVIC_SystemReset: any fault reboots
+08002b68 usart2_init  # USART2 57600 8N1 RX+TX, RXDNE interrupt (NVIC prio 0), enable
+0800305c LPTIM_TIM6_IRQHandler  # TIM6 ~0.5 ms: uart gap timer; /2 -> 1 ms tick services; /11 -> 11 ms slow tick
+0800326c upload_poll  # upload mode main loop: on frame-ready run exit-command check + data block handler
+0800357c NMI_Handler  # empty
+0800357e usart2_nvic_init  # NVIC USART2 (IRQ 17) priority 0 enable
+0800366c button_debounce_tick  # PB2 button debounce (3 slow ticks), press counter, >=5 presses in ~11 s -> 0x80 bit5
+080038b4 clock_config  # (sysclk_hz, src 0=HSI/1=HSE): PLL src/2 x8 (32 MHz) or x12 (48 MHz), PCLK1=HCLK/2
+080039c0 PendSV_Handler  # empty
+08004324 SVC_Handler  # empty
+08004328 swd_pins_init  # PA13 SWDIO AF0 pull-up, PA14 SWCLK AF0 pull-down
+08004454 tick_event_set  # 0x7E bit1 = 1 every 1 ms tick
+08004468 ui_ram010_set  # 0x20000010 = arg (1 every tick)
+080045ac sleep_park_pins  # before STOP: ADC/TIM6/SPI1/SPI2/TIM3/TIM1/TIM8 deinit, all pins parked
+080049e8 SysTick_Handler  # empty (SysTick unused)
+08004a9c wdt_check_loop_stall  # slow tick: armed && 0x2000004C > 50 (a,g1) / 500 (w) -> NVIC_SystemReset
+08005000 USART2_IRQHandler  # RX byte -> 0x20000194[idx++], frame-start flag, clears gap/upload/idle timers
+08005088 uart_frame_gap_tick  # every TIM6 ISR: >6 ISRs silence ends frame: <=3 B cmd (2), >=133 B data (1)
+08005100 uart_send3  # send 3 bytes on USART2 (poll TXDE/TXC)
+0800515c uart_cmd_exit_upload  # cmd 01 01 EE -> reply "ok\0", leave upload mode
+08005340 uart_cmd_enter_upload  # cmd 01 01 AA -> reply "ok\0", enter upload mode
+0800539c meas_sample4  # 4 samples of 0x20000148 (~40 us apart) -> fn_08005b80 -> 0x20000040
+080053e0 uart_upload_block  # 128 B + len + u32 sum16 -> SPI NOR at page*128, 4 KB erase per 32 blocks
+080059b0 board_gpio_init  # GPIO clocks + run-mode pin configuration, SWD pins, PA0 EXTI
+08005eec wait_ms  # set 0x200000B8 and spin until the 1 ms tick counts it to 0
+08005f00 delay_loop  # (n+1) x ~24 cycles busy loop
+08005f34 wait_ms_tick  # 1 ms: decrement 0x200000B8 if non-zero
+0800611c sys_sleep  # STOP mode entry, wake, full re-init, draw-on-wake coil check / fire arm
+08006328 ui_ms_counter_tick  # 0x20000078 saturating 1 ms counter
+08006348 ui_ram010_poll  # main loop: 0x20000010 == 1 -> clear, fn_0800344c
+080064b8 main  # init + super loop (sleep check, UART command / upload mode, UI services)
+080065e4 wdt_check_tick_stall  # main loop: armed && >30000 passes without slow tick -> NVIC_SystemReset
+08006be0 flag7f_bit7_set  # 0x7F bit7 = arg & 1 (1 every tick)
+08006da8 upload_timeout_tick  # 1 ms: upload mode and >10000 ms without RX -> leave upload mode
+20000000 g_wake_reason  # u8: 1 = woken by PA0 draw (EXTI0), 2 = woken by PB2 button (EXTI2); 0 before STOP
+20000010 g_ram010_tick_req  # u16: set to 1 every tick, main loop runs fn_0800344c and clears it
+20000020 g_btn_low_cnt  # u16: PB2 debounce, consecutive slow ticks low
+20000022 g_btn_high_cnt  # u16: PB2 debounce, consecutive slow ticks high
+20000024 g_btn_press_cnt  # u16: debounced button presses in the current window
+20000026 g_btn_window  # u16: slow ticks since the window started (>1000 closes it)
+20000040 g_meas_filtered  # u32: fn_08005b80 of 4 samples of 0x20000148 (draw-wake)
+2000004a g_tick_count  # u16: free-running 1 ms tick counter
+2000004c g_wdt_loop_stall  # u16: slow ticks since main loop fed (incremented only in variant w)
+20000050 g_wdt_tick_stall  # u32: main-loop passes since the slow tick fed
+20000055 g_tick_div2  # u8: TIM6 ISR -> 1 ms tick divider
+20000056 g_tick_div11  # u8: 1 ms tick -> slow tick divider
+20000058 g_busy_timeout_ms  # u16: 1 ms counter (sat. 0xFFFA); SPI/DMA busy-waits reset the chip when > 50
+2000005e g_output_active  # u8: non-zero = output/heater active (blocks sleep)
+20000060 g_uart_frame_type  # u8: 0 none, 1 data frame (>=133 B), 2 command frame (<=3 B)
+20000061 g_uart_reply  # u8[3]: reply buffer; [0..1] = 'o','k' or 0x55,0xAA; [2] (0x20000063) never written = 0
+20000068 g_uart_rx_idx  # u16: RX write index (0..256)
+2000006c g_upload_idle_ms  # u32: ms since last RX byte; >10000 leaves upload mode
+20000070 g_uart_gap  # u8: TIM6 ISRs since last RX byte; >6 ends the frame
+2000007c g_upload_mode  # u8: 1 = upload mode (main loop only services the UART)
+2000007e g_flags7e  # u8: bit0 UART frame ready, bit1 1 ms tick event
+2000007f g_flags7f  # u8: bit0 UART frame in progress, bit1 draw-sensor fault/lock, bit3/bit4 block draw-wake fire, bit5 set when draw-wake coil check passes (fire armed; slow-tick 10 s limit runs while set), bit7 tick flag
+20000080 g_flags80  # u8: bit1 watchdogs armed (cleared during sleep), bit2 slow-tick event, bit4 draw-wake handled, bit5 >=5 button presses, bit6 button released (debounced)
+20000081 g_flags81  # u8: bit0 button pressed (debounced), bit1 cleared on sleep/fire
+20000082 g_flags82  # u8: bit0 asleep (STOP) -> EXTI0 records the wake reason instead of counting glitches
+20000094 g_upload_sum  # u32: 16-bit byte sum of the received block
+20000098 g_upload_sum_rx  # u32: checksum received (frame bytes 129..132, little endian)
+200000a0 g_upload_sector  # u32: 4 KB sector index last erased
+200000a4 g_upload_started  # u8: 0 -> next good block erases sector 0 and resets counters
+200000a8 g_upload_page  # u32: 128-byte block counter, flash address = page*128
+200000b0 g_upload_len  # u16: length byte of the block (bytes summed)
+200000b8 g_wait_ms  # u32: wait_ms countdown
+20000124 g_ui_state  # u8: UI state (2 = state where main calls fn_0800172c when 0x20000008 == 0); cleared before sleep
+2000012c g_wake_coil_value  # float: fn_0800329c() on draw-wake; fire only if 0.6 < v < 3.0 (coil ohms?)
+20000142 g_idle_slow_ticks  # u16 (struct 0x20000138 +0xa): inactivity in slow ticks; >500 (~5.5 s) -> sleep; RX byte clears it; held at 299 while PB2 pressed
+2000013c g_fire_slow_ticks  # u16 (+4): slow ticks while 0x7F bit5; >905 (~10 s) -> cutoff (0x140=1000, 0x158+=1000, screen 8)
+20000158 g_time_total  # u32 (+0x20): +1000 at each 10 s cutoff (accumulated puff time, ms?)
+20000164 g_draw_stats  # struct: +4 slow-tick window (2000), +6 1 ms window (120), +8 glitch count (>=30), +0xa event count (>=50)
+20000184 g_usart2_init  # USART_InitType: 57600, 8 bit, 1 stop, no parity, RX|TX, no flow control
+20000194 g_uart_rx_buf  # u8[257]: USART2 RX frame buffer (data frame: [0..127] data, [128] len, [129..132] sum)
