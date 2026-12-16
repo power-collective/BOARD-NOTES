@@ -1,0 +1,231 @@
+# address  symbol  [comment]
+# HAL names are by structure/call pattern (Puya HAL is an STM32 HAL clone); app names
+# from static analysis -- see ../PINOUT.md / ../PROTOCOL.md.  Rename freely: rerun gen.py.
+
+# ---- ARMCC runtime / startup ----------------------------------------------------------
+080010c0 __main
+080010c8 __rt_entry                 calls main()
+080010d8 Reset_Handler              SystemInit(); __main()
+080010e0 NMI_Handler_weak
+080010e2 HardFault_Handler_weak
+080010e4 SVC_Handler_weak
+080010e6 PendSV_Handler_weak
+080010e8 SysTick_Handler_weak
+080010ea Default_Handler
+080010f4 __rt_uidivmod              r0 = r0 / r1, r1 = r0 % r1
+08001120 __rt_idivmod  
+08001148 __aeabi_memcpy
+0800116c __aeabi_memset             (dst, n, c)
+0800117a __aeabi_memclr             (dst, n)
+0800117e memset                     (dst, c, n) -- unused by stock code; gcc-generated calls land here
+08001190 __scatterload              walks the region table at 0x08006B20
+080011b4 main                       copy vectors to SRAM, VTOR = 0x20000000, app_main()
+08006716 __ARM_common_switch8
+08006732 __scatterload_copy
+08006742 __scatterload_zeroinit
+08006084 SystemInit                 HSI trim from 0x1FFF0F04, VTOR = 0x08001000
+
+# ---- exception / IRQ handlers -----------------------------------------------------------
+0800551c NMI_Handler
+08004a40 HardFault_Handler
+08005c88 SVC_Handler
+080059fc PendSV_Handler
+08005e30 SysTick_Handler            HAL_IncTick + app event flags (1 kHz)
+08005bf0 IRQ2_Handler               vector slot 18 (RTC on PY32F030)
+0800217c EXTI0_1_IRQHandler
+080021a8 EXTI2_3_IRQHandler
+080021c4 EXTI4_15_IRQHandler
+08001fec DMA1_Channel1_IRQHandler
+080011ec ADC_COMP_IRQHandler
+0800540c LPTIM1_IRQHandler
+080066fe USART1_IRQHandler
+
+# ---- HAL: core / cortex / pwr / iwdg ------------------------------------------------------
+080037e4 HAL_Init
+080038d2 HAL_MspInit
+08003800 HAL_InitTick
+080037cc HAL_IncTick
+08003654 HAL_GetTick
+080038d4 HAL_NVIC_DisableIRQ
+080038ec HAL_NVIC_EnableIRQ
+08003904 HAL_NVIC_SetPriority
+08005520 NVIC_SetPriority_
+08003918 HAL_NVIC_SystemReset
+080044a8 HAL_SYSTICK_Config
+08004484 HAL_SuspendTick
+080044e0 HAL_ResumeTick
+08004498 hal_syscfg_4498             SYSCFG->CFGR3 |= x (DMA request map)
+08003950 HAL_PWR_EnterSTOPMode
+08003764 HAL_IWDG_Init
+080037bc HAL_IWDG_Refresh
+
+# ---- HAL: RCC -----------------------------------------------------------------------------
+080039a4 HAL_RCCEx_PeriphCLKConfig  LPTIM clock source = LSI
+08003b50 HAL_RCC_ClockConfig
+08003d24 HAL_RCC_GetHCLKFreq
+08003d30 HAL_RCC_GetPCLK1Freq
+08003d58 HAL_RCC_GetSysClockFreq
+08003e30 HAL_RCC_OscConfig
+08005bd4 RCC_GetHSIFreq_
+
+# ---- HAL: GPIO / EXTI ---------------------------------------------------------------------
+08003484 HAL_GPIO_Init
+08003638 HAL_GPIO_TogglePin
+08003648 HAL_GPIO_WritePin
+08003464 HAL_GPIO_EXTI_IRQHandler
+
+# ---- HAL: FLASH ---------------------------------------------------------------------------
+0800228c FLASH_Program_Page_
+080022b4 FLASH_Program_Word_
+080022d4 FLASH_PageErase_
+08002328 FLASH_SectorErase_
+08002340 FLASH_WaitForLastOperation
+08002fd4 HAL_FLASHEx_Erase
+0800321c HAL_FLASH_Lock
+08003240 HAL_FLASH_Program
+080033f8 HAL_FLASH_Unlock
+
+# ---- HAL: ADC / DMA -----------------------------------------------------------------------
+080011fc ADC_Enable
+08001268 ADC_DMAConvCplt
+080012ee ADC_DMAHalfConvCplt
+0800130c ADC_DMAError
+0800131a ADC_Disable
+080013a8 ADC_DelayFromClock_
+080023bc HAL_ADC_AnalogWDGConfig
+08002490 HAL_ADCEx_Calibration_Start
+08002550 HAL_ADC_ConfigChannel
+080026d4 HAL_ADC_ConvCpltCallback  forwards to adc_conv_done()
+080026de HAL_ADC_ErrorCallback
+080026e0 HAL_ADC_DeInit
+080027bc HAL_ADC_ConvHalfCpltCallback
+080027be HAL_ADC_IRQHandler
+080028d4 HAL_ADC_Init
+08002b20 HAL_ADC_MspDeInit
+08002b24 HAL_ADC_MspInit
+08002c00 HAL_ADC_Start_DMA
+08002006 DMA_SetConfig
+08002cbc HAL_DMA_Abort_IT
+08002d34 HAL_DMA_DeInit
+08002da0 HAL_DMA_IRQHandler
+08002ec8 HAL_DMA_Init
+08002f38 HAL_DMA_Start_IT
+
+# ---- HAL: TIM -----------------------------------------------------------------------------
+080044f4 HAL_TIM_PWM_ConfigChannel
+08004608 HAL_TIM_PWM_DeInit
+08004658 HAL_TIM_PWM_Init
+08004690 HAL_TIM_PWM_MspDeInit
+08004692 HAL_TIM_PWM_MspInit
+08004694 HAL_TIM_PWM_Start
+080046fc HAL_TIM_PWM_Stop
+080060b4 TIM_Base_SetConfig
+08006144 TIM_CCxChannelCmd
+08006168 TIM_OC1_SetConfig
+08006204 TIM_OC2_SetConfig
+080062b4 TIM_OC3_SetConfig
+08006360 TIM_OC4_SetConfig
+
+# ---- HAL: UART ----------------------------------------------------------------------------
+08003660 HAL_HalfDuplex_EnableReceiver
+080036a8 HAL_HalfDuplex_EnableTransmitter
+080036f0 HAL_HalfDuplex_Init
+0800479c HAL_UART_DeInit
+080047dc HAL_UART_ErrorCallback
+080047e0 HAL_UART_IRQHandler
+08004988 HAL_UART_AbortReceiveCpltCallback_
+0800498a HAL_UART_MspDeInit
+0800498c HAL_UART_MspInit
+080049a4 HAL_UART_RxCpltCallback
+080049a6 HAL_UART_Transmit_IT
+080063d8 UART_DMAAbortOnError
+080063ec UART_EndRxTransfer
+0800640e UART_EndTransmit_IT
+0800642e UART_Receive_IT
+080064b8 UART_SetConfig
+0800665c uart_gpio_init              PA2 open-drain, glitch burst, AF1
+08006694 UART_Transmit_IT
+
+# ---- HAL: LPTIM / misc --------------------------------------------------------------------
+08003860 HAL_LPTIM_AutoReloadMatchCallback
+08003862 HAL_LPTIM_IRQHandler
+08003890 HAL_LPTIM_Init
+080038d0 HAL_LPTIM_MspInit
+08004404 hal_irq2_cb_a
+08004406 hal_irq2_cb_b
+08004408 hal_irq2_irqhandler
+08004482 hal_irq2_cb_c
+
+# ---- application --------------------------------------------------------------------------
+08001424 adc_init                    ADC (Vref/PA7/PA0) + circular DMA + analog watchdog
+08001644 adc_conv_done               DMA complete: average samples, battery mV = 4914000/Vref raw
+08002a70 HAL_ADC_LevelOutOfWindowCallback  analog watchdog: VDD sag while firing -> short / low battery
+08001730 dfu_erase_boot_marker       erase 128-byte page at 0x08000F80
+0800177c cfg_blank_check             config page all 0xFF?
+080017a0 cfg_erase_page              erase the page at 0x0800F000
+080017cc cfg_program                 program 128 bytes from 0x20000280, retry forever
+080017f8 cfg_verify
+08001824 lptim_wake_init             sleep-time IWDG refresh timer
+0800541c lptim_wake_start_
+08001880 comms_tick                  1 kHz dock link service (reply / unsolicited TX)
+080019f0 usart1_isr                  0x7F DFU counter, storm guard, 0xC5 frame parser
+08001b28 uart_init                   57600 8E1 half-duplex on PA2
+08001c20 batt_pct_from_mv            20-step table at 0x08006AF4
+08001c48 pb5_drive                   PB5 output, pull-up, low
+08001c90 heater_duty_from_ratio      inverse of 1000*sqrt(1-i/100) table
+08001ccc post_draw_led             after a draw: charging pattern if PF1 low and < 100 %, else battery level
+08001d14 charge_poll                 10 Hz PF1 charge detect
+08001e40 gauge_tick                  1 Hz battery gauge
+08001ffc Error_Handler               nop; b .
+08002030 delay_loop
+08002044 prefire_check               coil short / open test
+08002204 usart_wake_exti             PA2 -> EXTI rising for STOP wake
+0800237c reset_cause_capture         RCC_CSR -> 0x200000D0, clear flags
+080023a4 draw_in_progress            g_draw_ms >= 5 (argument unused)
+0800342c HAL_GPIO_EXTI_Callback
+08004a04 HAL_UART_TxCpltCallback     back to RX after reply
+08004a44 iwdg_init
+08004a6c iwdg_init_sleep
+08004aa8 gpio_init_inputs
+08004ac8 fire_state_machine          200 Hz: draw detect, firing, faults, timeout
+08004e90 draw_sensor_exti
+08004ed8 fire_state_set              (unused, state) -> 0x20000260
+08004ee4 led_show
+08004fb0 led_tim3_init
+08005140 led_set_channel             (ch 1..3, duty)
+08005180 led_tick                    25 Hz LED pattern engine
+0800529c led_solid                   steady colour, full brightness
+08005314 led_pins_park
+080053b0 led_set_mode                (mode, reset, duration_ms)
+08005468 sleep_gpio_prepare
+08005598 heater_update               20 ms constant-RMS update
+080057a8 heater_off
+080057d8 heater_set_a                PA1 / TIM1_CH4
+080057f8 heater_set_b                PB6 / TIM1_CH3
+08005814 heater_tim1_init            2 kHz PWM
+08005988 heater_pins_park
+08005a00 gpio_init_board
+08005b48 cfg_save                    usage counter -> 0x0800F000
+08005b80 cfg_load
+08005c00 gpio_park_a_
+08005c50 gpio_park_b_
+08005c8a checksum8                   (buf, len) -> sum & 0xFF
+08005ca8 SystemClock_Config          HSI 24 MHz x2 PLL -> 48 MHz
+08005d88 SystemClock_Config_sleep
+08005e04 board_init
+08005f08 enter_sleep
+08006706 delay_unit
+08006750 adc_median4                 median-ish of 4 DMA rounds for one channel
+080067e8 usage_pct                   100 - (counter-800)/212
+08006818 app_main                    event-flag dispatcher, never returns
+
+# ---- read-only data (labels are .global so C can use them) ---------------------------------
+08006978 hsi_freq_table_            HSI trim frequencies (4/8/16/22.12/24 MHz)
+0800698c hsi_trim_addr_table_       pointers to factory trim words at 0x1FFF0Fxx
+080069ac AHBPrescTable
+080069ec APBPrescTable
+08006a0c hsi_freq_table2_
+08006a2c heater_rms_lut             u16[101]: 1000*sqrt(1 - i/100)
+08006af4 batt_mv_table              u16[20]: 3580..4270 mV, one step per 5 %
+08006b20 scatter_region_table
+08006b40 data_init_image            256 bytes -> 0x20000000
