@@ -1,0 +1,213 @@
+# address name [comment]  -- used by tools/gen.py; run `make regen` after editing
+080000c0 __main
+080000c8 __main_after_scatterload
+080000d8 Reset_Handler
+080000ea Default_Handler
+080000f4 __rt_uidivmod r0 = r0 / r1, r1 = r0 % r1
+08000120 __rt_idivmod
+08000148 __aeabi_memcpy
+0800016c __aeabi_memset
+0800017a __aeabi_memclr
+08000190 __scatterload
+080001b4 __scatterload_decompress
+080001f0 main copy vector table to SRAM 0x20000000, VTOR, app_main()
+08000224 adc_init ADC1 cal, backward scan ch12/9/8/2, AWD ch12 > 0x6DB (VDD < 2800 mV), circular DMA 16 x u16
+08000450 adc_trimmed_mean (sum-max-min)/2 of one DMA slot over the 4 rounds
+0800049c ADC_COMP_IRQHandler
+080004ac ADC_Enable
+08000518 ADC_DMAConvCplt
+0800059e ADC_DMAError fw.S calls it ADC_DMAHalfConvCplt; sets State|=0x40, ErrorCode|=4 (DMA error), calls ErrorCallback
+080005bc ADC_DMAHalfConvCplt fw.S calls it ADC_DMAError; it calls the half-transfer callback
+080005ca ADC_Disable
+08000658 ADC_DelayFromClock_
+080006d4 coil_sense both FETs on, delay_loop(50), trimmed means of PB1/PB0: 0 short (<3700), 9999 open (>4080), 800 ok
+0800076c Error_Handler nop; b .
+08000770 cfg_blank_check config page all 0xFF?
+08000794 cfg_erase_page erase the page at 0x0800F000
+080007c0 cfg_program program 128 bytes from 0x20000280, retry forever
+080007ec cfg_verify
+08000818 board_init_stub empty
+0800081c batt_pct_from_mv 5 % steps: first table entry (0x08006F3C) >= mv+60
+0800084c charger_poll every 20 ms in idle: PF0 (U4 ~CHG) low = charging; edges release / clamp PF1 (U4 PROG)
+08000974 pls_clk_write PA9 (PLS916H CLK) = level!=0 via HAL_GPIO_WritePin
+0800099a pls_din_write PA10 (PLS916H DIN) = level!=0 via HAL_GPIO_WritePin; only used by pls_init
+080009c0 pls_latch_delay 4-iteration nop loop, CLK-low time of the end-of-frame latch pulse; only caller fn_08005350
+080009d0 heater_duty_from_ratio inverse of 1000*sqrt(1-i/100) table
+08000a0c bcd_split n -> 5 decimal digits at g_bcd 0x200001F8..FC
+08000a88 switch_poll 3-way switch from PA2 average: <300 OFF, 300..1000 MID(2), >1000 HIGH(1), hysteresis, 51-read debounce
+08000c0c chg_prog_clamp PF1 output push-pull HIGH (U4 PROG pulled to VDD: charge inhibit), on ~CHG rising edge
+08000c38 DMA1_Channel1_IRQHandler
+08000c48 DMA_SetConfig
+08000c72 delay_loop
+08000c88 show_batt_pct readout 1 (battery %): value, level; glyph 28,29,74,76 at 100 when level>0
+08000d24 show_code_1 readout 1 as 2 plain digits, glyph off (fn_08001ddc blink screen "08")
+08000d94 charging_screen_tick battery % once per cycle + gauge A breathing 2 s (fn_08005a60)
+08000e1c boost_intro_tick UI state 2: gauge B pulse, icon blink then sweep-in, -> state 9 on g_flags bit2
+08001034 icon_retract_tick UI state 8: icon groups fade out last-to-first, 100 ms each
+08001100 ui_fill_copy byte-identical copy of ui_fill
+0800111c ui_fill frame[list[i]] = level for i < n
+08001138 show_switch_gauge pos 2: gauge B = level, gauge A off; else gauge A full (if level>0), gauge B off
+0800117c show_pos1_gauges gauge B off, gauge A full, icon off (charger handler)
+080011ac ui_digit 7-segment digit at channels pos..pos+6 (font 0x08006F31)
+080011e8 power_off_tick UI state 4: all on, 6 rings fade out 200 ms each, blank at 1600 ms, -> 6
+08001398 graphic_fade_in_tick UI state 7: main graphic gamma fade-in, 11 ms/step, -> 6
+080013f0 liquid_remaining_pct (other module) 100 % up to 80 s heating, -1 % per 27 s, 0 at 2780 s
+08001424 show_liquid_pct readout 2 (liquid remaining %): glyph 60,61,112,113
+080014c0 show_code_2 readout 2 as 2 plain digits, glyph off (blink screen "19")
+08001530 graphic_off_gauge_a_on main graphic off, gauge A full
+08001550 fire_bar_tick firing progress bar on gauge A, 100 ms/segment (clears ch 18 by stock bug)
+080015e8 boost_fire_tick gauge B breathing 2 s + icon sweep-in with ease, sets state 1/9
+08001760 wave_a_tick UI states 1/3: 4-band wave over main graphic, 6/16 ms per step
+08001974 wave_b_tick UI state 9: 5-band travelling wave, 8 phases x 0.4 s
+08001c98 ui_tick UI sub-state dispatcher (arg = g_ui_state), 1 ms tick
+08001d64 display_refresh main-loop hook, calls pls_tick
+08001d6c chg_prog_release PF1 input no-pull (PROG back on its 2.4k), on ~CHG falling edge and before STOP (fn_08004b20)
+08001d8c EXTI0_1_IRQHandler PF0 wake: clear ram_0e4 bit4, HAL EXTI line 0
+08001da8 EXTI2_3_IRQHandler PA2/PA3 wake: clear ram_0e4 bit4, HAL EXTI lines 2, 3
+08001dc8 EXTI4_15_IRQHandler clear ram_0e4 bit4 only (no line 4..15 configured)
+08001ddc mode_notify g_mode 2 (NOT charging): timed status screen for one reason (ram_0ec / ram_0e8 bit7), then idle with g_flags bit1
+080022fc FLASH_Program_Page_
+08002324 FLASH_Program_Word_
+08002344 FLASH_PageErase_
+08002398 FLASH_SectorErase_
+080023b0 FLASH_WaitForLastOperation
+080023ec reset_cause_capture RCC_CSR[31:24] -> g_reset_cause, RMVF
+08002414 tim1_set_ccr2 TIM1->CCR2 = v
+08002420 tim1_set_ccr4 TIM1->CCR4 = v
+0800242c sleep_park_pins PB8 PB7 PB6 PB4 PB3 PB2 PA15 PA12 PA5 PA4 PA6 PA1 PA0 PF3 PF2 -> output low
+080025b8 HAL_ADC_AnalogWDGConfig
+0800268c HAL_ADCEx_Calibration_Start
+0800274c HAL_ADC_ConfigChannel
+080028d0 HAL_ADC_ConvCpltCallback empty
+080028d4 HAL_ADC_ConvHalfCpltCallback in-fire short detect: >= 3 PB0 or PB1 samples in (400,3700) -> heater_off + ram_0ec bit0
+08002960 HAL_ADC_DeInit
+08002a3c HAL_ADC_ErrorCallback empty
+08002a3e HAL_ADC_IRQHandler
+08002b54 HAL_ADC_Init
+08002cf0 HAL_ADC_LevelOutOfWindowCallback VDD < 2800 mV -> heater_off + ram_0ec bit0 (short)
+08002d10 HAL_ADC_MspInit clocks SYSCFG/DMA/GPIOA, DMA1 ch1 circular half-word, link to hadc, DMA IRQ off
+08002dc4 HAL_ADC_Start_DMA
+08002e80 HAL_DMA_DeInit
+08002eec HAL_DMA_IRQHandler
+08003014 HAL_DMA_Init
+08003084 HAL_DMA_Start_IT
+08003120 HAL_FLASHEx_Erase
+08003368 HAL_FLASH_Lock
+0800338c HAL_FLASH_Program
+08003544 HAL_FLASH_Unlock
+08003578 HAL_GPIO_EXTI_Callback weak, empty
+0800357c HAL_GPIO_EXTI_IRQHandler
+0800359c HAL_GPIO_Init
+08003750 HAL_GPIO_ReadPin
+08003762 HAL_GPIO_WritePin
+08003770 HAL_GetTick
+0800377c HAL_IWDG_Init
+080037d4 HAL_IWDG_Refresh
+080037e4 HAL_IncTick
+080037fc HAL_Init
+08003818 HAL_InitTick
+08003878 HAL_LPTIM_AutoReloadMatchCallback weak, empty
+0800387a HAL_LPTIM_IRQHandler
+080038a8 HAL_LPTIM_Init
+080038e8 HAL_LPTIM_MspInit weak, empty
+080038ea HAL_MspInit weak, empty
+080038ec HAL_NVIC_DisableIRQ
+08003904 HAL_NVIC_EnableIRQ
+0800391c HAL_NVIC_SetPriority
+08003930 HAL_PWR_EnterSTOPMode
+08003984 HAL_RCCEx_PeriphCLKConfig LPTIM clock source = LSI
+08003b30 HAL_RCC_ClockConfig
+08003d04 HAL_RCC_GetSysClockFreq
+08003ddc HAL_RCC_OscConfig
+080043b0 HAL_RTCEx_RTCEventCallback weak, empty (RTC never initialised)
+080043b2 HAL_RTCEx_RTCEventErrorCallback weak, empty
+080043b4 HAL_RTC_IRQHandler_ SEC/OW and ALR flags of hrtc; dead (RTC never initialised)
+0800442e HAL_RTC_AlarmAEventCallback weak, empty
+08004430 HAL_SuspendTick
+08004444 HAL_SYSCFG_4498_
+08004454 HAL_SYSTICK_Config
+0800448c HAL_ResumeTick
+080044a0 HAL_TIMEx_BreakCallback
+080044a2 HAL_TIMEx_CommutCallback
+080044a4 HAL_TIM_Base_DeInit
+080044f4 HAL_TIM_Base_Init
+0800452c HAL_TIM_Base_MspDeInit
+0800452e HAL_TIM_Base_MspInit
+08004530 HAL_TIM_Base_Start_IT
+0800455a HAL_TIM_IC_CaptureCallback
+0800455c HAL_TIM_IRQHandler
+08004724 HAL_TIM_OC_DelayElapsedCallback
+08004726 HAL_TIM_PWM_ConfigChannel
+08004838 HAL_TIM_PWM_DeInit
+08004888 HAL_TIM_PWM_Init
+080048c0 HAL_TIM_PWM_MspDeInit
+080048c2 HAL_TIM_PWM_MspInit
+080048c4 HAL_TIM_PWM_PulseFinishedCallback
+080048c8 HAL_TIM_PWM_Start
+08004930 HAL_TIM_PWM_Stop
+080049d0 HAL_TIM_PeriodElapsedCallback TIM16 tick: g_flags bits 0/5/6, g_ms_counter, PA3 puff timer, ram_10c
+08004a80 HAL_TIM_TriggerCallback
+08004a82 HardFault_Handler
+08004a88 iwdg_init LSI/32, reload 4000 -> ~3.9 s
+08004ab4 LPTIM1_IRQHandler
+08004ac4 lptim_init LPTIM1 clock on, LSI/128 = 256 Hz, IRQ prio 1
+08004b20 sleep_wake_pins PF1 input, PA15/PA11/PB3 high, EXTI PF0 falling PU, PA3 rising PD, PA2 both edges; EXTI IRQs prio 1
+08004c1c show_status static status screen: icon (pos 2), both readouts, switch gauge; pos 0 blank
+08004c84 NMI_Handler
+08004c88 NVIC_SetPriority_
+08004d00 fire_mode g_mode 1 handler, every 1 ms tick: coil select, constant-RMS PWM every 50 ms, cutoffs, usage save
+080051fc pls_cfg_defaults load stock PLS916H config into pls_cfg_t at 0x20000510 (packs to 24 21 3D 01)
+08005244 pls_fill fill (size_code+1)*16 frame bytes with value, send ONE 16-byte chunk, END marker if cfg.c1_b0==0
+08005280 pls_tick send next 16-byte chunk of g_pls_frame (fn_08005350(0x20000525))
+08005290 pls_init tx_pos=0, DIN(PA10)=1, CLK(PA9)=1, defaults, pack cfg bytes 0..3
+080052c0 pls_send_byte bit-bang 8 bits MSB first: CLK low, DIN PA10+PA12 via BSRR/BRR, CLK high; CLK low at end
+08005314 pls_send_marker send 5A FF id id+0x59 with id=(chip_id<<4)+cmd; stores cmd in cfg.last_cmd
+08005350 pls_send_chunk stream 16 data bytes; CONFIG mark+cfg+DATA mark before first, sum8+END mark+CLK latch after last
+080053f0 pls_send_config send packed cfg[0..3] and their sum8
+08005438 pls_cfg_pack3 cfg3 = sum cfg.c3_b[i]<<(7-i)
+08005484 pls_cfg_pack0 cfg0 = cfg.c0 (0x24)
+08005498 pls_cfg_pack2 cfg2 = c2_b7<<7 + c2_b6<<6 + c2_b4<<4 + c2_b3<<3 + c2_b2<<2 + c2_b0
+080054d4 pls_cfg_pack1 cfg1 = c1_b7<<7 + size_code<<2 + c1_b1<<1 + c1_b0
+08005500 PendSV_Handler
+08005504 gpio_init run-mode pins: PA11 AF2/PB3 AF1 TIM1, PA9/10/12 out high, PA3 in PD, PF0/PB5 in PU, PB0/PB1/PA2 analog, PA15 out low
+080056bc heater_off CCR2=500, CCR4=0, CNT=499
+080056dc cfg_save page := {55AA55AA, g_usage, 12345678, RAM image words 3..31}
+08005714 cfg_load copy page words 0..2 to g_cfg_ram[3..5], return word 1 if magics ok and > 100000 ms
+08005768 RCC_GetHSIFreq_
+08005784 RTC_IRQHandler
+08005794 swd_pins_on PA13/PA14 -> AF0 (SWDIO/SWCLK) after wake (currently gpio_park_a_)
+080057e4 swd_pins_off PA14/PA13 -> floating inputs before STOP
+0800581c prefire_check battery >= 3350 mV (3450 at 0 % shown), coil_sense 300..2200 -> 1; else ram_0ec bit2/1/0
+080058c0 SVC_Handler
+080058c4 switch_adc_avg mean of the 4 PA2 (ADC ch2) words in the DMA buffer (word 3 of each backward-scan round)
+080058e8 puff_combo_poll switch OFF only: counts puffs >= 5 ms separated by > 20 ms; 3+ within 300..1500 ms -> g_triple_puff
+080059e0 heater_a_set_pct coil A PB3/TIM1_CH2: CCR2 = 500 - 5*min(pct,100)
+080059fc heater_b_set_pct coil B PA11/TIM1_CH4: CCR4 = 5*min(pct,100)
+08005a14 fire_batt_ok returns 0 (and sets ram_0ec bit2) after 9 consecutive ms with g_adc_avg < 2950 mV
+08005a60 mode_idle g_mode 0, 1 ms step: switch, multi-puff, puff start -> FIRE/NOTIFY, post-puff screen timeline, displayed battery % up/down, sleep after 20 s (3 s in OFF)
+08005fe0 SystemClock_Config HSI 24 MHz x2 PLL -> 48 MHz, LSI on, LPTIM clock = LSI
+080060c0 SystemClock_Config_sleep SYSCLK = HSI 24 MHz, PLL off
+0800613c board_init reset_cause_capture, 48 MHz clocks, IWDG, GPIO, TIM1 PWM, TIM16 tick, ADC/DMA, LPTIM
+0800616a SysTick_Handler HAL_IncTick only
+08006174 enter_sleep peripherals off, HSI 24 MHz, park/wake pins, STOP loop with ~0.4 s LPTIM IWDG refresh, re-init
+08006348 SystemInit
+08006374 TIM16_IRQHandler
+08006384 tim16_init TIM16 48 MHz/48/1001 -> ~1 kHz update IRQ, prio 3
+08006400 heater_tim1_init TIM1 PSC 47 ARR 499 (1 kHz @ 24 MHz), CH2 PWM1 pulse 500, CH4 PWM1 low-polarity pulse 0
+080064d0 TIM_Base_SetConfig
+08006560 TIM_CCxChannelCmd
+08006584 TIM_OC1_SetConfig
+08006620 TIM_OC2_SetConfig
+080066d0 TIM_OC3_SetConfig
+0800677c TIM_OC4_SetConfig
+080067f4 delay_unit
+08006804 vdd_mv battery mV = 4914000 / mean(VREFINT samples)
+0800686c __ARM_common_switch8
+08006898 __scatterload_zeroinit
+080068a8 app_main boot (battery % from 10 samples, NOTIFY/boot splash) + superloop: mode step, 8-sample battery ADC ring on g_flags bit5, IWDG + charger poll every 20 ms
+08006ca4 ui_gamma [101] 0..100 % -> 2..255
+08006d64 ch_ring0 [6]  power-off rings: 0x08006D64/6A/7D/91/AC (6,19,20,27,46)
+08006dda ch_gauge_a [14] 30..39, 56..59
+08006de8 ch_gauge_b [12] 18,16,17,27..19
+08006df4 ch_wave_a0 [23] wave A bands a0..a4: 0x08006DF4/E0B/E1F/E32/E3E (23,20,19,12,16)
+08006e4e ch_graphic [48] main graphic

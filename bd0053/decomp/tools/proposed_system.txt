@@ -1,0 +1,36 @@
+080001F0 main copy vector table to SRAM 0x20000000, VTOR, app_main()
+0800613C board_init reset_cause_capture, 48 MHz clocks, IWDG, GPIO, TIM1 PWM, TIM16 tick, ADC/DMA, LPTIM
+08006174 enter_sleep peripherals off, HSI 24 MHz, park/wake pins, STOP loop with ~0.4 s LPTIM IWDG refresh, re-init
+08005504 gpio_init run-mode pins: PA11 AF2/PB3 AF1 TIM1, PA9/10/12 out high, PA3 in PD, PF0/PB5 in PU, PB0/PB1/PA2 analog, PA15 out low
+0800242C sleep_park_pins PB8 PB7 PB6 PB4 PB3 PB2 PA15 PA12 PA5 PA4 PA6 PA1 PA0 PF3 PF2 -> output low
+08004B20 sleep_wake_pins PF1 input, PA15/PA11/PB3 high, EXTI PF0 falling PU, PA3 rising PD, PA2 both edges; EXTI IRQs prio 1
+080057E4 swd_pins_off PA14/PA13 -> floating inputs before STOP
+08005794 swd_pins_on PA13/PA14 -> AF0 (SWDIO/SWCLK) after wake (currently gpio_park_a_)
+08006384 tim16_init TIM16 48 MHz/48/1001 -> ~1 kHz update IRQ, prio 3
+080049D0 HAL_TIM_PeriodElapsedCallback TIM16 tick: g_flags bits 0/5/6, g_ms_counter, PA3 puff timer, ram_10c
+08004A88 iwdg_init LSI/32, reload 4000 -> ~3.9 s
+08004AC4 lptim_init LPTIM1 clock on, LSI/128 = 256 Hz, IRQ prio 1
+08000818 board_init_stub empty
+08001D8C EXTI0_1_IRQHandler PF0 wake: clear ram_0e4 bit4, HAL EXTI line 0
+08001DA8 EXTI2_3_IRQHandler PA2/PA3 wake: clear ram_0e4 bit4, HAL EXTI lines 2, 3
+08001DC8 EXTI4_15_IRQHandler clear ram_0e4 bit4 only (no line 4..15 configured)
+08003578 HAL_GPIO_EXTI_Callback weak, empty
+08003878 HAL_LPTIM_AutoReloadMatchCallback weak, empty
+080038E8 HAL_LPTIM_MspInit weak, empty
+080038EA HAL_MspInit weak, empty
+080043B0 HAL_RTCEx_RTCEventCallback weak, empty (RTC never initialised)
+080043B2 HAL_RTCEx_RTCEventErrorCallback weak, empty
+0800442E HAL_RTC_AlarmAEventCallback weak, empty
+080043B4 HAL_RTC_IRQHandler_ SEC/OW and ALR flags of hrtc; dead (RTC never initialised)
+0800616A SysTick_Handler HAL_IncTick only
+080023EC reset_cause_capture RCC_CSR[31:24] -> g_reset_cause, RMVF
+08005FE0 SystemClock_Config HSI 24 MHz x2 PLL -> 48 MHz, LSI on, LPTIM clock = LSI
+080060C0 SystemClock_Config_sleep SYSCLK = HSI 24 MHz, PLL off
+200000E4 g_sleep_flags bit4 stay-in-STOP (cleared by EXTI IRQs), bit3 cleared after wake
+200000E0 ram_0e0 zeroed after wake, never read
+20000188 ram_188 zeroed after wake, never read
+2000015C g_reset_cause RCC_CSR[31:24] at last board init, never read
+200000CC g_flags TIM16 callback: bit0 1 ms, bit5 ADC sample due, bit6 every 20 ms
+2000013E g_ui_tick_div TIM16 callback divider 0..19 -> g_flags bit6
+200000F4 g_ms_counter ++ every ms, zeroed while PA3 high (and g_puff_ms < 65000)
+20000108 g_puff_ms ms PA3 high, saturates at 65000, 0 when low

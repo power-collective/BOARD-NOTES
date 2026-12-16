@@ -1,0 +1,21 @@
+08000974 pls_clk_write PA9 (PLS916H CLK) = level!=0 via HAL_GPIO_WritePin
+0800099a pls_din_write PA10 (PLS916H DIN) = level!=0 via HAL_GPIO_WritePin; only used by pls_init
+080009c0 pls_latch_delay 4-iteration nop loop, CLK-low time of the end-of-frame latch pulse; only caller fn_08005350
+080051fc pls_cfg_defaults load stock PLS916H config into pls_cfg_t at 0x20000510 (packs to 24 21 3D 01)
+08005244 pls_fill fill (size_code+1)*16 frame bytes with value, send ONE 16-byte chunk, END marker if cfg.c1_b0==0
+08005280 pls_tick send next 16-byte chunk of g_pls_frame (fn_08005350(0x20000525))
+08005290 pls_init tx_pos=0, DIN(PA10)=1, CLK(PA9)=1, defaults, pack cfg bytes 0..3
+080052c0 pls_send_byte bit-bang 8 bits MSB first: CLK low, DIN PA10+PA12 via BSRR/BRR, CLK high; CLK low at end
+08005314 pls_send_marker send 5A FF id id+0x59 with id=(chip_id<<4)+cmd; stores cmd in cfg.last_cmd
+08005350 pls_send_chunk stream 16 data bytes; CONFIG mark+cfg+DATA mark before first, sum8+END mark+CLK latch after last
+080053f0 pls_send_config send packed cfg[0..3] and their sum8
+08005438 pls_cfg_pack3 cfg3 = sum cfg.c3_b[i]<<(7-i)
+08005484 pls_cfg_pack0 cfg0 = cfg.c0 (0x24)
+08005498 pls_cfg_pack2 cfg2 = c2_b7<<7 + c2_b6<<6 + c2_b4<<4 + c2_b3<<3 + c2_b2<<2 + c2_b0
+080054d4 pls_cfg_pack1 cfg1 = c1_b7<<7 + size_code<<2 + c1_b1<<1 + c1_b0
+08001d64 display_refresh main-loop hook, calls pls_tick
+200001f6 g_pls_tx_pos u8 next frame byte index to send; 0 = start of frame (CONFIG block pending)
+200001f7 g_pls_tx_sum u8 running sum8 of data bytes sent in the current frame
+200001fd g_pls_cfg_packed u8[4] packed config bytes sent after the CONFIG marker
+20000510 g_pls_cfg pls_cfg_t (21 bytes, 0x510..0x524) unpacked driver config, see include/display.h
+20000525 g_pls_frame u8[144] channel brightness buffer

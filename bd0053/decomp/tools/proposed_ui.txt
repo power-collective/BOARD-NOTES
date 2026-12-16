@@ -1,0 +1,46 @@
+08000a0c bcd_split                n -> 5 decimal digits at g_bcd 0x200001F8..FC
+08000c88 show_batt_pct            readout 1 (battery %): value, level; glyph 28,29,74,76 at 100 when level>0
+08000d24 show_code_1              readout 1 as 2 plain digits, glyph off (fn_08001ddc blink screen "08")
+08000d94 charging_screen_tick     battery % once per cycle + gauge A breathing 2 s (fn_08005a60)
+08000e1c boost_intro_tick         UI state 2: gauge B pulse, icon blink then sweep-in, -> state 9 on g_flags bit2
+08001034 icon_retract_tick        UI state 8: icon groups fade out last-to-first, 100 ms each
+08001100 ui_fill_2                identical copy of ui_fill (used only by graphic_fade_in_tick)
+0800111c ui_fill                  frame[list[i]] = level for i < n
+08001138 show_switch_gauge        pos 2: gauge B = level, gauge A off; else gauge A full (if level>0), gauge B off
+0800117c show_pos1_gauges         gauge B off, gauge A full, icon off (charger handler)
+080011ac ui_digit                 7-segment digit at channels pos..pos+6 (font 0x08006F31)
+080011e8 power_off_tick           UI state 4: all on, 6 rings fade out 200 ms each, blank at 1600 ms, -> 6
+08001398 graphic_fade_in_tick     UI state 7: main graphic gamma fade-in, 11 ms/step, -> 6
+080013f0 liquid_remaining_pct     100 - (usage-80000)/27000, clamped 0..100 (second readout)
+08001424 show_liquid_pct          readout 2 (liquid remaining %): glyph 60,61,112,113
+080014c0 show_code_2              readout 2 as 2 plain digits, glyph off (blink screen "19")
+08001530 graphic_off_gauge_a_on   main graphic off, gauge A full
+08001550 fire_bar_tick            firing progress bar on gauge A, 100 ms/segment (clears ch 18 by stock bug)
+080015e8 boost_fire_tick          gauge B breathing 2 s + icon sweep-in with ease, sets state 1/9
+08001760 wave_a_tick              UI states 1/3: 4-band wave over main graphic, 6/16 ms per step
+08001974 wave_b_tick              UI state 9: 5-band travelling wave, 8 phases x 0.4 s
+08001c98 ui_tick                  UI sub-state dispatcher (arg = g_ui_state), 1 ms tick
+08004c1c show_status              static status screen: icon (pos 2), both readouts, switch gauge; pos 0 blank
+200001F8 g_bcd                    [5] decimal digits 10^4..10^0 (bcd_split)
+20000142 g_ui_ramp_ms             u16 gauge-B breathing / power-off timeline
+20000144 g_fire_bar_ms            u16 fire bar: fade 0..100 of current segment
+20000146 g_chg_breath_ms          u16 charging screen breathing 0..2000
+20000148 g_fire_bar_seg           u8 fire bar segment 0..13
+2000014E g_ui_div                 u16 wave / fade-in tick divider
+20000150 g_ui_level               u16 wave / fade-in ramp 0..100 (0..50)
+20000152 g_ui_phase               u8 wave phase 0..3 / 0..7
+20000154 g_sweep_div              u16 icon sweep 2 ms divider
+20000156 g_sweep_level            u16 icon sweep fade 0..100
+20000158 g_sweep_step             u16 icon sweep group index
+08006CA4 ui_gamma                 [101] 0..100 % -> 2..255
+08006D09 ch_icon                  [30] boost icon, steady order
+08006D27 ch_wave_b0               [8]  wave B bands b0..b4: 0x08006D27/2F/40/4C/5A (8,17,12,14,10)
+08006D64 ch_ring0                 [6]  power-off rings: 0x08006D64/6A/7D/91/AC (6,19,20,27,46)
+08006DDA ch_gauge_a               [14] 30..39, 56..59
+08006DE8 ch_gauge_b               [12] 18,16,17,27..19
+08006DF4 ch_wave_a0               [23] wave A bands a0..a4: 0x08006DF4/E0B/E1F/E32/E3E (23,20,19,12,16)
+08006E4E ch_graphic               [48] main graphic
+08006E91 ch_icon_retract          [30] icon order for retract / blink states 10/11; groups 0x08006EAF [8]
+08006EB7 ch_icon_fire             [30] icon order for boost_fire_tick (ch 133 twice, 134 missing); groups 0x08006ED5 [14]
+08006EE3 ch_icon_sweep_in         [30] icon order for boost_intro_tick; groups 0x08006F01 [8]
+08006F31 seg_font                 [10] 7-segment font, bit0..6 = channel pos+0..6

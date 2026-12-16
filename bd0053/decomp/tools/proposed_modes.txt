@@ -1,0 +1,26 @@
+080068a8 app_main boot (battery % from 10 samples, NOTIFY/boot splash) + superloop: mode step, 8-sample battery ADC ring on g_flags bit5, IWDG + charger poll every 20 ms
+08005a60 mode_idle g_mode 0, 1 ms step: switch, multi-puff, puff start -> FIRE/NOTIFY, post-puff screen timeline, displayed battery % up/down, sleep after 20 s (3 s in OFF)
+08001ddc mode_notify g_mode 2 (NOT charging): timed status screen for one reason (ram_0ec / ram_0e8 bit7), then idle with g_flags bit1
+0800084c charger_poll every 20 ms in idle: PF0 (U4 ~CHG) low = charging; edges release / clamp PF1 (U4 PROG)
+08000c0c chg_prog_clamp PF1 output push-pull HIGH (U4 PROG pulled to VDD: charge inhibit), on ~CHG rising edge
+08001d6c chg_prog_release PF1 input no-pull (PROG back on its 2.4k), on ~CHG falling edge and before STOP (fn_08004b20)
+080058e8 puff_combo_poll switch OFF only: counts puffs >= 5 ms separated by > 20 ms; 3+ within 300..1500 ms -> g_triple_puff
+08000a88 switch_poll 3-way switch from PA2 average: <300 OFF, 300..1000 MID(2), >1000 HIGH(1), hysteresis, 51-read debounce
+080058c4 switch_adc_avg mean of the 4 PA2 (ADC ch2) words in the DMA buffer (word 3 of each backward-scan round)
+200000cc g_flags bit0 1ms tick, bit1 wait for PA3 release, bit2 charging (PF0 low), bit4 PF0 edge latch, bit5 ADC sample due, bit6 20 ms, bit7 post-puff screen timeline
+200000e8 g_events bit0 woke from STOP, bit1 puff armed (PA3 low >20 ms), bit2 multi-puff window (TIM16 counts 0x2000010c), bit3 ?, bit4 switch changed (2nd copy, cleared on charger attach), bit7 switch changed
+200000ec g_notify reason for NOTIFY: bit0 short (8 s), bit1 open coil (3 s), bit2 low battery (5 s), bit3 boot splash (1.5 s), bit4 liquid empty (5 s), bit5 9 s puff cutoff (3 s)
+200000f1 g_switch_debounce consecutive out-of-band switch reads (acts at > 50)
+200000f9 g_liquid_level fn_080013f0(g_usage) at fire start (remaining %, <= 5 = empty)
+20000104 g_mode_ms ms since the current mode / timeline started; idle wraps 60000 -> 20000
+2000010c g_combo_ms multi-puff window time (TIM16 counts while g_events bit2)
+2000010e g_puff_count puffs in the multi-puff window
+2000010f g_triple_puff 1 = 3 quick puffs in OFF; + switch to HIGH within 3 s shows the combo screen (NOTIFY)
+20000110 g_usage accumulated heating time (config page)
+20000114 g_boot_sample_i app_main boot battery sampling index
+2000011a g_batt_pct displayed battery % (moves 1 % at a time)
+2000011c g_batt_pct_meas battery % from g_adc_avg (fn_0800081c: 5 % steps)
+20000120 g_drain_acc heat time to be taken off the displayed battery %
+20000124 g_drain_step units per 1 % down (1300..9500, re-tuned every second)
+20000128 g_charge_acc +10 per 20 ms while charging
+2000012c g_charge_step units per 1 % up (10000..70000; 25000 = 50 s per %)

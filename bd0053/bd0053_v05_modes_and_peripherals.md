@@ -1,5 +1,11 @@
 # BD0053_V05 — Operating Modes, State Machines & Peripheral Configuration
 
+> **Errata 2026-12-05 (C port, `decomp/`):** SYSCLK is 48 MHz (PLL), so the heater PWM is 2 kHz.
+> MODE 2 is a timed "notify" screen, not charging. The UI sub-state table (§3) is off by one.
+> PA3 is high while drawing. 0x20000110 is lifetime heating ms (liquid %). See `../BD0053_v05.md`
+> "Corrections from the C port" and `decomp/src/*.c`.
+
+
 Integrated from a full-firmware sweep (state machine, ISRs/vector table, EXTI/NVIC/low-power/IWDG,
 and TIM1 heater analysis). Companion to `bd0053_v05_channel_map.md` (display), `_led_control.md`
 (protocol), `_callgraph.md` (display call graph).

@@ -1,0 +1,36 @@
+08004D00 fire_mode g_mode 1 handler, every 1 ms tick: coil select, constant-RMS PWM every 50 ms, cutoffs, usage save
+08005A14 fire_batt_ok returns 0 (and sets ram_0ec bit2) after 9 consecutive ms with g_adc_avg < 2950 mV
+080059E0 heater_a_set_pct coil A PB3/TIM1_CH2: CCR2 = 500 - 5*min(pct,100)
+080059FC heater_b_set_pct coil B PA11/TIM1_CH4: CCR4 = 5*min(pct,100)
+08002414 tim1_set_ccr2 TIM1->CCR2 = v
+08002420 tim1_set_ccr4 TIM1->CCR4 = v
+080056BC heater_off CCR2=500, CCR4=0, CNT=499
+080006D4 coil_sense both FETs on, delay_loop(50), trimmed means of PB1/PB0: 0 short (<3700), 9999 open (>4080), 800 ok
+08000450 adc_trimmed_mean (sum-max-min)/2 of one DMA slot over the 4 rounds
+0800581C prefire_check battery >= 3350 mV (3450 at 0 % shown), coil_sense 300..2200 -> 1; else ram_0ec bit2/1/0
+0800081C batt_pct_from_mv 5 % steps: first table entry (0x08006F3C) >= mv+60
+08000224 adc_init ADC1 cal, backward scan ch12/9/8/2, AWD ch12 > 0x6DB (VDD < 2800 mV), circular DMA 16 x u16
+08002D10 HAL_ADC_MspInit clocks SYSCFG/DMA/GPIOA, DMA1 ch1 circular half-word, link to hadc, DMA IRQ off
+080028D0 HAL_ADC_ConvCpltCallback empty
+080028D4 HAL_ADC_ConvHalfCpltCallback in-fire short detect: >= 3 PB0 or PB1 samples in (400,3700) -> heater_off + ram_0ec bit0
+08002A3C HAL_ADC_ErrorCallback empty
+08002CF0 HAL_ADC_LevelOutOfWindowCallback VDD < 2800 mV -> heater_off + ram_0ec bit0 (short)
+080005BC ADC_DMAHalfConvCplt fw.S calls it ADC_DMAError; it calls the half-transfer callback
+0800059E ADC_DMAError fw.S calls it ADC_DMAHalfConvCplt; sets State|=0x40, ErrorCode|=4 (DMA error), calls ErrorCallback
+08006400 heater_tim1_init TIM1 PSC 47 ARR 499 (1 kHz @ 24 MHz), CH2 PWM1 pulse 500, CH4 PWM1 low-polarity pulse 0
+08006804 vdd_mv battery mV = 4914000 / mean(VREFINT samples)
+08005714 cfg_load copy page words 0..2 to g_cfg_ram[3..5], return word 1 if magics ok and > 100000 ms
+080056DC cfg_save page := {55AA55AA, g_usage, 12345678, RAM image words 3..31}
+080013F0 usage_remaining_pct (other module) 100 % up to 80 s heating, -1 % per 27 s, 0 at 2780 s
+200000EC g_fire_faults bit0 short, bit1 open, bit2 low batt, bit4 empty (<=5 % remaining), bit5 9 s timeout
+20000104 g_fire_ms (= g_mode_ms) ms since fire start while g_mode == 1
+20000110 g_usage lifetime heating ms (dual-coil puffs x420/256), saved to the config page after each normal puff
+20000114 g_coil_a_puffs single-coil puffs on PB3 (also boot sample index)
+20000116 g_coil_b_puffs single-coil puffs on PA11
+20000118 g_lowbatt_ms consecutive firing ms below 2950 mV
+20000130 g_vbat_mv (= g_adc_avg) mean of 8 vdd_mv() samples
+20000138 g_coil_check last coil_sense result (0 / 800 / 9999)
+2000013C g_heater_duty last duty % from heater_duty_from_ratio
+200000F9 g_liquid_level usage_remaining_pct(g_usage) after each puff
+2000011A g_batt_pct displayed battery %, 0 raises the pre-fire floor to 3450 mV
+20000490 g_cfg_ram 128-byte config page RAM image
