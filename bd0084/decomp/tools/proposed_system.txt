@@ -1,0 +1,37 @@
+08007a98 app_main  # boot defaults, RGB LEDs dark, 10 battery samples, PLS init, superloop: g_mode dispatch, 1 ms vdd sample / 8-avg, 20 ms IWDG kick
+08007104 board_init  # reset cause, clocks, IWDG, gpio_init, TIM1 10 kHz, RGB LED pins, TIM3, TIM16, ADC, LPTIM, display-bus pins
+08005c50 gpio_init  # GPIOA/B/F + ADC clocks; PB0/PB1 AF1 TIM3 CH3/CH4, PA5 in PD, PF3/PF0 in PU, PA7/PA6/PA2 analog
+0800688c rgb_led_pins_init  # PA1 PA3 PA4 PA8 PA9 PA10 outputs; both soft-PWM RGB LEDs duty 0
+08006574 disp_pins_init  # display-bus table (PA15 PB3..PB6) -> GPIOA/GPIOB masks, then float them (fn_0800651c)
+08007148 enter_sleep  # de-init, TIM1 clock off, HSI clocks, park pins, EXTI wake pins, STOP loop with 0.4 s LPTIM IWDG refresh, re-init, SWD back
+08002730 sleep_park_pins  # PB8 PB7 PB2 PA12 PA11 PA4 PA3 PA1 PA0 PF2 out low; PA10 PA9 PA8 out high; LED duties 0
+08004e2c sleep_wake_pins  # PA0/PF1 in, PB0/PB1 out high; EXTI PF3/PF0 falling PU, PA5 rising PD, PA2 both; LED pins dark; display bus PD; IRQ5/6/7
+080068d0 sleep_rgb_led_pins_off  # PA4/PA3/PA1 out low, PA10/PA9/PA8 out high
+080067fc sleep_disp_pins_pulldown  # display-bus pins (masks 0x774/0x776) -> inputs pull-down
+080054f4 rgb1_set  # LED 1 (PA4/PA3/PA1, active high) soft-PWM duties 0..100 -> 0x20000782..784
+08006120 rgb2_off  # LED 2 (PA10/PA9/PA8, active low) duties 0x20000785..787 = 0 (arguments ignored)
+08000ab8 board_init_stub  # empty, called from board_init
+08002030 sleep_pa0_pf1_release  # PA0, PF1 -> inputs, no pull (before STOP)
+0800115c wake_pa0_pf1_drive  # PA0, PF1 -> outputs driven high (after wake, if 0xF0 bit3)
+080047f0 HAL_TIM_Base_Init  # Puya HAL
+080047a0 HAL_TIM_Base_DeInit  # Puya HAL
+08004b34 HAL_TIM_PWM_DeInit  # Puya HAL (same code as Base_DeInit)
+200000cc g_flags  # bit0 1 ms tick, bit5 vdd sample due (1 ms), bit6 20 ms (IWDG kick + mode-0 task)
+200000e0 g_sleep_e0  # write-only, zeroed after every wake
+200000e4 g_sleep_flags  # bit4 SLP_IN_STOP (cleared by EXTI ISRs = wake), bit3 cleared after wake
+200000f4 g_mode  # app_main dispatch: 0 fn_08006a00 (idle, sleeps), 1 fn_08005510, 2 fn_080020c0 (boot)
+200000f8 g_idle_ms  # ms since PA5 was last high; 13000 at boot
+20000114 g_puff_total  # cfg_load() at boot: cumulative value from the 0x0800F000 record
+20000118 g_boot_i  # u16 loop counter of the 10 boot battery samples
+2000011e g_batt_pct_max  # u16, highest battery % over the boot samples
+20000120 g_batt_pct_now  # u16, battery % of the last boot sample
+20000138 g_vdd_mv  # supply mV, 8-sample average (written as a word)
+2000013c g_vdd_idx  # u8 index into g_vdd_hist
+20000180 g_reset_cause  # RCC_CSR[31:24] captured by board_init (write-only)
+200001b0 g_sleep_1b0  # write-only, zeroed after every wake
+2000088c g_vdd_hist  # u32[8] raw vdd_mv() samples (1 per ms)
+20000774 g_disp_mask_a  # u16 GPIOA pins of the display bus (PA15)
+20000776 g_disp_mask_b  # u16 GPIOB pins of the display bus (PB3..PB6)
+20000782 g_rgb1_duty  # u8[3] LED 1 soft-PWM duties (PA4, PA3, PA1), 0..100
+20000785 g_rgb2_duty  # u8[3] LED 2 soft-PWM duties (PA10, PA9, PA8), 0..100
+200007c8 htim_unused  # TIM handle never initialised (Instance 0); enter_sleep stops PWM CH3/CH4 on it (BD0053 leftover)

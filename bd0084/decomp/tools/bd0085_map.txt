@@ -1,0 +1,227 @@
+# this image -> BD0085 functions (../../bd0085/decomp/src/fw.S names; C in ../../bd0085/decomp/src/*.c)
+# exact = identical bytes; masked = equal up to bl targets and address literals
+080000c0 -                          bd0085 080000c0:fn_080000c0 masked
+080000c8 __main_after_scatterload   bd0085 080000c8:__main_after_scatterload masked
+080000d4 Reset_Handler              bd0085 080000d4:Reset_Handler exact
+080000e6 Default_Handler            (no BD0085 match, 10 bytes)
+080000f0 __rt_uidivmod              bd0085 080000f0:__rt_uidivmod exact
+0800011c __rt_idivmod               bd0085 0800011c:__rt_idivmod exact
+08000144 __aeabi_memcpy             bd0085 08000144:__aeabi_memcpy exact
+08000168 __aeabi_memset             bd0085 08000168:__aeabi_memset exact
+08000176 __aeabi_memclr             bd0085 08000176:__aeabi_memclr exact
+0800017a memset                     bd0085 0800017a:memset exact
+0800018c -                          (no BD0085 match, 208 bytes)
+0800025c -                          (no BD0085 match, 28 bytes)
+08000278 -                          (no BD0085 match, 60 bytes)
+080002b4 -                          (no BD0085 match, 34 bytes)
+080002d6 -                          (no BD0085 match, 26 bytes)
+080002f0 -                          (no BD0085 match, 164 bytes)
+08000394 __scatterload              bd0085 0800018c:__scatterload masked
+080003b8 -                          (no BD0085 match, 32 bytes)
+080003d8 __scatterload_decompress   bd0085 080001b0:__scatterload_decompress exact
+08000438 main                       bd0085 08000210:main masked
+0800046c -                          (no BD0085 match, 592 bytes)
+080006bc -                          bd0085 08000478:fn_08000478 masked
+0800073c ADC_COMP_IRQHandler        bd0085 080004f8:ADC_COMP_IRQHandler 08004d34:LPTIM1_IRQHandler 08005698:fn_08005698 masked
+0800074c ADC_Enable                 bd0085 08000508:ADC_Enable masked
+080007b8 ADC_DMAConvCplt            bd0085 08000574:ADC_DMAConvCplt masked
+0800083e ADC_DMAError               bd0085 080005fa:ADC_DMAError masked
+0800085c -                          bd0085 08000618:fn_08000618 masked
+0800086a ADC_Disable                bd0085 08000626:ADC_Disable masked
+080008f8 ADC_DelayFromClock_        bd0085 080006b4:ADC_DelayFromClock_ masked
+08000974 -                          bd0085 08000730:fn_08000730 masked
+08000a0c Error_Handler              bd0085 080007c8:Error_Handler exact
+08000a10 cfg_blank_check            bd0085 080007cc:cfg_blank_check exact
+08000a34 cfg_erase_page             bd0085 080007f0:cfg_erase_page masked
+08000a60 cfg_program                bd0085 0800081c:cfg_program masked
+08000a8c cfg_verify                 bd0085 08000848:cfg_verify masked
+08000ab8 -                          bd0085 08000874:fn_08000874 0800293c:fn_0800293c 08002d78:fn_08002d78 exact
+08000abc -                          bd0085 08000878:fn_08000878 masked
+08000ae4 -                          (no BD0085 match, 492 bytes)
+08000cd0 -                          bd0085 08000a90:fn_08000a90 masked
+08000cf4 -                          bd0085 08000ab4:fn_08000ab4 masked
+08000d18 pls_latch_delay            bd0085 08000ad8:pls_latch_delay exact
+08000d28 -                          (no BD0085 match, 44 bytes)
+08000d54 bcd_split                  bd0085 08000d60:bcd_split masked
+08000dd0 -                          (no BD0085 match, 908 bytes)
+0800115c -                          bd0085 08001134:fn_08001134 masked
+080011b0 DMA1_Channel1_IRQHandler   bd0085 08001188:DMA1_Channel1_IRQHandler masked
+080011c0 DMA_SetConfig              bd0085 080011a8:DMA_SetConfig exact
+080011ea delay_loop                 bd0085 080011d2:delay_loop masked
+080011fe -                          (no BD0085 match, 14 bytes)
+0800120c -                          (no BD0085 match, 1024 bytes)
+0800160c -                          (no BD0085 match, 108 bytes)
+08001678 -                          (no BD0085 match, 472 bytes)
+08001850 -                          bd0085 080012d4:fn_080012d4 08001628:fn_08001628 masked
+08001898 liquid_remaining_pct       (no BD0085 match, 52 bytes)
+080018cc -                          (no BD0085 match, 132 bytes)
+08001950 -                          (no BD0085 match, 704 bytes)
+08001c10 -                          (no BD0085 match, 468 bytes)
+08001de4 -                          (no BD0085 match, 460 bytes)
+08001fb0 -                          (no BD0085 match, 60 bytes)
+08001fec -                          (no BD0085 match, 68 bytes)
+08002030 -                          bd0085 08001cdc:fn_08001cdc masked
+08002068 EXTI0_1_IRQHandler         bd0085 08001d14:EXTI0_1_IRQHandler masked
+08002084 EXTI2_3_IRQHandler         bd0085 08001d30:EXTI2_3_IRQHandler masked
+080020a4 EXTI4_15_IRQHandler        bd0085 08001d50:EXTI4_15_IRQHandler masked
+080020c0 -                          (no BD0085 match, 1292 bytes)
+080025cc FLASH_Program_Page_        bd0085 080022d8:FLASH_Program_Page_ masked
+080025f4 FLASH_Program_Word_        bd0085 08002300:FLASH_Program_Word_ masked
+08002614 FLASH_PageErase_           bd0085 08002320:FLASH_PageErase_ exact
+08002668 FLASH_SectorErase_         bd0085 08002374:FLASH_SectorErase_ exact
+08002680 FLASH_WaitForLastOperation bd0085 0800238c:FLASH_WaitForLastOperation masked
+080026bc -                          bd0085 080023c8:fn_080023c8 masked
+080026f0 reset_cause_capture        bd0085 080023fc:reset_cause_capture exact
+08002718 -                          bd0085 08002424:fn_08002424 exact
+08002724 -                          bd0085 08002430:fn_08002430 exact
+08002730 -                          (no BD0085 match, 388 bytes)
+080028b4 HAL_ADC_AnalogWDGConfig    bd0085 08002624:HAL_ADC_AnalogWDGConfig exact
+08002988 HAL_ADCEx_Calibration_Start bd0085 080026f8:HAL_ADCEx_Calibration_Start masked
+08002a48 HAL_ADC_ConfigChannel      bd0085 080027b8:HAL_ADC_ConfigChannel masked
+08002bcc -                          bd0085 08000874:fn_08000874 0800293c:fn_0800293c 08002d78:fn_08002d78 exact
+08002bd0 HAL_ADC_ConvHalfCpltCallback bd0085 08002940:HAL_ADC_ConvHalfCpltCallback masked
+08002c5c HAL_ADC_DeInit             bd0085 080029cc:HAL_ADC_DeInit masked
+08002d38 -                          bd0085 08002aa8:fn_08002aa8 080039b8:fn_080039b8 08003a28:fn_08003a28 exact
+08002d3a HAL_ADC_IRQHandler         bd0085 08002aaa:HAL_ADC_IRQHandler exact
+08002e50 HAL_ADC_Init               bd0085 08002bc0:HAL_ADC_Init exact
+08002fec HAL_ADC_LevelOutOfWindowCallback bd0085 08002d5c:HAL_ADC_LevelOutOfWindowCallback masked
+08003008 -                          bd0085 08000874:fn_08000874 0800293c:fn_0800293c 08002d78:fn_08002d78 exact
+0800300c HAL_ADC_MspInit            bd0085 08002d7c:HAL_ADC_MspInit masked
+080030c0 HAL_ADC_Start_DMA          bd0085 08002e30:HAL_ADC_Start_DMA masked
+0800317c HAL_DMA_DeInit             bd0085 08002fc0:HAL_DMA_DeInit masked
+080031e8 HAL_DMA_IRQHandler         bd0085 0800302c:HAL_DMA_IRQHandler exact
+08003310 HAL_DMA_Init               bd0085 08003154:HAL_DMA_Init masked
+08003380 HAL_DMA_Start_IT           bd0085 080031c4:HAL_DMA_Start_IT masked
+0800341c HAL_FLASHEx_Erase          bd0085 08003260:HAL_FLASHEx_Erase masked
+08003664 HAL_FLASH_Lock             bd0085 080034a8:HAL_FLASH_Lock exact
+08003688 HAL_FLASH_Program          bd0085 080034cc:HAL_FLASH_Program masked
+08003840 HAL_FLASH_Unlock           bd0085 08003684:HAL_FLASH_Unlock exact
+08003874 -                          bd0085 08000874:fn_08000874 0800293c:fn_0800293c 08002d78:fn_08002d78 exact
+08003878 HAL_GPIO_EXTI_IRQHandler   bd0085 080036bc:HAL_GPIO_EXTI_IRQHandler exact
+08003898 HAL_GPIO_Init              bd0085 080036dc:HAL_GPIO_Init exact
+08003a4c HAL_GPIO_ReadPin           bd0085 08003890:HAL_GPIO_ReadPin exact
+08003a5e HAL_GPIO_WritePin          bd0085 080038a2:HAL_GPIO_WritePin exact
+08003a6c HAL_GetTick                bd0085 080038b0:HAL_GetTick masked
+08003a78 HAL_IWDG_Init              bd0085 080038bc:HAL_IWDG_Init exact
+08003ad0 HAL_IWDG_Refresh           bd0085 08003914:HAL_IWDG_Refresh exact
+08003ae0 HAL_IncTick                bd0085 08003924:HAL_IncTick masked
+08003af8 HAL_Init                   bd0085 0800393c:HAL_Init exact
+08003b14 HAL_InitTick               bd0085 08003958:HAL_InitTick masked
+08003b74 -                          bd0085 08002aa8:fn_08002aa8 080039b8:fn_080039b8 08003a28:fn_08003a28 exact
+08003b76 HAL_LPTIM_IRQHandler       bd0085 080039ba:HAL_LPTIM_IRQHandler exact
+08003ba4 HAL_LPTIM_Init             bd0085 080039e8:HAL_LPTIM_Init exact
+08003be4 -                          bd0085 08002aa8:fn_08002aa8 080039b8:fn_080039b8 08003a28:fn_08003a28 exact
+08003be6 -                          bd0085 08002aa8:fn_08002aa8 080039b8:fn_080039b8 08003a28:fn_08003a28 exact
+08003be8 HAL_NVIC_DisableIRQ        bd0085 08003a2c:HAL_NVIC_DisableIRQ exact
+08003c00 HAL_NVIC_EnableIRQ         bd0085 08003a44:HAL_NVIC_EnableIRQ exact
+08003c18 HAL_NVIC_SetPriority       bd0085 08003a5c:HAL_NVIC_SetPriority masked
+08003c2c HAL_PWR_EnterSTOPMode      bd0085 08003a70:HAL_PWR_EnterSTOPMode exact
+08003c80 HAL_RCCEx_PeriphCLKConfig  bd0085 08003ac4:HAL_RCCEx_PeriphCLKConfig exact
+08003e2c HAL_RCC_ClockConfig        bd0085 08003c70:HAL_RCC_ClockConfig masked
+08004000 HAL_RCC_GetSysClockFreq    bd0085 08003e44:HAL_RCC_GetSysClockFreq masked
+080040d8 HAL_RCC_OscConfig          bd0085 08003f1c:HAL_RCC_OscConfig masked
+080046ac -                          bd0085 08002aa8:fn_08002aa8 080039b8:fn_080039b8 08003a28:fn_08003a28 exact
+080046ae -                          bd0085 08002aa8:fn_08002aa8 080039b8:fn_080039b8 08003a28:fn_08003a28 exact
+080046b0 HAL_RTC_IRQHandler_        bd0085 080044f4:HAL_RTC_IRQHandler_ exact
+0800472a -                          bd0085 08002aa8:fn_08002aa8 080039b8:fn_080039b8 08003a28:fn_08003a28 exact
+0800472c HAL_SuspendTick            bd0085 08004570:HAL_SuspendTick exact
+08004740 HAL_SYSCFG_4498_           bd0085 08004584:HAL_SYSCFG_4498_ exact
+08004750 HAL_SYSTICK_Config         bd0085 08004594:HAL_SYSTICK_Config masked
+08004788 HAL_ResumeTick             bd0085 080045cc:HAL_ResumeTick exact
+0800479c -                          bd0085 08002aa8:fn_08002aa8 080039b8:fn_080039b8 08003a28:fn_08003a28 exact
+0800479e -                          bd0085 08002aa8:fn_08002aa8 080039b8:fn_080039b8 08003a28:fn_08003a28 exact
+080047a0 -                          bd0085 080045e4:fn_080045e4 08004990:fn_08004990 exact
+080047f0 -                          bd0085 08004634:fn_08004634 080049e0:fn_080049e0 masked
+08004828 -                          bd0085 08002aa8:fn_08002aa8 080039b8:fn_080039b8 08003a28:fn_08003a28 exact
+0800482a -                          bd0085 08002aa8:fn_08002aa8 080039b8:fn_080039b8 08003a28:fn_08003a28 exact
+0800482c HAL_TIM_Base_Start_IT      bd0085 08004688:HAL_TIM_Base_Start_IT exact
+08004856 -                          bd0085 08002aa8:fn_08002aa8 080039b8:fn_080039b8 08003a28:fn_08003a28 exact
+08004858 HAL_TIM_IRQHandler         bd0085 080046b4:HAL_TIM_IRQHandler masked
+08004a20 -                          bd0085 08002aa8:fn_08002aa8 080039b8:fn_080039b8 08003a28:fn_08003a28 exact
+08004a22 HAL_TIM_PWM_ConfigChannel  bd0085 0800487e:HAL_TIM_PWM_ConfigChannel masked
+08004b34 -                          bd0085 080045e4:fn_080045e4 08004990:fn_08004990 exact
+08004b84 -                          bd0085 08004634:fn_08004634 080049e0:fn_080049e0 masked
+08004bbc -                          bd0085 08002aa8:fn_08002aa8 080039b8:fn_080039b8 08003a28:fn_08003a28 exact
+08004bbe -                          bd0085 08002aa8:fn_08002aa8 080039b8:fn_080039b8 08003a28:fn_08003a28 exact
+08004bc0 -                          bd0085 08000874:fn_08000874 0800293c:fn_0800293c 08002d78:fn_08002d78 exact
+08004bc4 HAL_TIM_PWM_Start          bd0085 08004a3c:HAL_TIM_PWM_Start masked
+08004c2c HAL_TIM_PWM_Stop           bd0085 08004aa4:HAL_TIM_PWM_Stop masked
+08004ccc -                          (no BD0085 match, 192 bytes)
+08004d8c -                          bd0085 08002aa8:fn_08002aa8 080039b8:fn_080039b8 08003a28:fn_08003a28 exact
+08004d8e HardFault_Handler          bd0085 08004d02:HardFault_Handler exact
+08004d94 iwdg_init                  bd0085 08004d08:iwdg_init masked
+08004dc0 LPTIM1_IRQHandler          bd0085 080004f8:ADC_COMP_IRQHandler 08004d34:LPTIM1_IRQHandler 08005698:fn_08005698 masked
+08004dd0 lptim_init                 bd0085 08004d44:lptim_init masked
+08004e2c -                          (no BD0085 match, 260 bytes)
+08004f30 -                          (no BD0085 match, 64 bytes)
+08004f70 -                          (no BD0085 match, 1288 bytes)
+08005478 NMI_Handler                bd0085 08000874:fn_08000874 0800293c:fn_0800293c 08002d78:fn_08002d78 exact
+0800547c NVIC_SetPriority_          bd0085 08005004:NVIC_SetPriority_ exact
+080054f4 -                          (no BD0085 match, 28 bytes)
+08005510 -                          (no BD0085 match, 1120 bytes)
+08005970 pls_cfg_defaults           bd0085 08005614:pls_cfg_defaults masked
+080059b8 pls_fill                   bd0085 0800565c:pls_fill masked
+080059f4 pls_init                   bd0085 080056a8:pls_init masked
+08005a24 -                          bd0085 080056d8:fn_080056d8 exact
+08005a60 pls_send_marker            bd0085 08005714:pls_send_marker masked
+08005a9c pls_send_chunk             bd0085 08005750:pls_send_chunk masked
+08005b3c pls_send_config            bd0085 080057f0:pls_send_config masked
+08005b84 pls_cfg_pack3              bd0085 08005838:pls_cfg_pack3 masked
+08005bd0 pls_cfg_pack0              bd0085 08005884:pls_cfg_pack0 masked
+08005be4 pls_cfg_pack2              bd0085 08005898:pls_cfg_pack2 masked
+08005c20 pls_cfg_pack1              bd0085 080058d4:pls_cfg_pack1 masked
+08005c4c PendSV_Handler             bd0085 08000874:fn_08000874 0800293c:fn_0800293c 08002d78:fn_08002d78 exact
+08005c50 -                          (no BD0085 match, 308 bytes)
+08005d84 -                          bd0085 08005a98:fn_08005a98 masked
+08005da4 cfg_save                   bd0085 08005b34:cfg_save masked
+08005ddc cfg_load                   bd0085 08005b6c:cfg_load masked
+08005e30 RCC_GetHSIFreq_            bd0085 08005bc0:RCC_GetHSIFreq_ masked
+08005e4c RTC_IRQHandler             bd0085 080004f8:ADC_COMP_IRQHandler 08004d34:LPTIM1_IRQHandler 08005698:fn_08005698 masked
+08005e5c -                          (no BD0085 match, 96 bytes)
+08005ebc swd_pins_on                bd0085 08005bec:swd_pins_on masked
+08005f0c swd_pins_off               bd0085 08005c3c:swd_pins_off masked
+08005f44 -                          bd0085 08005c74:fn_08005c74 masked
+08006000 SVC_Handler                bd0085 08000874:fn_08000874 0800293c:fn_0800293c 08002d78:fn_08002d78 exact
+08006004 switch_adc_avg             bd0085 08005d34:switch_adc_avg masked
+08006028 -                          bd0085 08005d58:fn_08005d58 masked
+08006120 -                          (no BD0085 match, 32 bytes)
+08006140 heater_a_set_pct           bd0085 08005e50:heater_a_set_pct masked
+0800615c heater_b_set_pct           bd0085 08005e6c:heater_b_set_pct masked
+08006174 -                          (no BD0085 match, 28 bytes)
+08006190 -                          (no BD0085 match, 144 bytes)
+08006220 -                          (no BD0085 match, 36 bytes)
+08006244 -                          (no BD0085 match, 728 bytes)
+0800651c -                          (no BD0085 match, 88 bytes)
+08006574 -                          (no BD0085 match, 112 bytes)
+080065e4 -                          (no BD0085 match, 44 bytes)
+08006610 -                          (no BD0085 match, 36 bytes)
+08006634 -                          (no BD0085 match, 456 bytes)
+080067fc -                          (no BD0085 match, 68 bytes)
+08006840 -                          bd0085 08005e84:fn_08005e84 exact
+0800688c -                          (no BD0085 match, 68 bytes)
+080068d0 -                          (no BD0085 match, 184 bytes)
+08006988 -                          (no BD0085 match, 120 bytes)
+08006a00 -                          (no BD0085 match, 1448 bytes)
+08006fa8 SystemClock_Config         bd0085 08006478:SystemClock_Config masked
+08007088 SystemClock_Config_sleep   bd0085 08006558:SystemClock_Config_sleep masked
+08007104 -                          (no BD0085 match, 58 bytes)
+0800713e SysTick_Handler            bd0085 08006602:SysTick_Handler masked
+08007148 -                          bd0085 0800660c:fn_0800660c masked
+0800733c SystemInit                 bd0085 08006800:SystemInit exact
+08007368 TIM16_IRQHandler           bd0085 080004f8:ADC_COMP_IRQHandler 08004d34:LPTIM1_IRQHandler 08005698:fn_08005698 masked
+08007378 tim16_init                 bd0085 0800683c:tim16_init masked
+080073f4 TIM1_BRK_UP_TRG_COM_IRQHandler (no BD0085 match, 412 bytes)
+08007590 -                          (no BD0085 match, 204 bytes)
+0800765c TIM_Base_SetConfig         bd0085 08006984:TIM_Base_SetConfig exact
+080076ec TIM_CCxChannelCmd          bd0085 08006a14:TIM_CCxChannelCmd exact
+08007710 TIM_OC1_SetConfig          bd0085 08006a38:TIM_OC1_SetConfig exact
+080077ac TIM_OC2_SetConfig          bd0085 08006ad4:TIM_OC2_SetConfig exact
+0800785c TIM_OC3_SetConfig          bd0085 08006b84:TIM_OC3_SetConfig exact
+08007908 TIM_OC4_SetConfig          bd0085 08006c30:TIM_OC4_SetConfig exact
+08007980 delay_unit                 bd0085 08006ca8:delay_unit exact
+08007990 -                          (no BD0085 match, 56 bytes)
+080079c8 vdd_mv                     bd0085 08006cf0:vdd_mv masked
+08007a30 -                          (no BD0085 match, 46 bytes)
+08007a5e __ARM_common_switch8       bd0085 08006de4:__ARM_common_switch8 exact
+08007a7a __scatterload_copy         bd0085 08006e00:__scatterload_copy exact
+08007a8a __scatterload_zeroinit     (no BD0085 match, 14 bytes)

@@ -1,0 +1,72 @@
+08006a00 mode_idle  # idle mode step (1 ms): switch, taps, puff start, screen timeline, battery % rates, sleep
+08005510 mode_fire  # firing step (1 ms): constant-power duty every 5 ms, cut-offs, usage save on release
+080020c0 mode_notify  # notify step (1 ms): cutoff/open/short/lowbat/empty/combo/boot screens
+08000dd0 switch_poll  # 3-way slide switch on PA2 (bands 300 / 1000, 50-read debounce), zone re-read
+08000ae4 charger_poll  # PF3/PF0 low = charging: attach/detach edges, charge-ms accounting
+08006028 tap_detect  # PA5 taps with the switch OFF: >= 3 taps with 301..1499 ms gaps -> g_tap_combo
+0800115c charge_pins_drive  # PA0 / PF1 push-pull high (charger unplugged)
+08002030 charge_pins_release  # PA0 / PF1 floating inputs (charger plugged)
+08000abc batt_pct_from_mv  # first ladder entry >= mV, x5 (0..100)
+08006244 seg_task  # 7-segment display state machine (1 ms): splash 01/04, battery %, charge blink, boot animation
+08006190 seg_show_number  # 7-seg: number 0..100 via bcd_split + font, or blank
+08006220 seg_fill  # 7-seg outputs [1..6] all 0xFF or 0
+080065e4 seg_boost_dot  # 7-seg indicator [6] = switch in LOW (dual coil)
+08005f44 prefire_check  # low-battery gates + coil check before a puff
+08000974 coil_check  # both gates 100 %, trimmed-mean node voltages -> 0 short / 800 ok / 9999 open
+080006bc adc_trimmed_mean  # (sum - max - min) / 2 of one ADC slot over 4 rounds
+08006840 lowv_guard  # < 3150 mV for 9 consecutive firing ms -> NT_LOWBAT
+08007990 fire_time_weight  # dual-coil puff time x420/256 before adding to usage
+08000d28 const_power_pct  # duty % = 111 * target^2 / batt^2, 100 if batt <= target
+08002718 tim3_ccr3_set  # TIM3->CCR3 (coil A gate, PB0)
+08002724 tim3_ccr4_set  # TIM3->CCR4 (coil B gate, PB1)
+08005d84 heaters_off  # CCR3 = 500, CCR4 = 0, CNT = 499
+0800046c adc_init  # calibrate, backward scan ch12/7/6/2, AWD on VREFINT, circular DMA 16 hw
+080026bc adc_awd_config  # analog watchdog single channel config
+0800085c adc_dma_half_cplt  # DMA half-transfer -> HAL_ADC_ConvHalfCpltCallback(hdma->Parent)
+08007590 tim3_pwm_init  # TIM3 2 kHz PWM, CH3 polarity high / CH4 polarity low, both started
+08004f30 ui_home  # (display module) RGB LED in the switch colour + 7-seg battery, or all off
+08001fb0 ui_dispatch  # (display module) g_ui_state 0/1/4 handlers
+08006610 seg_set_state  # (display module) 7-seg state (kept if current state >= 5), optional timer restart
+08006174 seg_blank  # (display module) 7-seg outputs [1..6] = 0
+080054f4 rgb_set  # (display module) RGB LED colour bytes 0x20000782..784
+08007148 enter_sleep  # (system module) STOP until wake
+200000e8 g_ev  # event bits (switch changed, tap window, coil B, woke)
+200000ec g_fault  # notify reasons: b0 short, b1 open, b2 lowbat, b3 boot, b4 empty, b5 9 s cutoff
+200000f0 g_sys  # b2 re-read % after wake, b3 on charger attach, b4 on switch-zone change, b5 charge-done screen
+200000f4 g_mode  # 0 idle, 1 fire, 2 notify
+200000f5 g_sw_debounce  # switch debounce counter
+200000f6 g_sw_pos  # 0 OFF, 1 HIGH (single coil), 2 LOW (dual coil)
+200000f8 g_idle_ms  # sleep timer
+200000fd g_liquid_pct  # liquid remaining % (from usage)
+20000108 g_mode_ms  # ms in the current mode
+2000010c g_puff_hi_ms  # ms PA5 high (TIM16)
+20000110 g_tap_gap_ms  # ms since last tap (TIM16)
+20000112 g_tap_count  # taps counted (switch OFF)
+20000113 g_tap_combo  # 1 = tap combo seen
+20000114 g_usage_ms  # lifetime heating ms (config page word 1)
+20000118 g_coil_a_puffs  # coil alternation counter A
+2000011a g_coil_b_puffs  # coil alternation counter B
+2000011c g_lowv_ms  # consecutive low-voltage firing ms
+2000011e g_batt_pct  # displayed battery %
+20000120 g_batt_pct_now  # measured battery % (ladder)
+20000124 g_drain_acc  # fired ms since last displayed-% decrement
+20000128 g_drain_step  # fired ms per -1 % (7000 at boot)
+2000012c g_charge_acc  # charging ms since last +1 %
+20000130 g_charge_step  # charging ms per +1 % (36000 at boot)
+20000134 g_resample_i  # battery re-read loop counter
+20000138 g_batt_mv  # battery mV (mean of 8 vdd_mv samples)
+20000140 g_coil_check  # last coil check result 0 / 800 / 9999
+20000144 g_heater_pct  # last duty %
+20000164 g_ui_state  # screen selector for ui_dispatch
+2000016c g_ui_16c  # UI counter cleared on switch-zone change
+20000170 g_batt_mv_fire  # g_batt_mv at puff start (sag detection)
+2000017c g_ui_17c  # UI flag set at puff start / charge screen / switch change
+2000017d g_off_drawn  # OFF/home screen drawn once
+20000224 g_awd_thr  # VDD-sag AWD threshold 4915200/(mV-900), max 1755
+2000022c g_flat_fire_ms  # ms fired while displayed % == 0
+20000230 g_off_colour  # switch moved to OFF from 1 HIGH / 2 LOW
+20000231 g_sw_zone  # PA2 coarse zone
+20000232 g_sw_zone_prev  # previous zone
+200009f4 g_cfg_ram  # 128-byte RAM image of the config page
+20000bec g_seg  # 7-seg display: [0] state, [1..2] hundreds "1", [3] units, [4] tens, [5] dot, [6] boost dot
+20000bf4 g_seg_ms  # ms in the 7-seg state (wraps 5000)

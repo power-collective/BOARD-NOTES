@@ -1,0 +1,83 @@
+# ---- ARMCC double-precision fplib (leave in asm; names only)
+0800018c __aeabi_dmul  # double multiply (16x16 partial products, then _dnorm)
+0800025c __aeabi_ui2d  # unsigned int -> double (forces hi word 0, exponent 0x433)
+08000278 __aeabi_d2uiz  # double -> unsigned int, truncating, sign ignored, no saturation
+080002b4 _ll_ushift_r  # 64-bit logical shift right (__aeabi_llsr)
+080002d6 _dround  # round-to-nearest-even step of _dnorm
+080002f0 _dnorm  # normalise/round/pack a 64-bit mantissa into a double
+080003b8 _ll_shift_l  # 64-bit shift left (__aeabi_llsl)
+08007a30 __ARM_clz  # count leading zeros
+# ---- PLS916H driver (vestigial on this board: only pls_init + pls_fill(0) at boot)
+08000cd0 pls_clk_write  # PB6 = level (HAL)
+08000cf4 pls_din_write  # PB7 = level (HAL)
+08005a24 pls_send_byte  # 8 bits MSB first, PB7 data, PB6 clock (BSRR/BRR)
+# ---- charlieplexed panel (PA15 PB3 PB4 PB5 PB6, 19 LEDs)
+0800651c cp_all_inputs  # matrix lines -> input, no pull, ODR low
+08005e5c cp_drive  # matrix line 1..5 -> output at level bit0
+08006634 cp_scan  # 1 ms scan step: next phase, cathodes low, anode high
+08006574 cp_init  # build g_cp_mask_a/b from the ROM pin table, release lines
+080067fc cp_pins_sleep  # matrix lines -> input pull-down before STOP
+08006610 cp_set_screen  # (screen, reset_ms): panel screen unless current >= 5
+08006174 cp_clear  # all panel LEDs off
+08006220 cp_all  # (on): every panel LED on (0xFF) or off
+080065e4 cp_mode2_marker  # (on): 2-LED marker = on>0 && g_mode==2
+08006190 cp_show_pct  # (value, level): battery % on the 2 digits + "1"
+08006244 cp_screen_tick  # main-loop 1 ms: runs panel screen 0..4
+# ---- RGB LEDs, TIM1 software PWM
+08006988 tim1_init  # TIM1 PSC 47 ARR 99 -> 10 kHz update IRQ 13 prio 1
+080054f4 rgb_a_set  # (c0,c1,c2) duty % for LED A PA4/PA3/PA1
+08006120 rgb_b_set  # LED B PA10/PA9/PA8: stores 0, ignores args (LED B disabled)
+080011fe rgb_a_off  # rgb_a_set(0,0,0)
+08004ccc HAL_TIM_PeriodElapsedCallback  # TIM16 1 ms: g_flags bits 0/5/6, idle timer, PA5, cp_scan
+# ---- UI
+08001850 pls_digit  # 7-seg digit into the (unsent) PLS frame
+080018cc pls_show_pct  # percentage into the (unsent) PLS frame, icon 0x7B
+0800120c charging_tick  # 7.2 s two-colour breathing on LED A, 600 s full-charge timeout
+08001678 shutdown_fade_tick  # g_ui_state 4: LED A fades out over 1.6 s, panel shutdown sweep
+08001950 boot_breath_tick  # boot: LED A breathes once (4 s) in the theme colour
+08001c10 fire_ramp_tick  # while firing: LED A fades up over 1 s, cut-off at 9 s
+08001de4 fire_release_tick  # after the puff: LED A fades down over 1 s
+08004f70 intro_tick  # g_ui_state 1: 3.5 s down-up-down fade, sets g_intro_done
+08001fb0 ui_screen_tick  # (state): 0 -> panel batt screen + idle, 1 intro, 4 shutdown
+0800160c rgb_a_theme  # (mode, level): LED A full theme colour or off; LED B off
+08001fec rgb_b_theme  # same for LED B (no effect)
+08004f30 ui_home  # g_mode>0: theme colour + panel screen 2; else all off
+# ---- RAM
+20000774 g_cp_mask_a  # u16 GPIOA lines of the matrix (0x8000)
+20000776 g_cp_mask_b  # u16 GPIOB lines of the matrix (0x0078)
+20000778 g_cp_phase  # u8 scan phase 1..5
+20000bec g_cp  # cp_panel_t: screen, "1" x2, ones, tens, icon, marker, u16 ms at +8
+20000bf4 g_cp_ms  # u16 panel screen timer
+2000077a g_pwm_cnt_a  # u8 LED A PWM counter 0..99
+2000077c g_pwm_en_a  # u16 LED A channel enables, forced to 7
+2000077e g_pwm_cnt_b  # u8 LED B PWM counter
+20000780 g_pwm_en_b  # u16 LED B channel enables, forced to 7
+20000782 g_rgb_a  # u8[3] LED A duty % (PA4, PA3, PA1)
+20000785 g_rgb_b  # u8[3] LED B duty % (PA10, PA9, PA8), always 0
+20000146 g_div20  # u8 20 ms divider of the TIM16 callback
+2000010c g_pa5_ms  # u32 ms PA5 high (to 65000)
+20000110 g_ms_110  # u16 counted while 0x200000E8 bit2
+200000f8 g_idle_ms  # u32 ms since last activity; 30000 after boot/shutdown anims
+2000014a g_anim_ms  # u16 fire ramp / release / shutdown counter
+20000150 g_charge_ms  # u16 charging breathing cycle 0..7200
+2000015a g_intro_ms  # u16 intro counter
+2000015c g_full_ms  # u32 ms at 100 % while charging
+20000160 g_boot_ms  # u16 boot breathing counter
+20000164 g_ui_state  # u8 ui_screen_tick state (6 idle)
+2000017c g_intro_done  # u8
+2000017d g_boot_done  # u8
+2000022b g_fire_level  # u8 fade level reached by the fire ramp
+20000230 g_shut_mode  # u8 theme used by the shutdown fade
+20000746 g_lvl_intro  # u8 fade level 0..100
+20000747 g_lvl_boot  # u8
+20000748 g_lvl_charge  # u8
+20000749 g_lvl_shut  # u8
+2000074a g_lvl_fire  # u8
+2000074b g_lvl_release  # u8
+2000018a g_bcd  # u8[5] bcd_split digits 10^4..10^0
+2000021e g_pls_tx_pos  # u8
+2000021f g_pls_tx_sum  # u8
+2000074c g_pls_cfg_packed  # u8[4]
+20000a74 g_pls_cfg  # pls_cfg_t (21 bytes)
+20000a89 g_pls_frame  # u8[144] PLS frame (never sent)
+200000f6 g_mode  # u8 0 off, 1/2 power mode = colour theme
