@@ -1,0 +1,37 @@
+# GitHub Pages (Jekyll) configuration for BOARD-NOTES.
+# Every README.md renders as its folder's index page; links between .md files are rewritten to the
+# rendered pages (jekyll-relative-links). Non-Markdown files (dumps, sources, photos) are served as-is.
+title: BOARD-NOTES
+description: Reverse-engineering notes for disposable-vape PCBs (Puya PY32, Nations N32G031, CMS32L032)
+theme: jekyll-theme-primer
+
+plugins:
+  - jekyll-relative-links
+  - jekyll-optional-front-matter
+  - jekyll-readme-index
+  - jekyll-titles-from-headings
+
+relative_links:
+  enabled: true
+  collections: false
+
+readme_index:
+  enabled: true
+  remove_originals: false
+  with_frontmatter: true
+
+titles_from_headings:
+  enabled: true
+  strip_title: false
+
+markdown: kramdown
+kramdown:
+  input: GFM
+  hard_wrap: false
+
+exclude:
+  - BD0053_tracing
+  - "**/build"
+  - "**/__pycache__"
+  - Gemfile
+  - Gemfile.lock
