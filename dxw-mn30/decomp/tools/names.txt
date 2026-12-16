@@ -1,0 +1,175 @@
+# address -> name for tools/gen.py (functions, rodata labels, hidden-region entry points).
+# Merged from tools/proposed_<module>.txt; RAM names are in include/fw_ram.h.
+
+# --- hidden region (SDK-protected): named from the readable call sites only ---
+080000f4 hid_udiv  # r0 = HSI table value, r1 = 1 << HSIDIV, r0 used as the quotient (GetSysClockFreq)
+080001b4 hid_scatter_decompress  # handler of the .data entry in the region table at 08005a5c (32 bytes -> 412 bytes)
+080002a0 hid_error_handler  # called on a failed init
+080002a4 hid_sleep_prep_b  # no args; called once per sleep pass before SysTick is suspended
+0800035c hid_sleep_enter  # just before the sleep loop
+08000378 hid_sleep_exit  # just after the sleep loop
+080003a0 hid_boot_init2  # third boot call, no args
+08000580 hid_boot_init4  # fifth boot call, no args
+080005ac hid_sleep_prep_a  # called once per sleep pass right after the LPTIM is disabled; no argument set up (r0/r1 leftovers)
+08000604 hid_boot_init1  # second boot call, no args
+080006b0 hid_boot_init3  # fourth boot call, no args
+08000718 hid_delay_us  # (n): 15 after a sense sample, 35/40 in the coil checks
+08000750 hid_batt_update  # void(void), always called right before 0x08000778; here when 0x200000DA == 0xBC (tentative name)
+08000778 hid_batt_update2  # void(void), always called right after 0x08000750 (tentative name)
+080009e8 hid_indicate_a  # (4) stealth on, (16) lock / low battery
+08000a20 hid_indicate_level  # (20) on each level change
+08000a58 hid_indicate_b  # (16) fault display, puff cut-off
+08000a90 hid_coilA_fire_tick  # every slow tick of firing, coil A (no args)
+08000abc hid_coilB_fire_tick  # same, coil B
+08000ae8 hid_coilC_fire_tick  # same, coil C
+08000b40 hid_pb1_off_hook  # right after PB1 is driven low on idle
+08000c00 hid_leds_reset_hook  # no args, r0 unused; only call is at the start of leds_fx_reset
+08000c40 hid_adc_read  # (channel) -> raw count; 12 = VREFINT
+08000cf8 hid_adc_read_fire  # (channel) -> raw count, used while firing (12, 5, 4, 2)
+08000da8 hid_coilB_after_check  # after the coil B check
+08000e04 hid_coilC_after_check  # after the coil C check
+08000e60 hid_coilA_after_check  # after the coil A check, before targetA is tested
+08000e88 hid_adc_calibrate  # r0 = &hadc (only Instance set), status checked -> HAL_ADCEx_Calibration_Start pattern
+080010dc hid_adc_init  # r0 = &hadc with Init filled; status ignored -> HAL_ADC_Init
+080013d4 hid_delay_ms  # (n): 10 at boot, 2 after wake, 2 in the button debounce
+08001400 hid_exti_set_config  # (handle, &cfg): HAL_EXTI_SetConfigLine shape
+080016d4 hid_get_tick  # no args; r0 = ms tick, compared against 5000 timeouts in HAL_RCC_* -> HAL_GetTick
+080016e0 hid_iwdg_init  # (&hiwdg) -> status
+08001738 hid_iwdg_refresh  # (&hiwdg), every loop pass and every sleep round
+08001748 hid_inc_tick  # no args, from SysTick_Handler -> HAL_IncTick
+08001760 hid_boot_init0  # first boot call, no args
+0800177c hid_init_tick  # r0 = uwTickPrio, after SystemCoreClock update -> HAL_InitTick
+080017de hid_lptim_irq_handler  # r0 = &hlptim, from LPTIM1_IRQHandler -> HAL_LPTIM_IRQHandler
+
+# --- readable region ---
+0800180c HAL_LPTIM_Init  # L; Lock +0xC, State +0xD, CFGR &= ~(PRESC|PRELOAD) | Prescaler | UpdateMode; called from hidden code
+0800184c HAL_LPTIM_MspInit  # L; weak, empty
+08001850 HAL_MspInit  # C; SYSCFG + PWR clock enable; called from hidden code (HAL_Init)
+08001894 HAL_NVIC_EnableIRQ  # L
+080018ac HAL_NVIC_SetPriority  # L; -> NVIC_SetPriority 08002e74
+080018c0 HAL_PWR_EnterSTOPMode  # L; PWR_CR1.LPR, SCR.SLEEPDEEP, WFI or SEV/WFE/WFE
+08001914 HAL_RCCEx_PeriphCLKConfig  # L; RCC_CCIPR PVDSEL/COMP1SEL/COMP2SEL/LPTIMSEL; called from hidden code
+0800198c HAL_RCC_ClockConfig  # L; flash latency, HPRE, SW, PPRE; then SystemCoreClock + HAL_InitTick; called from hidden code
+08001b48 HAL_RCC_GetSysClockFreq  # L; HSI table 08005a48 / HSIDIV, HSE 24 MHz, LSI 32768, LSE 32768
+08001bd8 HAL_RCC_OscConfig  # L; called from hidden code (SystemClock_Config)
+08002068 HAL_ResumeTick  # L; SysTick CTRL |= TICKINT
+0800207c HAL_SYSTICK_Config  # L; LOAD = ticks-1, SysTick prio 3, VAL = 0, CTRL = 7; called from hidden code
+080020b4 HAL_SuspendTick  # L; SysTick CTRL &= ~TICKINT
+080020c8 HAL_TIMEx_BreakCallback  # L; weak, empty
+080020ca HAL_TIMEx_CommutCallback  # L; weak, empty
+080020cc HAL_TIM_Base_Init  # L; called from hidden code for htim1 and htim14
+08002104 HAL_TIM_Base_MspInit  # C; TIM1+TIM14 clocks, IRQ13 + IRQ19 enabled at priority 0
+08002168 HAL_TIM_Base_Start_IT  # L
+08002192 HAL_TIM_IC_CaptureCallback  # L; weak, empty
+08002194 HAL_TIM_IRQHandler  # L
+0800235c HAL_TIM_OC_DelayElapsedCallback  # L; weak, empty
+0800235e HAL_TIM_PWM_PulseFinishedCallback  # L; weak, empty
+08002360 HAL_TIM_PeriodElapsedCallback  # C; TIM1: tick count, coil PWM steps, display/UI every 2nd update; TIM14: coil sense-pin trip check
+080024ac HAL_TIM_TriggerCallback  # L; weak, empty
+080024ae HardFault_Handler  # L; nop; b .
+080024b4 button_debounce  # PF2 (active low) edge debounce with 2 ms re-check; press/release events, click count
+080025b8 button_hold_tick  # long-press: 28 ticks held -> hold, toggles power/lock state 0x11F
+08002688 disp_pb8_out  # PB8 MODER=01 (output)
+080026a8 disp_pb8_hi  # PB8 output, high (anode)
+080026bc disp_pb8_lo  # PB8 output, low (cathode)
+080026d0 disp_pb6_out  # PB6 MODER=01
+080026f4 disp_pb6_hi  # PB6 output, high
+08002708 disp_pb6_lo  # PB6 output, low
+0800271c disp_pb5_out  # PB5 MODER=01
+08002740 disp_pb5_hi  # PB5 output, high
+08002754 disp_pb5_lo  # PB5 output, low
+08002768 disp_pb4_out  # PB4 MODER=01
+0800278c disp_pb4_hi  # PB4 output, high
+080027a0 disp_pb4_lo  # PB4 output, low
+080027b4 disp_pb3_out  # PB3 MODER=01
+080027d4 disp_pb3_hi  # PB3 output, high
+080027e8 disp_pb3_lo  # PB3 output, low
+080027fc disp_pa15_out  # PA15 MODER=01
+0800281c disp_pa15_hi  # PA15 output, high
+0800282e disp_pa15_lo  # PA15 output, low
+08002840 disp_pa11_out  # PA11 MODER=01
+08002864 disp_pa11_hi  # PA11 output, high
+08002876 disp_pa11_lo  # PA11 output, low
+08002888 disp_pa9_out  # PA9 MODER=01
+080028ac disp_pa9_hi  # PA9 output, high
+080028be disp_pa9_lo  # PA9 output, low
+080028d0 disp_pa8_out  # PA8 MODER=01
+080028f4 disp_pa8_hi  # PA8 output, high
+08002906 disp_pa8_lo  # PA8 output, low
+08002918 LPTIM1_IRQHandler  # C; hidden LPTIM IRQ body(&hlptim)
+08002928 coilB_check  # PA3 gate / PA4 sense: short (5) / open (30) / ratio check (5 or 10 OK)
+08002a6c coilC_check  # PA1 gate / PA2 sense: same as coil1_check
+08002bb0 coilA_check  # PA6 gate / PA5 sense: same as coil1_check
+08002cf4 low_battery_indicate  # clear 0xDA, reset indicators, hidden indication 0x10
+08002d0c draw_sensor_tick  # PF3 (active high) saturating counters; 50 ticks -> puff request / release
+08002de4 NMI_Handler  # L?; bare bx lr, no readable caller (name from link order, unconfirmed)
+08002de8 NVIC_EnableIRQ  # L; CMSIS static copy used by HAL_TIM_Base_MspInit
+08002dfc NVIC_SetPriority  # L; CMSIS static copy used by HAL_TIM_Base_MspInit
+08002e74 NVIC_SetPriority_hal  # L; CMSIS static copy used by HAL_NVIC_SetPriority / HAL_SYSTICK_Config
+08002eec PendSV_Handler  # L?; bare bx lr, no readable caller (name from link order, unconfirmed)
+08002ef0 leds_all_off  # PB0 low, all codes 0, send frame (IRQs off), reset effect state
+08002f18 leds_show_levels  # (a, b): bar a on LEDs 4..4+a, bar b on LEDs 0..b in palette[5]; send frame
+08003000 leds_sweep_start  # all off, then mode 6 (colour sweep) with 10 slow ticks per step
+0800301c leds_pb0_set  # GPIOB BSRR = 1 (PB0 high; idle level, LED path off?); also called from the hidden region
+08003028 leds_pb0_clear  # GPIOB BRR = 1 (PB0 low) before an LED frame, unless 0x20000135 > 1
+08003040 leds_fill  # (from, to, val): g_led_codes[from..to] = val
+0800305c leds_tx_frame  # send 8 LEDs x 3 wire bytes from g_led_codes; display step after LED 4
+080030cc ws_tx_bit0  # PA7 wire 0 bit: high 7 cycles (292 ns), NOP-timed
+080030f0 ws_tx_bit1  # PA7 wire 1 bit: high 16 cycles (667 ns), NOP-timed
+08003120 disp_clear_groups  # zero 0x20000172..0x2000018B, blink half-period 0x174 = 5
+080031f8 SVC_Handler  # L?; bare bx lr, no readable caller (SVC_Handler is this or 08003d00, unconfirmed)
+080031fc sys_sleep_until_wake  # C; STOP-mode loop: ADC/LPTIM off, STOP+WFI, IWDG refresh, wake on PF3 high / PF1 or PF2 change
+080032cc disp_scan_step  # blank, light row 0x20000161 (0..13), advance; TIM1 cb every 2nd update
+08003aec disp_blank  # all 9 display pins analog/high-Z, latches high
+08003b24 coil_error_indicate  # once: reset indicators, hidden indication 0x10, 0x14B=1, 0xF0=0x12
+08003b50 disp_show_levels  # state 1: all on, bars as levels, WS2812 selector bars, 100 slow ticks
+08003b94 disp_boot_anim_start  # state 5: power-on runner animation over the 4 bars, 100 slow ticks
+08003bf0 disp_show_status  # state 3 (arg = timeout in 5-main-tick units), low/empty blink
+08003c60 disp_lamp_test  # every LED group to its full mask
+08003d00 empty_handler_3d00  # L?; bare bx lr, no readable caller (SVC_Handler or another empty handler)
+08003d02 SysTick_Handler  # L (10-byte slot, cannot be replaced); calls hidden HAL_IncTick
+08003d0c SystemInit  # L; CMSIS: ICSCR = HSI 8 MHz + factory trim from 0x1FFF0F04, VTOR = 0x08000000
+08003d38 TIM14_IRQHandler  # C; HAL_TIM_IRQHandler(&htim14)
+08003d48 TIM1_BRK_UP_TRG_COM_IRQHandler  # C; HAL_TIM_IRQHandler(&htim1)
+08003d58 TIM_Base_SetConfig  # L
+08003dc8 __ARM_common_switch8  # L; armcc byte switch helper
+08003de4 __scatterload_copy  # L
+08003df2 __scatterload_null  # L
+08003df4 __scatterload_zeroinit  # L; used by the region table at 08005a5c for .bss
+08003e04 coilB_duty_update  # duty = target(0x108)*100/measured(0xC8), clamp 50..100 -> 0x10B
+08003e48 coilC_duty_update  # duty = target(0x112)*100/measured(0x114), clamp 50..100 -> 0x117
+08003e8c coilA_duty_update  # duty = target(0xFE)*100/measured(0xC6), clamp 50..100 -> 0xF9
+08003ed0 coilB_pwm_tick  # software PWM tick, PA3: 100-step period, gate low while cnt <= duty
+08003f68 coilC_pwm_tick  # software PWM tick, PA1
+08004000 coilA_pwm_tick  # software PWM tick, PA6
+08004098 pwm_start_puff  # all 3 PWM channels to 95 %, set firing flag 0xF6
+08004138 coils_all_off  # clear PWM flags and firing flag; PA6, PA3, PA1 high (off)
+08004184 disp_slow_tick  # every 10 main ticks: run states 1 and 5, maybe start battery-row blink
+08004394 leds_sweep_tick  # colour-sweep effect step, once per main-loop slow tick while mode == 6
+080044e4 disp_status_tick  # every 5 main ticks: state-3 timeout
+0800451c delay_loop  # busy-wait n x 7 cycles (+9); n = 5 between wire bytes
+0800452c disp_off  # clear groups + state machine, blank pins, lock 1->2
+080045a0 disp_poweron_tick  # main tick while booting: tick 6 -> boot animation, 720 -> done + off
+080045dc pa5_analog  # coil0 sense -> analog (MODER=11)
+080045f0 pa5_input  # coil0 sense -> input
+08004604 pa5_nopull  # coil0 sense: no pull
+08004618 pa5_pullup  # coil0 sense: pull-up
+0800463c pa4_analog  # coil1 sense -> analog
+08004650 pa4_input  # coil1 sense -> input
+08004664 pa4_nopull  # coil1 sense: no pull
+08004678 pa4_pullup  # coil1 sense: pull-up
+0800469c pa2_analog  # coil2 sense -> analog
+080046ae pa2_input  # coil2 sense -> input
+080046c0 pa2_nopull  # coil2 sense: no pull
+080046d2 pa2_pullup  # coil2 sense: pull-up
+080046f4 adc_init  # C; MX_ADC_Init: ADC clock, calibrate(&hadc), Init fields, HAL_ADC_Init(&hadc)
+08004770 leds_fx_stop  # reset effect, mode 0, display hook, period 10, PB0 high
+080047a8 main_init  # board init at boot (EXTI29/LPTIM1, timers, ADC, IWDG 2.9 s, warm/cold restore); falls into the main loop
+0800493a main_loop  # top of the main loop (loop-back target of the "bl" at 0x080057fa); one pass = watchdog, 100-tick work, draw/sleep state machine
+08005850 draw_release  # clear puff request 0xEB, draw counter 0x160, 0xEF
+0800586c leds_fx_reset  # hidden hook, then clear effect counters 0x141/142/145/147/154/155/156
+080058b0 ws_tx_bit  # (bit): ws_tx_bit1 or ws_tx_bit0
+080058c4 ws_tx_byte  # (v): 8 wire bits; 0x00/0xFF/0xD0/0xC0/0x48 hand-coded, else bit 0 first
+080059c8 AHBPrescTable  # L; 16 words, followed by APBPrescTable (8 words) and the HSI frequency table
+08005a48 hsi_freq_table  # L; 4, 8, 16, 22.12, 24 MHz, indexed by ICSCR.HSI_FS (local const of GetSysClockFreq)
+08005a5c region_table  # L; scatter-load table: .data (compressed) and .bss

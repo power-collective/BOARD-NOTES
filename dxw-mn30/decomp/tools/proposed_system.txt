@@ -1,0 +1,86 @@
+# system module: proposed names.  L = library code (Puya HAL / CMSIS / ARM runtime), left in asm.
+#                                  C = application code ported to src/system.c.
+# functions
+0800180c HAL_LPTIM_Init  # L; Lock +0xC, State +0xD, CFGR &= ~(PRESC|PRELOAD) | Prescaler | UpdateMode; called from hidden code
+0800184c HAL_LPTIM_MspInit  # L; weak, empty
+08001850 HAL_MspInit  # C; SYSCFG + PWR clock enable; called from hidden code (HAL_Init)
+08001894 HAL_NVIC_EnableIRQ  # L
+080018ac HAL_NVIC_SetPriority  # L; -> NVIC_SetPriority 08002e74
+080018c0 HAL_PWR_EnterSTOPMode  # L; PWR_CR1.LPR, SCR.SLEEPDEEP, WFI or SEV/WFE/WFE
+08001914 HAL_RCCEx_PeriphCLKConfig  # L; RCC_CCIPR PVDSEL/COMP1SEL/COMP2SEL/LPTIMSEL; called from hidden code
+0800198c HAL_RCC_ClockConfig  # L; flash latency, HPRE, SW, PPRE; then SystemCoreClock + HAL_InitTick; called from hidden code
+08001b48 HAL_RCC_GetSysClockFreq  # L; HSI table 08005a48 / HSIDIV, HSE 24 MHz, LSI 32768, LSE 32768
+08001bd8 HAL_RCC_OscConfig  # L; called from hidden code (SystemClock_Config)
+08002068 HAL_ResumeTick  # L; SysTick CTRL |= TICKINT
+0800207c HAL_SYSTICK_Config  # L; LOAD = ticks-1, SysTick prio 3, VAL = 0, CTRL = 7; called from hidden code
+080020b4 HAL_SuspendTick  # L; SysTick CTRL &= ~TICKINT
+080020c8 HAL_TIMEx_BreakCallback  # L; weak, empty
+080020ca HAL_TIMEx_CommutCallback  # L; weak, empty
+080020cc HAL_TIM_Base_Init  # L; called from hidden code for htim1 and htim14
+08002104 HAL_TIM_Base_MspInit  # C; TIM1+TIM14 clocks, IRQ13 + IRQ19 enabled at priority 0
+08002168 HAL_TIM_Base_Start_IT  # L
+08002192 HAL_TIM_IC_CaptureCallback  # L; weak, empty
+08002194 HAL_TIM_IRQHandler  # L
+0800235c HAL_TIM_OC_DelayElapsedCallback  # L; weak, empty
+0800235e HAL_TIM_PWM_PulseFinishedCallback  # L; weak, empty
+08002360 HAL_TIM_PeriodElapsedCallback  # C; TIM1: tick count, coil PWM steps, display/UI every 2nd update; TIM14: coil sense-pin trip check
+080024ac HAL_TIM_TriggerCallback  # L; weak, empty
+080024ae HardFault_Handler  # L; nop; b .
+08002918 LPTIM1_IRQHandler  # C; hidden LPTIM IRQ body(&hlptim)
+08002de4 NMI_Handler  # L?; bare bx lr, no readable caller (name from link order, unconfirmed)
+08002de8 NVIC_EnableIRQ  # L; CMSIS static copy used by HAL_TIM_Base_MspInit
+08002dfc NVIC_SetPriority  # L; CMSIS static copy used by HAL_TIM_Base_MspInit
+08002e74 NVIC_SetPriority_hal  # L; CMSIS static copy used by HAL_NVIC_SetPriority / HAL_SYSTICK_Config
+08002eec PendSV_Handler  # L?; bare bx lr, no readable caller (name from link order, unconfirmed)
+080031f8 SVC_Handler  # L?; bare bx lr, no readable caller (SVC_Handler is this or 08003d00, unconfirmed)
+080031fc sys_sleep_until_wake  # C; STOP-mode loop: ADC/LPTIM off, STOP+WFI, IWDG refresh, wake on PF3 high / PF1 or PF2 change
+08003d00 empty_handler_3d00  # L?; bare bx lr, no readable caller (SVC_Handler or another empty handler)
+08003d02 SysTick_Handler  # L (10-byte slot, cannot be replaced); calls hidden HAL_IncTick
+08003d0c SystemInit  # L; CMSIS: ICSCR = HSI 8 MHz + factory trim from 0x1FFF0F04, VTOR = 0x08000000
+08003d38 TIM14_IRQHandler  # C; HAL_TIM_IRQHandler(&htim14)
+08003d48 TIM1_BRK_UP_TRG_COM_IRQHandler  # C; HAL_TIM_IRQHandler(&htim1)
+08003d58 TIM_Base_SetConfig  # L
+08003dc8 __ARM_common_switch8  # L; armcc byte switch helper
+08003de4 __scatterload_copy  # L
+08003df2 __scatterload_null  # L
+08003df4 __scatterload_zeroinit  # L; used by the region table at 08005a5c for .bss
+080046f4 adc_init  # C; MX_ADC_Init: ADC clock, calibrate(&hadc), Init fields, HAL_ADC_Init(&hadc)
+# constant data
+080059c8 AHBPrescTable  # L; 16 words, followed by APBPrescTable (8 words) and the HSI frequency table
+08005a48 hsi_freq_table  # L; 4, 8, 16, 22.12, 24 MHz, indexed by ICSCR.HSI_FS (local const of GetSysClockFreq)
+08005a5c region_table  # L; scatter-load table: .data (compressed) and .bss
+# RAM
+200000c0 SystemCoreClock  # u32, .data
+20000194 uwTickPrio  # u32, .data, passed to HAL_InitTick
+2000019c hiwdg  # IWDG_HandleTypeDef: IWDG, PR=3 (/32), RLR=3000 (set in main)
+200001a8 hlptim  # LPTIM_HandleTypeDef (16 bytes)
+200001b8 htim1  # TIM_HandleTypeDef for TIM1 (64 bytes)
+200001f8 htim14  # TIM_HandleTypeDef for TIM14 (64 bytes)
+20000238 hadc  # ADC_HandleTypeDef
+200000cc g_tim1_ticks  # u8, +1 per TIM1 update
+200000cf g_disp_div  # u8, TIM1 update /2 divider for display + UI pass
+200000e2 g_pf1_level  # u8, PF1 level last seen by the main loop; sleep wakes when PF1 differs
+20000128 g_btn_level  # u8, PF2 (button) level last seen; sleep wakes when PF2 differs
+200000f2 g_ch1_on  # u8, ==1: output PA6 (sense PA5) driven
+200000f3 g_ch2_on  # u8, ==1: output PA3 (sense PA4) driven
+200000f4 g_ch3_on  # u8, ==1: output PA1 (sense PA2) driven
+200000f5 g_fault_show  # u8, set to 10 on a sense trip
+200000f6 g_output_active  # u8, nonzero while the output stage runs (gates the TIM1 steps and the TIM14 check)
+200000fc g_ch1_fault  # u8, set to 5 on a PA5 trip
+20000107 g_ch2_fault  # u8, set to 5 on a PA4 trip
+20000110 g_ch3_fault  # u8, set to 5 on a PA2 trip
+200007f9 g_out_mask  # u8 (outside .data/.bss), bit0/1/2 = channels 1/2/3 stepped on each TIM1 update
+200007fa g_fault_mask  # u8 (outside .data/.bss), bit0/1/2 = channel 1/2/3 sense trip
+# hidden entry points (named from how the readable code uses them)
+080000f4 hid_udiv  # r0 = HSI table value, r1 = 1 << HSIDIV, r0 used as the quotient (GetSysClockFreq)
+080001b4 hid_scatter_decompress  # handler of the .data entry in the region table at 08005a5c (32 bytes -> 412 bytes)
+080002a0 hid_error_handler  # no args; called when a HAL init returns non-zero status
+080002a4 hid_sleep_prep_b  # no args; called once per sleep pass before SysTick is suspended
+080005ac hid_sleep_prep_a  # called once per sleep pass right after the LPTIM is disabled; no argument set up (r0/r1 leftovers)
+08000e88 hid_adc_calibrate  # r0 = &hadc (only Instance set), status checked -> HAL_ADCEx_Calibration_Start pattern
+080010dc hid_adc_init  # r0 = &hadc with Init filled; status ignored -> HAL_ADC_Init
+080016d4 hid_get_tick  # no args; r0 = ms tick, compared against 5000 timeouts in HAL_RCC_* -> HAL_GetTick
+08001738 hid_iwdg_refresh  # r0 = &hiwdg, once per wake -> HAL_IWDG_Refresh
+08001748 hid_inc_tick  # no args, from SysTick_Handler -> HAL_IncTick
+0800177c hid_init_tick  # r0 = uwTickPrio, after SystemCoreClock update -> HAL_InitTick
+080017de hid_lptim_irq_handler  # r0 = &hlptim, from LPTIM1_IRQHandler -> HAL_LPTIM_IRQHandler

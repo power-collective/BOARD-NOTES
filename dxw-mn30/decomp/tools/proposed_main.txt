@@ -1,0 +1,114 @@
+080047a8 main_init  # board init at boot (EXTI29/LPTIM1, timers, ADC, IWDG 2.9 s, warm/cold restore); falls into the main loop
+0800493a main_loop  # top of the main loop (loop-back target of the "bl" at 0x080057fa); one pass = watchdog, 100-tick work, draw/sleep state machine
+2000019c g_hiwdg  # IWDG handle {0x40003000, /32, 3000}
+20000120 g_hexti  # EXTI handle (line 29, LPTIM1 wake-up)
+20000298 g_exti_cfg  # EXTI config {Line 0x0100001D, Mode interrupt}
+200000cc g_tick  # ++ per TIM1 tick (ISR); main does its work every 100
+200000cd g_div10  # /10 divider: slow work every 1000 ticks
+200000ce g_div5  # /5 divider: blink engine every 500 ticks
+20000134 g_spin  # 0..6 rotating counter, never read elsewhere
+2000013c g_ready  # 0 during the power-on intro, 1 after
+20000133 g_vbat_ok  # intro on charger: latched when vbat >= 3200 mV
+20000104 g_vref_raw  # u16 ADC count of VREFINT
+200000d8 g_vbat_mv  # u16 4914000 / vref_raw (mV)
+200000de g_vbat_load_mv  # u16 vbat measured while firing
+200000da g_batt_level  # 188 at boot, 0 = empty (no fire); <=10 starts the warning blink
+200000ca g_sense_raw  # u16 last sense-pin ADC count
+200000c6 g_senseA_mv  # u16 coil A sense voltage while firing
+200000c8 g_senseB_mv  # u16 coil B sense voltage while firing
+20000114 g_senseC_mv  # u16 coil C sense voltage while firing
+200000fe g_targetA  # u16 coil A target (hidden code writes); 0 = refuse
+20000108 g_targetB  # u16 coil B target
+20000112 g_targetC  # u16 coil C target
+200000fc g_statA  # coil A check: 5 short/fault, 10 ok, 30 open
+20000107 g_statB  # coil B check status
+20000110 g_statC  # coil C check status
+200000fa g_onA  # coil A PWM on-time steps this period (1 = sample now)
+2000010c g_onB  # coil B on-time steps
+20000118 g_onC  # coil C on-time steps
+20000106 g_measA  # coil A sense sampled: recompute duty
+2000010f g_measB  # coil B sense sampled
+2000011b g_measC  # coil C sense sampled
+200000f2 g_pwmA  # coil A may be driven by the PWM interrupt
+200000f3 g_pwmB  # coil B PWM enable
+200000f4 g_pwmC  # coil C PWM enable
+200000f6 g_firing  # PWM running
+20000130 g_coiltimeA  # slow ticks fired, coil A
+20000131 g_coiltimeB  # slow ticks fired, coil B
+20000132 g_coiltimeC  # slow ticks fired, coil C
+200000dc g_firetime  # u16 slow ticks fired, any coil
+200000eb g_draw  # 2 = draw detected (ISR), 0 = none
+200000ec g_session  # 2 = inside a draw session
+200000ed g_puff_len  # slow ticks into the draw (cap 150); 80 = cut-off
+200000d2 g_puff_lock  # set at cut-off (cleared again at once by fn_08004770)
+200000ef g_draw_inhibit  # 1 at boot: draw ignored until released
+200000f0 g_err_hold  # slow-tick countdown, draw ignored while non-zero
+2000014b g_err_show  # fault display active
+200000f5 g_fault_cnt  # 100-tick countdown; at 1 -> fault display
+200000f1 g_awake  # slow-tick countdown keeping the board awake
+200000e1 g_idle_cnt  # 100-tick counter; at 40 -> PB1 low
+200000ea g_chg_poll  # 100-tick counter; at 40 -> charger poll
+200000e9 g_chg_recheck  # poll the charger on the next idle pass
+200000e2 g_chg  # 1 = charging (set by hidden code)
+200000e3 g_chg_state  # charger sub-state (1 + e4==0 allows sleep while charging)
+200000e4 g_chg_disp  # charger display countdown (100 on any click decode)
+200000e6 g_uptime  # u16 slow ticks
+200000ee g_warm_boot  # booted through the warm (mid-draw reset) path
+200000d3 g_boot_pa5_lo  # GPIO snapshot at boot (unused)
+200000d5 g_boot_pa5_hi  # GPIO snapshot at boot (unused)
+200000d4 g_boot_pa4_lo  # GPIO snapshot at boot (unused)
+200000d6 g_boot_pa4_hi  # GPIO snapshot at boot (unused)
+2000012e g_btn_released  # a short press was released (click pending)
+2000012f g_btn_release_wait  # slow ticks since that release; decode at 3
+2000012b g_btn_click_win  # slow ticks since the first click; forget at 35
+2000011e g_lock2  # set/cleared with g_lock by the long hold
+2000011f g_lock  # child lock (2.8 s hold toggles)
+20000135 g_stealth  # 3 clicks toggle (LED-off mode)
+2000011c g_adj_ind  # 2 = level B just changed, 3 = level C (50 slow ticks)
+2000011d g_adj_timer  # timer for g_adj_ind
+20000172 g_blink_cnt  # blink steps left
+20000173 g_blink_div  # blink divider
+20000174 g_blink_period  # blink period (in 500-tick steps)
+20000176 g_blink_plain  # blink mode: segments 178/179
+20000187 g_blink_plain3  # blink mode: segments 177/178/179
+20000188 g_blink_fault  # blink mode: faulty coil groups
+20000189 g_blink_adjust  # blink mode: changed level bar
+2000018b g_blink_warn  # blink mode: battery / coil warning
+2000018c g_session_18c  # cleared at each draw session start (meaning unknown)
+2000018d g_after_fire  # set when a draw ends with the firing display up
+200007f0 g_warm_magic  # u32 0x5555AAAA; survives reset
+200007fc g_warm_magic_inv  # u32 0xAAAA5555
+200007f4 g_levelB  # 0..3, coil B (PA3) level, bar on LEDs 4-7 (survives warm reset)
+200007f5 g_levelC  # 0..3, coil C (PA1) level, bar on LEDs 0-3
+200007f6 g_coil_lifeA  # 100 at cold boot; 0 -> warning (probably coil life %, hidden code)
+200007f7 g_coil_lifeB  # same, coil B
+200007f8 g_coil_lifeC  # same, coil C
+200007f9 g_coil_mask  # bit0 A (PA6), bit1 B (PA3), bit2 C (PA1); 1 at cold boot
+200007fa g_coil_faults  # per-coil fault bits, drive the fault blink
+08001760 hid_boot_init0  # first boot call, no args
+08000604 hid_boot_init1  # second boot call, no args
+080003a0 hid_boot_init2  # third boot call, no args
+080006b0 hid_boot_init3  # fourth boot call, no args
+08000580 hid_boot_init4  # fifth boot call, no args
+08001400 hid_exti_set_config  # (handle, &cfg): HAL_EXTI_SetConfigLine shape
+080016e0 hid_iwdg_init  # (&hiwdg) -> status
+08001738 hid_iwdg_refresh  # (&hiwdg), every loop pass and every sleep round
+080002a0 hid_error_handler  # called on a failed init
+080013d4 hid_delay_ms  # (n): 10 at boot, 2 after wake, 2 in the button debounce
+08000718 hid_delay_us  # (n): 15 after a sense sample, 35/40 in the coil checks
+08000c40 hid_adc_read  # (channel) -> raw count; 12 = VREFINT
+08000cf8 hid_adc_read_fire  # (channel) -> raw count, used while firing (12, 5, 4, 2)
+08000a90 hid_coilA_fire_tick  # every slow tick of firing, coil A (no args)
+08000abc hid_coilB_fire_tick  # same, coil B
+08000ae8 hid_coilC_fire_tick  # same, coil C
+08000e60 hid_coilA_after_check  # after the coil A check, before targetA is tested
+08000da8 hid_coilB_after_check  # after the coil B check
+08000e04 hid_coilC_after_check  # after the coil C check
+08000750 hid_batt_update  # before vbat_mv is tested; charger poll
+08000778 hid_batt_update2  # follows hid_batt_update
+0800035c hid_sleep_enter  # just before the sleep loop
+08000378 hid_sleep_exit  # just after the sleep loop
+08000b40 hid_pb1_off_hook  # right after PB1 is driven low on idle
+080009e8 hid_notify_09e8  # (4) stealth on, (16) lock / low battery
+08000a20 hid_notify_0a20  # (20) on each level change
+08000a58 hid_notify_0a58  # (16) fault display, puff cut-off

@@ -1,0 +1,83 @@
+08002688 disp_pb8_out  # PB8 MODER=01 (output)
+080026a8 disp_pb8_hi  # PB8 output, high (anode)
+080026bc disp_pb8_lo  # PB8 output, low (cathode)
+080026d0 disp_pb6_out  # PB6 MODER=01
+080026f4 disp_pb6_hi  # PB6 output, high
+08002708 disp_pb6_lo  # PB6 output, low
+0800271c disp_pb5_out  # PB5 MODER=01
+08002740 disp_pb5_hi  # PB5 output, high
+08002754 disp_pb5_lo  # PB5 output, low
+08002768 disp_pb4_out  # PB4 MODER=01
+0800278c disp_pb4_hi  # PB4 output, high
+080027a0 disp_pb4_lo  # PB4 output, low
+080027b4 disp_pb3_out  # PB3 MODER=01
+080027d4 disp_pb3_hi  # PB3 output, high
+080027e8 disp_pb3_lo  # PB3 output, low
+080027fc disp_pa15_out  # PA15 MODER=01
+0800281c disp_pa15_hi  # PA15 output, high
+0800282e disp_pa15_lo  # PA15 output, low
+08002840 disp_pa11_out  # PA11 MODER=01
+08002864 disp_pa11_hi  # PA11 output, high
+08002876 disp_pa11_lo  # PA11 output, low
+08002888 disp_pa9_out  # PA9 MODER=01
+080028ac disp_pa9_hi  # PA9 output, high
+080028be disp_pa9_lo  # PA9 output, low
+080028d0 disp_pa8_out  # PA8 MODER=01
+080028f4 disp_pa8_hi  # PA8 output, high
+08002906 disp_pa8_lo  # PA8 output, low
+08003aec disp_blank  # all 9 display pins analog/high-Z, latches high
+080032cc disp_scan_step  # blank, light row 0x20000161 (0..13), advance; TIM1 cb every 2nd update
+08003120 disp_clear_groups  # zero 0x20000172..0x2000018B, blink half-period 0x174 = 5
+08003c60 disp_lamp_test  # every LED group to its full mask
+0800452c disp_off  # clear groups + state machine, blank pins, lock 1->2
+08003b50 disp_show_levels  # state 1: all on, bars as levels, WS2812 selector bars, 100 slow ticks
+08003b94 disp_boot_anim_start  # state 5: power-on runner animation over the 4 bars, 100 slow ticks
+08003bf0 disp_show_status  # state 3 (arg = timeout in 5-main-tick units), low/empty blink
+08004184 disp_slow_tick  # every 10 main ticks: run states 1 and 5, maybe start battery-row blink
+080044e4 disp_status_tick  # every 5 main ticks: state-3 timeout
+080045a0 disp_poweron_tick  # main tick while booting: tick 6 -> boot animation, 720 -> done + off
+08000750 hid_batt_refresh_a  # void(void), always called right before 0x08000778; here when 0x200000DA == 0xBC (tentative name)
+08000778 hid_batt_refresh_b  # void(void), always called right after 0x08000750 (tentative name)
+20000135 g_disp_lock  # >1: scan only blanks; 1 -> 2 on display off; toggled by triple click
+20000161 g_disp_step  # scan step 0..13
+20000162 g_disp_enable  # 0: scan parked at step 0, dark
+2000016d g_disp_state  # 0 off, 1 levels, 2 firing, 3 status, 5 power-on animation
+2000016e g_disp_ticks  # ticks spent in current state
+2000016f g_disp_timeout  # state length in ticks
+20000170 g_disp_170  # only ever cleared
+20000171 g_disp_sweeps  # power-on animation: completed runner sweeps (3)
+20000172 g_disp_blink_left  # blink toggles left
+20000173 g_disp_blink_cnt  # blink sub-counter (5-main-tick units)
+20000174 g_disp_blink_half  # blink half-period, units of 5 main ticks (5 default, 10 battery)
+20000175 g_disp_175  # written 0 only
+20000176 g_disp_blink_batt  # blink request: battery bar 0x178 + 0x179
+20000177 g_seg_batt_a  # 5 LEDs, cathode PA11, anodes PB8 PB6 PB5 PB4 PB3 (battery group)
+20000178 g_seg_batt_bar  # battery bar, cathode PA15, anodes PB4 PB3 PA11 PA9 PA8; level 0x200000DA
+20000179 g_seg_batt_b  # flag: 3 LEDs, cathode PA11, anodes PA15 PA9 PA8 (battery group)
+2000017a g_seg_ch1_a  # 7 LEDs, cathode PB8, anodes PB6 PB5 PB4 PB3 PA15 PA11 PA9 (channel 1 icon)
+2000017b g_seg_ch1_bar  # channel 1 bar, cathode PB6, anodes PB8 PB5 PB4 PB3 PA15; level 0x200007F6
+2000017c g_seg_ch1_b  # flag: 3 LEDs, cathode PB6, anodes PA11 PA9 PA8 (channel 1 icon)
+2000017d g_seg_ch2_a  # 5 LEDs, cathode PB4, anodes PB8 PB6 PB5 PB3 PA15 (channel 2 icon)
+2000017e g_seg_ch2_bar  # channel 2 bar: b0-1 cathode PB3 -> PA11 PA9, b2-4 cathode PA15 -> PB8 PB6 PB5; level 0x200007F7
+2000017f g_seg_ch2_b  # flag: 2 LEDs, cathode PB4, anodes PA11 PA9 (channel 2 icon)
+20000180 g_seg_sel_a_fix  # flag: 4 LEDs, cathode PA8, anodes PB8 PB6 PB5 PB4
+20000181 g_seg_sel_a  # flag: 1 of 4 LEDs, cathode PA8, anode PB3/PA15/PA11/PA9 by 0x200007F4
+20000182 g_seg_ch3_a  # 5 LEDs, cathode PB5, anodes PB8 PB6 PB4 PB3 PA15 (channel 3 icon)
+20000183 g_seg_ch3_bar  # channel 3 bar, cathode PB3, anodes PB8 PB6 PB5 PB4 PA15; level 0x200007F8
+20000184 g_seg_ch3_b  # flag: 2 LEDs, cathode PB5, anodes PA11 PA9 (channel 3 icon)
+20000185 g_seg_sel_b_fix  # flag: 4 LEDs, cathode PA9, anodes PB8 PB6 PB5 PB4
+20000186 g_seg_sel_b  # flag: 1 of 4 LEDs, cathode PA9, anode PB3/PA15/PA11/PA8 by 0x200007F5
+20000187 g_disp_blink_batt_all  # blink request: 0x177 + 0x178 + 0x179 (no readable writer of 1)
+20000188 g_disp_blink_fault  # blink request: channel icons with 0x200007FA fault bits (no readable writer of 1)
+20000189 g_disp_blink_sel  # blink request: selector 0x181/0x186 (no readable writer of 1)
+2000018a g_disp_bars_raw  # 1: bar bytes are raw LED masks; else each bar shows one LED for its level
+2000018b g_disp_blink_low  # blink request: bars at level 0, battery bar if <= 10
+2000018d g_disp_18d  # set by main at end of firing (state 2); fn_08004394 then enters state 3
+200000da g_batt_level  # battery level shown on bar 0x178 (thresholds 10/25/50/75); 0xBC = not measured
+200007f4 g_sel_ch2  # channel-2 setting 0..3 (selector A, WS2812 bar A); warm-reset persistent
+200007f5 g_sel_ch3  # channel-3 setting 0..3 (selector B, WS2812 bar B); warm-reset persistent
+200007f6 g_level_ch1  # channel-1 level 0..100 (bar 0x17B); 100 on cold boot; warm-reset persistent
+200007f7 g_level_ch2  # channel-2 level 0..100 (bar 0x17E)
+200007f8 g_level_ch3  # channel-3 level 0..100 (bar 0x183)
+2000013c g_boot_done  # 1 once the power-on display sequence (fn_080045a0) is over
+2000013e g_boot_ticks  # u16 main ticks since power-on

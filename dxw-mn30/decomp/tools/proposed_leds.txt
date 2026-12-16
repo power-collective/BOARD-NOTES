@@ -1,0 +1,27 @@
+08002ef0 leds_all_off  # PB0 low, all codes 0, send frame (IRQs off), reset effect state
+08002f18 leds_show_levels  # (a, b): bar a on LEDs 4..4+a, bar b on LEDs 0..b in palette[5]; send frame
+08003000 leds_sweep_start  # all off, then mode 6 (colour sweep) with 10 slow ticks per step
+0800301c leds_pb0_set  # GPIOB BSRR = 1 (PB0 high; idle level, LED path off?); also called from the hidden region
+08003028 leds_pb0_clear  # GPIOB BRR = 1 (PB0 low) before an LED frame, unless 0x20000135 > 1
+08003040 leds_fill  # (from, to, val): g_led_codes[from..to] = val
+0800305c leds_tx_frame  # send 8 LEDs x 3 wire bytes from g_led_codes; display step after LED 4
+080030cc ws_tx_bit0  # PA7 wire 0 bit: high 7 cycles (292 ns), NOP-timed
+080030f0 ws_tx_bit1  # PA7 wire 1 bit: high 16 cycles (667 ns), NOP-timed
+0800451c delay_loop  # busy-wait n x 7 cycles (+9); n = 5 between wire bytes
+08004394 leds_sweep_tick  # colour-sweep effect step, once per main-loop slow tick while mode == 6
+08004770 leds_fx_stop  # reset effect, mode 0, display hook, period 10, PB0 high
+0800586c leds_fx_reset  # hidden hook, then clear effect counters 0x141/142/145/147/154/155/156
+080058b0 ws_tx_bit  # (bit): ws_tx_bit1 or ws_tx_bit0
+080058c4 ws_tx_byte  # (v): 8 wire bits; 0x00/0xFF/0xD0/0xC0/0x48 hand-coded, else bit 0 first
+2000014c g_led_codes  # u8[8] colour code 0..7 per LED (bit0/1/2 -> wire byte 0/1/2 on)
+20000140 g_led_mode  # u8, 6 = colour-sweep effect running, 0 = none
+20000141 g_led_fx_tick  # u8 slow-tick counter of the sweep (parked at 11 after the last colour, ends at 22)
+20000154 g_led_fx_last  # u8, 1 while the sweep shows its last colour (phase 6)
+20000155 g_led_fx_phase  # u8 sweep colour index 0..6
+20000156 g_led_fx_pos  # u8 sweep LED position 0..4 (pos and pos+4 painted)
+20000157 g_led_palette  # u8[7] colour codes of the sweep (initialised .data)
+2000015c g_led_bar_colour  # = g_led_palette[5], colour of the level bars
+2000015e g_led_fx_period  # u8 slow ticks per sweep step (always set to 10)
+200007f4 g_level_a  # u8 0..3 setting shown as a bar on LEDs 4..7 (non-zeroed RAM, survives warm reset)
+200007f5 g_level_b  # u8 0..3 setting shown as a bar on LEDs 0..3 (non-zeroed RAM)
+08000c00 hid_leds_reset_hook  # no args, r0 unused; only call is at the start of leds_fx_reset

@@ -1,5 +1,12 @@
 # DXW-MN30 B V1.3 — PY32F030 vape controller
 
+> **2026-12: superseded in parts by the full decompilation.** See `MN30_BOARD.md` (pinout, behaviour,
+> corrections table) and `decomp/` (rebuildable asm + C, emulator-checked). In short: the charlieplex
+> uses **9 pins / 68 LEDs** (adds PB3–PB6, PB8); there is no 7-segment font in use; the WS2812 sends
+> **24 bits per LED** MSB-first from a 3-bit colour code (T0H/T1H = 292/667 ns); PB0 looks like the
+> WS2812 enable; flash appears to be **24 KB**, not 64 KB. The sections below are kept as the
+> original record.
+
 Date code 20250307. Re-analysed 2026-09-22 with a live target on a Black Magic
 Probe (`/dev/cu.usbmodem1101`). Supersedes the 2025-12 static-only work in
 `../../firmware-reversing/dxw-mn30/` — see **Corrections** below, the old

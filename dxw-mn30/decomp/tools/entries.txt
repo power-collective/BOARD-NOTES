@@ -1,0 +1,34 @@
+# Function entry points that no readable code reaches by a direct call.
+# 1. called from the hidden region (observed in ../boot_trace.jsonl.gz: bl with LR = caller+4)
+0800180c
+08001850
+080018ac
+08001914
+0800198c
+08001bd8
+0800207c
+080020cc
+0800301c
+08003d0c   # called from the hidden C startup (LR 0x080000DD): main
+08003df4   # __scatterload_zeroinit (region table at 0x08005A5C)
+080047a8
+# 2. HardFault vector, recovered by provoking a fault (../SDK_PROTECTION.md)
+080024ae
+# 3. found by seeding code gaps (start of a gap after alignment padding): IRQ handlers and
+#    other functions whose callers are in the hidden region
+080020c8
+08002192
+080026a8
+08002708
+08002754
+08002d0c
+08002eec
+080031f8
+08003d02
+08003d38
+08003de4
+08003ed0
+08002918   # push {r4,lr}; r0 = &handle; bl <hidden>; pop -- IRQ-handler shape, no readable caller
+08003d48   # the same shape
+08002de4   # bare "bx lr" (empty handler / callback)
+08003df2   # bare "bx lr"

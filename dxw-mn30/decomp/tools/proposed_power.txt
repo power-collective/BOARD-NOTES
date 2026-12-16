@@ -1,0 +1,82 @@
+080024b4 button_debounce  # PF2 (active low) edge debounce with 2 ms re-check; press/release events, click count
+080025b8 button_hold_tick  # long-press: 28 ticks held -> hold, toggles power/lock state 0x11F
+08002928 coil1_check  # PA3 gate / PA4 sense: short (5) / open (30) / ratio check (5 or 10 OK)
+08002a6c coil2_check  # PA1 gate / PA2 sense: same as coil1_check
+08002bb0 coil0_check  # PA6 gate / PA5 sense: same as coil1_check
+08002cf4 low_battery_indicate  # clear 0xDA, reset indicators, hidden indication 0x10
+08002d0c draw_sensor_tick  # PF3 (active high) saturating counters; 50 ticks -> puff request / release
+08003b24 coil_error_indicate  # once: reset indicators, hidden indication 0x10, 0x14B=1, 0xF0=0x12
+08003e04 coil1_duty_update  # duty = target(0x108)*100/measured(0xC8), clamp 50..100 -> 0x10B
+08003e48 coil2_duty_update  # duty = target(0x112)*100/measured(0x114), clamp 50..100 -> 0x117
+08003e8c coil0_duty_update  # duty = target(0xFE)*100/measured(0xC6), clamp 50..100 -> 0xF9
+08003ed0 coil1_pwm_tick  # software PWM tick, PA3: 100-step period, gate low while cnt <= duty
+08003f68 coil2_pwm_tick  # software PWM tick, PA1
+08004000 coil0_pwm_tick  # software PWM tick, PA6
+08004098 pwm_start_puff  # all 3 PWM channels to 95 %, set firing flag 0xF6
+08004138 coils_all_off  # clear PWM flags and firing flag; PA6, PA3, PA1 high (off)
+080045dc pa5_analog  # coil0 sense -> analog (MODER=11)
+080045f0 pa5_input  # coil0 sense -> input
+08004604 pa5_nopull  # coil0 sense: no pull
+08004618 pa5_pullup  # coil0 sense: pull-up
+0800463c pa4_analog  # coil1 sense -> analog
+08004650 pa4_input  # coil1 sense -> input
+08004664 pa4_nopull  # coil1 sense: no pull
+08004678 pa4_pullup  # coil1 sense: pull-up
+0800469c pa2_analog  # coil2 sense -> analog
+080046ae pa2_input  # coil2 sense -> input
+080046c0 pa2_nopull  # coil2 sense: no pull
+080046d2 pa2_pullup  # coil2 sense: pull-up
+08005850 draw_release  # clear puff request 0xEB, draw counter 0x160, 0xEF
+200000c6 g_coil0_mv  # u16 coil0 sense voltage, mV (check and firing)
+200000c8 g_coil1_mv  # u16 coil1 sense voltage, mV
+20000114 g_coil2_mv  # u16 coil2 sense voltage, mV
+200000ca g_sense_raw  # u16 last sense-pin ADC raw
+20000104 g_vref_raw  # u16 VREFINT (ADC ch12) raw
+200000de g_vdd_mv  # u16 4914000/vref_raw = supply (battery) mV
+200000d8 g_vdd_mv_main  # u16 same formula, main-loop copy; cut-offs 3180 idle / 2550 firing
+20000138 g_check_ratio  # u16 coil node / VDD in per mille (fault if <= 935)
+200000fc g_coil0_state  # u8 check result: 5 short/low-R, 10 OK, 30 open
+20000107 g_coil1_state  # u8 check result
+20000110 g_coil2_state  # u8 check result
+200000fe g_coil0_target_mv  # u16 target voltage for the duty computation
+20000108 g_coil1_target_mv  # u16
+20000112 g_coil2_target_mv  # u16
+200000f9 g_coil0_duty  # u8 duty %, 50..100 (95 at puff start)
+2000010b g_coil1_duty  # u8
+20000117 g_coil2_duty  # u8
+200000f7 g_coil0_pwm_cnt  # u8 PWM tick counter 0..100
+2000010d g_coil1_pwm_cnt  # u8
+20000119 g_coil2_pwm_cnt  # u8
+200000f8 g_coil0_pwm_latch  # u8 duty latched for the current period
+2000010a g_coil1_pwm_latch  # u8
+20000116 g_coil2_pwm_latch  # u8
+200000fa g_coil0_measure  # u8 1 after 5 ON ticks: main loop samples the coil
+2000010c g_coil1_measure  # u8
+20000118 g_coil2_measure  # u8
+200000fb g_coil0_pwm_sub  # u8 ON-tick sub-counter (to 5)
+2000010e g_coil1_pwm_sub  # u8
+2000011a g_coil2_pwm_sub  # u8
+200000f2 g_coil0_on  # u8 coil on flag, TIM14 short watch active when 1
+200000f3 g_coil1_on  # u8
+200000f4 g_coil2_on  # u8
+200000f6 g_firing  # u8 1 while a puff is being fired
+200007f9 g_coil_sel  # u8 coil selection bitmask (1 PA6, 2 PA3, 4 PA1), 1..7, survives warm reset
+200007fa g_coil_fault  # u8 coil fault bitmask, same bit order
+20000128 g_btn_level  # u8 last PF2 level (1 = released)
+20000129 g_btn_pressed  # u8 debounced pressed
+2000012a g_btn_clicks  # u8 click count
+2000012b g_btn_click_window  # u8 ticks since first click (count dropped at 35)
+2000012c g_btn_hold_cnt  # u8 hold ticks (hold at 28, saturates at 100)
+2000012d g_btn_held  # u8 current press became a hold
+2000012e g_btn_release_evt  # u8 release (not a hold) event
+2000012f g_btn_release_cnt  # u8 ticks since release (click count evaluated at 3)
+2000011f g_power_on  # u8 toggled by the long press (power/lock state; inferred)
+2000015f g_draw_off_cnt  # u8 PF3-low ticks (saturating 250)
+20000160 g_draw_on_cnt  # u8 PF3-high ticks (saturating 250)
+200000eb g_puff_request  # u8 2 = draw detected, fire
+08000718 hid_delay_us  # 1 arg (35/40/15), short busy delay (inferred from use)
+080013d4 hid_delay_ms  # 1 arg (2/5/10), debounce and settle delay (inferred from use)
+08000c40 hid_adc_read  # 1 arg ADC channel (12 VREFINT, 2/4/5 sense), returns raw 12-bit
+08000cf8 hid_adc_read_fire  # same contract as hid_adc_read, used only while firing
+080009e8 hid_indicate_a  # 1 arg code (0x10, 4); start an indication after indicator reset
+08000a58 hid_indicate_b  # 1 arg code (0x10); indication on coil error / puff timeout

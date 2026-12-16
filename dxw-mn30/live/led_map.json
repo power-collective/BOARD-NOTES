@@ -1,0 +1,614 @@
+[
+{
+"anode": "PB6",
+"cathode": "PB8",
+"ram": "17a.0",
+"group": "ch1",
+"x": 1375,
+"y": 540,
+"src": "weak"
+},
+{
+"anode": "PB5",
+"cathode": "PB8",
+"ram": "17a.1",
+"group": "ch1",
+"x": 1467,
+"y": 664,
+"src": "weak"
+},
+{
+"anode": "PB4",
+"cathode": "PB8",
+"ram": "17a.2",
+"group": "ch1",
+"x": 1462,
+"y": 716,
+"src": "weak"
+},
+{
+"anode": "PB3",
+"cathode": "PB8",
+"ram": "17a.3",
+"group": "ch1",
+"x": 1471,
+"y": 770,
+"src": "weak"
+},
+{
+"anode": "PA15",
+"cathode": "PB8",
+"ram": "17a.4",
+"group": "ch1",
+"x": 1442,
+"y": 816,
+"src": "weak"
+},
+{
+"anode": "PA11",
+"cathode": "PB8",
+"ram": "17a.5",
+"group": "ch1",
+"x": 1425,
+"y": 867,
+"src": "weak"
+},
+{
+"anode": "PA9",
+"cathode": "PB8",
+"ram": "17a.6",
+"group": "ch1",
+"x": 1379,
+"y": 893,
+"src": "weak"
+},
+{
+"anode": "PB8",
+"cathode": "PB6",
+"ram": "17b.0",
+"group": "ch1",
+"x": 1334,
+"y": 580,
+"src": "strong"
+},
+{
+"anode": "PB5",
+"cathode": "PB6",
+"ram": "17b.1",
+"group": "ch1",
+"x": 1377,
+"y": 641,
+"src": "weak"
+},
+{
+"anode": "PB4",
+"cathode": "PB6",
+"ram": "17b.2",
+"group": "ch1",
+"x": 1392,
+"y": 708,
+"src": "weak"
+},
+{
+"anode": "PB3",
+"cathode": "PB6",
+"ram": "17b.3",
+"group": "ch1",
+"x": 1378,
+"y": 776,
+"src": "weak"
+},
+{
+"anode": "PA15",
+"cathode": "PB6",
+"ram": "17b.4",
+"group": "ch1",
+"x": 1336,
+"y": 832,
+"src": "weak"
+},
+{
+"anode": "PA11",
+"cathode": "PB6",
+"ram": "17c",
+"group": "ch1",
+"x": 1315,
+"y": 644,
+"src": "weak"
+},
+{
+"anode": "PA9",
+"cathode": "PB6",
+"ram": "17c",
+"group": "ch1",
+"x": 1318,
+"y": 724,
+"src": "weak"
+},
+{
+"anode": "PA8",
+"cathode": "PB6",
+"ram": "17c",
+"group": "ch1",
+"x": 1313,
+"y": 770,
+"src": "weak"
+},
+{
+"anode": "PB8",
+"cathode": "PB5",
+"ram": "182.0",
+"group": "ch3",
+"x": 1269,
+"y": 477,
+"src": "strong"
+},
+{
+"anode": "PB6",
+"cathode": "PB5",
+"ram": "182.1",
+"group": "ch3",
+"x": 1260,
+"y": 537,
+"src": "weak"
+},
+{
+"anode": "PB4",
+"cathode": "PB5",
+"ram": "182.2",
+"group": "ch3",
+"x": 1268,
+"y": 576,
+"src": "weak"
+},
+{
+"anode": "PB3",
+"cathode": "PB5",
+"ram": "182.3",
+"group": "ch3",
+"x": 1258,
+"y": 617,
+"src": "weak"
+},
+{
+"anode": "PA15",
+"cathode": "PB5",
+"ram": "182.4",
+"group": "ch3",
+"x": 1237,
+"y": 649,
+"src": "weak"
+},
+{
+"anode": "PA11",
+"cathode": "PB5",
+"ram": "184",
+"group": "ch3",
+"x": 1174,
+"y": 559,
+"src": "weak"
+},
+{
+"anode": "PA9",
+"cathode": "PB5",
+"ram": "184",
+"group": "ch3",
+"x": 1172,
+"y": 584,
+"src": "weak"
+},
+{
+"anode": "PB8",
+"cathode": "PB4",
+"ram": "17d.0",
+"group": "ch2",
+"x": 1231,
+"y": 742,
+"src": "strong"
+},
+{
+"anode": "PB6",
+"cathode": "PB4",
+"ram": "17d.1",
+"group": "ch2",
+"x": 1256,
+"y": 786,
+"src": "weak"
+},
+{
+"anode": "PB5",
+"cathode": "PB4",
+"ram": "17d.2",
+"group": "ch2",
+"x": 1263,
+"y": 831,
+"src": "weak"
+},
+{
+"anode": "PB3",
+"cathode": "PB4",
+"ram": "17d.3",
+"group": "ch2",
+"x": 1253,
+"y": 874,
+"src": "weak"
+},
+{
+"anode": "PA15",
+"cathode": "PB4",
+"ram": "17d.4",
+"group": "ch2",
+"x": 1227,
+"y": 908,
+"src": "weak"
+},
+{
+"anode": "PA11",
+"cathode": "PB4",
+"ram": "17f",
+"group": "ch2",
+"x": 1166,
+"y": 804,
+"src": "weak"
+},
+{
+"anode": "PA9",
+"cathode": "PB4",
+"ram": "17f",
+"group": "ch2",
+"x": 1165,
+"y": 832,
+"src": "weak"
+},
+{
+"anode": "PB8",
+"cathode": "PB3",
+"ram": "183.0",
+"group": "ch3",
+"x": 1212,
+"y": 514,
+"src": "strong"
+},
+{
+"anode": "PB6",
+"cathode": "PB3",
+"ram": "183.1",
+"group": "ch3",
+"x": 1215,
+"y": 550,
+"src": "weak"
+},
+{
+"anode": "PB5",
+"cathode": "PB3",
+"ram": "183.2",
+"group": "ch3",
+"x": 1217,
+"y": 576,
+"src": "weak"
+},
+{
+"anode": "PB4",
+"cathode": "PB3",
+"ram": "183.3",
+"group": "ch3",
+"x": 1211,
+"y": 601,
+"src": "weak"
+},
+{
+"anode": "PA15",
+"cathode": "PB3",
+"ram": "183.4",
+"group": "ch3",
+"x": 1192,
+"y": 626,
+"src": "weak"
+},
+{
+"anode": "PA11",
+"cathode": "PB3",
+"ram": "17e.0",
+"group": "ch2",
+"x": 1190,
+"y": 769,
+"src": "weak"
+},
+{
+"anode": "PA9",
+"cathode": "PB3",
+"ram": "17e.1",
+"group": "ch2",
+"x": 1208,
+"y": 794,
+"src": "weak"
+},
+{
+"anode": "PB8",
+"cathode": "PA15",
+"ram": "17e.2",
+"group": "ch2",
+"x": 1224,
+"y": 826,
+"src": "strong"
+},
+{
+"anode": "PB6",
+"cathode": "PA15",
+"ram": "17e.3",
+"group": "ch2",
+"x": 1206,
+"y": 852,
+"src": "weak"
+},
+{
+"anode": "PB5",
+"cathode": "PA15",
+"ram": "17e.4",
+"group": "ch2",
+"x": 1186,
+"y": 877,
+"src": "weak"
+},
+{
+"anode": "PB4",
+"cathode": "PA15",
+"ram": "178.0",
+"group": "bat",
+"x": 1040,
+"y": 613,
+"src": "weak"
+},
+{
+"anode": "PB3",
+"cathode": "PA15",
+"ram": "178.1",
+"group": "bat",
+"x": 1059,
+"y": 648,
+"src": "weak"
+},
+{
+"anode": "PA11",
+"cathode": "PA15",
+"ram": "178.2",
+"group": "bat",
+"x": 1067,
+"y": 687,
+"src": "weak"
+},
+{
+"anode": "PA9",
+"cathode": "PA15",
+"ram": "178.3",
+"group": "bat",
+"x": 1055,
+"y": 728,
+"src": "weak"
+},
+{
+"anode": "PA8",
+"cathode": "PA15",
+"ram": "178.4",
+"group": "bat",
+"x": 1029,
+"y": 763,
+"src": "weak"
+},
+{
+"anode": "PB8",
+"cathode": "PA11",
+"ram": "177.0",
+"group": "bat",
+"x": 1100,
+"y": 553,
+"src": "strong"
+},
+{
+"anode": "PB6",
+"cathode": "PA11",
+"ram": "177.1",
+"group": "bat",
+"x": 1124,
+"y": 641,
+"src": "weak"
+},
+{
+"anode": "PB5",
+"cathode": "PA11",
+"ram": "177.2",
+"group": "bat",
+"x": 1131,
+"y": 688,
+"src": "weak"
+},
+{
+"anode": "PB4",
+"cathode": "PA11",
+"ram": "177.3",
+"group": "bat",
+"x": 1121,
+"y": 743,
+"src": "weak"
+},
+{
+"anode": "PB3",
+"cathode": "PA11",
+"ram": "177.4",
+"group": "bat",
+"x": 1087,
+"y": 795,
+"src": "weak"
+},
+{
+"anode": "PA15",
+"cathode": "PA11",
+"ram": "179",
+"group": "bat",
+"x": 993,
+"y": 621,
+"src": "weak"
+},
+{
+"anode": "PA9",
+"cathode": "PA11",
+"ram": "179",
+"group": "bat",
+"x": 996,
+"y": 709,
+"src": "weak"
+},
+{
+"anode": "PA8",
+"cathode": "PA11",
+"ram": "179",
+"group": "bat",
+"x": 983,
+"y": 744,
+"src": "weak"
+},
+{
+"anode": "PB8",
+"cathode": "PA9",
+"ram": "185",
+"group": "selB",
+"x": 919,
+"y": 606,
+"src": "strong"
+},
+{
+"anode": "PB6",
+"cathode": "PA9",
+"ram": "185",
+"group": "selB",
+"x": 911,
+"y": 643,
+"src": "weak"
+},
+{
+"anode": "PB5",
+"cathode": "PA9",
+"ram": "185",
+"group": "selB",
+"x": 856,
+"y": 585,
+"src": "weak"
+},
+{
+"anode": "PB4",
+"cathode": "PA9",
+"ram": "185",
+"group": "selB",
+"x": 855,
+"y": 646,
+"src": "weak"
+},
+{
+"anode": "PB3",
+"cathode": "PA9",
+"ram": "186=0",
+"group": "selB",
+"x": 802,
+"y": 567,
+"src": "weak"
+},
+{
+"anode": "PA15",
+"cathode": "PA9",
+"ram": "186=1",
+"group": "selB",
+"x": 798,
+"y": 596,
+"src": "weak"
+},
+{
+"anode": "PA11",
+"cathode": "PA9",
+"ram": "186=2",
+"group": "selB",
+"x": 795,
+"y": 626,
+"src": "weak"
+},
+{
+"anode": "PA8",
+"cathode": "PA9",
+"ram": "186=3",
+"group": "selB",
+"x": 795,
+"y": 649,
+"src": "weak"
+},
+{
+"anode": "PB8",
+"cathode": "PA8",
+"ram": "180",
+"group": "selA",
+"x": 903,
+"y": 718,
+"src": "strong"
+},
+{
+"anode": "PB6",
+"cathode": "PA8",
+"ram": "180",
+"group": "selA",
+"x": 899,
+"y": 775,
+"src": "weak"
+},
+{
+"anode": "PB5",
+"cathode": "PA8",
+"ram": "180",
+"group": "selA",
+"x": 848,
+"y": 710,
+"src": "weak"
+},
+{
+"anode": "PB4",
+"cathode": "PA8",
+"ram": "180",
+"group": "selA",
+"x": 843,
+"y": 761,
+"src": "weak"
+},
+{
+"anode": "PB3",
+"cathode": "PA8",
+"ram": "181=0",
+"group": "selA",
+"x": 789,
+"y": 679,
+"src": "weak"
+},
+{
+"anode": "PA15",
+"cathode": "PA8",
+"ram": "181=1",
+"group": "selA",
+"x": 786,
+"y": 710,
+"src": "weak"
+},
+{
+"anode": "PA11",
+"cathode": "PA8",
+"ram": "181=2",
+"group": "selA",
+"x": 783,
+"y": 742,
+"src": "weak"
+},
+{
+"anode": "PA9",
+"cathode": "PA8",
+"ram": "181=3",
+"group": "selA",
+"x": 778,
+"y": 775,
+"src": "weak"
+}
+]
