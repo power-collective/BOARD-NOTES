@@ -23,12 +23,12 @@ ends with a **Corrections log**. Facts that come from code link to the source fi
 | [bd0053](bd0053/) | bd0053_v05 | Geekbar "Galaxy" / "Pulse X"-type | PY32F030, 48 MHz | dumped; **decomp**, 100 functions in C |
 | [bd0099](bd0099/) | BD0099 | Geekbar pod for a "fogger" base | PY32F030x8 | dumped; **decomp** (app), 57 functions in C |
 | [xf0013mb](xf0013mb/) | XF0013MB | unknown (pod on a dock) | PY32F030x8 | dumped; **decomp** (app), 77 functions in C |
+| [xd0022](xd0022/) | XD0022_MB_V0.6 (20241115) | unknown | PY32F030x8-class, 48 MHz | dumped; **decomp**, 218 functions in C |
 | [geekbar-clio](geekbar-clio/) | not recorded (MCU F030EK48) | Geekbar Clio Platinum (battery pod) | PY32F030x8-class, 48 MHz | dumped; **decomp**, 102 functions in C |
 | [dxw-mn30](dxw-mn30/) | DXW-MN30 B V1.3 (20250307) | unknown | PY32F030x8-class, 24 MHz | first 6 KB SDK-protected; **decomp** of the readable region, 92 functions in C |
 | [raz-xd0007](raz-xd0007/) | YK656-XD0007-A-V2.0 | RAZ TN9000 / KRAZE | Nations N32G031, 48 MHz | 3 builds dumped; **decomp**, 184 functions in C |
 | [xd0011](xd0011/) | XD0011_NTMB_V1.2 | RAZ / KRAZE | Nations N32G031, 48 MHz | 2 modules dumped (+ 4 MB SPI NOR); static notes |
 | [lostbar](lostbar/) | SEMSE42-BM3131-V13 | LOST BAR | Cmsemicon CMS32L032, 64 MHz | dumped; static notes |
-| [puya-vape](puya-vape/) | unknown (assets `XD0022V1`) | unknown | PY32F030x8-class | dumped; notes in the parent workspace |
 | [alpha-led-m](alpha-led-m/) | alpha-LED-M-V0.2 (250820) | unknown | PY32F002B / C641, 24 MHz | dumped; static notes, bench pin tests |
 | [zsw-99152](zsw-99152/) | ZSW 99152_V1.43 (20250830) | unknown | PY32C642-family (sanded off) | dumped (2 units); static notes |
 | [sky-v1.4](sky-v1.4/) | sky-v1.4 (2025/08/26) | unknown | PY32F002B / C641 | **SDK-protected, not dumpable**; live notes |
@@ -45,7 +45,9 @@ ends with a **Corrections log**. Facts that come from code link to the source fi
 - **bd0099** talks to its base over a one-wire pulse-width link that can also trigger a firmware
   update: [PROTOCOL.md](bd0099/PROTOCOL.md). **xf0013mb** uses a half-duplex UART dock link
   ([PROTOCOL.md](xf0013mb/PROTOCOL.md)).
-- **geekbar-clio** streams every graphic from a 2 MB SPI NOR straight into the TFT by DMA.
+- **geekbar-clio** and **xd0022** stream every graphic from a 2 MB SPI NOR straight into the TFT by
+  DMA; xd0022 supports three panel controllers and has a usage counter that empties its on-screen
+  juice gauge.
 - **dxw-mn30** and **sky-v1.4** use Puya SDK protection, which makes protected flash unreadable even
   to the CPU; dxw-mn30's hidden 6 KB was partly reconstructed by single-step tracing.
 

@@ -1,0 +1,100 @@
+080009f0 main  # copies the 48 vectors to SRAM, VTOR = 0x20000000, runs fn_0800a518 (app main)
+08000e58 adc_start  # wrapper: calls fn_08000a24 (ADC/DMA init + calibration)
+08000f0c pvd_init  # PWR clock, PVD on VDD level 6 (~3.0 V) both edges, PVD IRQ prio 0, enable
+08000f74 batt_task_tick  # holds the sampler off while the heater is on and 1250 ticks after
+08000fd4 batt_boot_sample  # boot: 1 ms wait, volts into g_vbat_v / g_vbat_last_d, fn_080091ac
+08001008 batt_level_update_ui  # bar ladder step + push to the UI on change + empty flag + clamp 5
+08001218 batt_sampler_step  # 0 idle(1000) -> 3 settle(10) -> 2 sample x8 (trimmed mean) -> 1 rest(3)
+08001330 fade_up_step  # every div-th tick: level+1 (max 200), cb(level*20)
+08001378 fade_down_step  # every div-th tick: level-1 (min 0), cb(level*20)
+080013c0 mem_differ  # (a, b, n): 1 if any byte differs
+08001480 clr_0109  # 0x20000109 = 0
+08001498 clr_0134  # 0x20000134 = 0
+080014a4 clr_0130  # 0x20000130 = 0
+0800154c batt_measure_charging  # 0x144 == 1 and charging: fn_08009a04, sampler -> state 3, 0x144 = 0
+08001580 wake_exti_disarm  # EXTI0_1/2_3 off, PA1 in pull-up, PA0 in, PA2 in pull-down
+08001620 batt_hist_push  # not drawing: raw PB1 count into the 8-entry ring g_batt_hist
+080016ac draw_exti_arm  # PA2 EXTI rising, pull-down, EXTI2_3 prio 1 on
+080016f8 vbat_load_cutoff  # (th_hi, th_mid, th_lo) by resting V: heaters off, event 8 if drawing
+080017bc batt_level_update  # bar ladder step only
+08001bca delay_loop  # n x delay_unit
+08001be0 draw_exti_disarm  # PR = PA2, EXTI2_3 off
+08002554 wake_exti_arm  # PA1 falling/pull-up, PA2 rising/pull-down, PA0 both edges, IRQs prio 1 on
+08002760 coil_sense_watchdog  # not drawing, armed: PA3 or PA4 > 1000 for > 30 ticks -> reset
+080027bc draw_window_120  # 120-tick window: >= 50 PA2 pulses -> d8 bit1
+080027f8 draw_window_700  # 700-tick window on 0x24e (>= 30 -> d8 bit1)
+08003218 charge_detect  # PA6 high and PA1 low -> dd bit3
+08003258 switch_poll  # PA0 ladder: low < 300 / mid 2001..3200 / high > 3200, debounced 40/20/40
+0800343c flag_0142_set  # return 0x20000142 != 0
+08003450 batt_hist_mean  # trimmed mean of g_batt_hist (sorts it)
+08003468 ui_on_screen13  # return 0x20000151 == 13
+0800347c batt_empty_update  # d8 bit3 = (level == 0)
+08004260 HAL_GPIO_EXTI_Callback  # wake source: PA1 -> 2, PA0 -> 3, PA2 -> 1 (armed) or draw pulse count
+0800461c HAL_MspInit  # SYSCFG + PWR clocks
+080047d8 HAL_PWR_PVDCallback  # PVDO while heater on: heaters off, event 10, redraw
+08006310 iwdg_init  # LSI/32, reload 4000 (~3.9 s)
+0800633c tick_cnt_0109_010d  # ++0x109, ++0x10d
+0800635c tick_cnt_010d  # ++0x10d
+08006400 vbat_volts  # float g_vbat_10uv / 100000
+08006448 tft_dma_config  # (_, _, kind) SPI1 TX DMA ch3: 0 byte fill, 1 halfword fill, 2/3 byte buffer
+080066bc tft_gpio_init  # PB4, PB5, PA15 push-pull outputs
+080067d0 tft_spi_msp_init  # (was spi1_enable_) GPIOA/B/SPI1/DMA clocks, PB3 + PA12 AF0
+08006888 tft_spi_deinit  # DMA + SPI de-init, SPI1 reset, clock off, PB3/PA12/PA15 inputs
+08006a64 LPTIM1_IRQHandler  # -> HAL_LPTIM_IRQHandler
+08006a74 lptim_init  # LPTIM1 LSI/128, IRQ prio 1
+08006ae4 batt_dead_check  # da bit6 set at <= 2.4 V, cleared at >= 2.5 V (then fn_08007b3c)
+08006b5c draw_pulse_count  # PA2 high twice (short spin) -> ++0x24c
+08006b90 coil_a_ohms  # heater A full on, 8 samples of PB1/PA3/VREF, R = Vc/((Vb-Vc)/0.035); 9.9 = none
+08006dac coil_b_ohms  # same for heater B / PA4 (settle 800 instead of 1000)
+08000570 __aeabi_ddiv  # ARMCC fplib (asm)
+08000660 __aeabi_i2d  # ARMCC fplib (asm)
+08000730 __aeabi_cdrcmple  # ARMCC fplib (asm): flags of b vs a, integer ordering
+0800080e __aeabi_lasr  # ARMCC runtime (asm)
+08000844 _fplib_fnorm_round_  # ARMCC fplib internal: normalise + round to float (from fadd)
+08000c30 ADC_ConversionStop  # Puya HAL (asm)
+08000d40 ADC_DMAHalfConvCplt  # Puya HAL (asm)
+08000d4e ADC_Disable  # Puya HAL (asm)
+08000ddc ADC_Enable  # Puya HAL (asm)
+080037d8 HAL_ADC_ErrorCallback  # Puya HAL weak, empty
+0800397c HAL_ADC_MspDeInit  # Puya HAL weak, empty
+08004618 HAL_LPTIM_MspInit  # Puya HAL weak, empty
+080046a4 HAL_PWR_ConfigPVD  # Puya HAL
+08004770 HAL_PWR_EnablePVD  # Puya HAL
+0800482c HAL_PWR_PVD_IRQHandler  # Puya HAL
+080054c0 HAL_SPI_MspDeInit  # Puya HAL weak, empty
+08005da8 HAL_TIM_Base_DeInit  # Puya HAL
+08005df8 HAL_TIM_Base_Init  # Puya HAL
+0800613c HAL_TIM_PWM_DeInit  # Puya HAL
+080061c8 HAL_TIM_PWM_PulseFinishedCallback  # Puya HAL weak, empty (from HAL_TIM_IRQHandler)
+200001f8 g_batt_level  # u8 0..5 battery bars
+20000204 g_adc_lsb_10uv  # u32 120000 / VREFINT count (10 uV per ADC count)
+20000208 g_vbat_10uv  # u32 battery in 10 uV (PB1 x 2 x lsb), DMA ISR
+20000214 g_vbat_v  # float battery volts (sampler mean)
+20000218 g_switch_pos  # u8 slide switch 0 low / 1 high / 2 mid
+2000011c g_vbat_rest_10uv  # u32 resting battery (mean of 4, fn_08009038)
+20000258 g_batt_samples  # double[8] sampler samples
+200002b8 g_vbat_last_d  # double last sample
+200002c0 g_vbat_avg_d  # double trimmed mean
+200000f9 g_batt_task_state  # u8 sampler state 0/1/2/3
+200000fc g_batt_task_cnt  # u32 sampler counter
+200000f8 g_batt_level_prev  # u8 last level shown
+20000100 g_batt_hold  # u8 heater-was-on hold-off
+20000102 g_batt_hold_cnt  # u16 hold-off ticks (1250)
+20000114 g_batt_hist_idx  # u8
+200002dc g_batt_hist  # u16[8] raw PB1 history (idle)
+200002d0 g_adc  # u16[5] ADC copy: PA0, PA3, PA4, PB1, VREFINT
+200000d4 g_wake_0d4  # u8 cleared on every EXTI callback
+200000d5 g_wake_src  # u8 1 PA2 / 2 PA1 / 3 PA0
+200000d8 g_flags_d8  # b1 draw-window hit, b3 battery empty, b4 drawing, b5 heater on, b6 redraw
+200000da g_flags_da  # b6 battery dead (<= 2.4 V)
+200000dc g_switch_latch  # b6 low latched, b7 high latched
+200000dd g_flags_dd  # b3 charging
+20000124 g_sw_cnt_low  # u16 debounce
+20000126 g_sw_cnt_high  # u16 debounce
+20000128 g_sw_cnt_mid  # u16 debounce
+2000013e g_coil_fault_cnt  # u16
+20000244 g_draw_cnt  # u16[6] draw-sensor windows/counters ([2] 700-window, [3] 120-window, [4] pulses, [5] count)
+200001c2 g_fade_tick  # u16
+200001c4 g_fade_level  # u16 0..200
+200001c6 g_fade_out  # u16 level*20
+200009b4 hdma_spi1_tx  # DMA1 channel 3 handle (TFT)

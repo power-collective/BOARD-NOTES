@@ -62,7 +62,7 @@ First contact over SWD on 2026-12-12, read-only.
 | [`photos/bd0085_assembly_angle.jpg`](photos/bd0085_assembly_angle.jpg) | Angled: microphone (puff sensor, `MIC_WK` net = PA5), contact springs, LED row along the strip edge |
 
 Closest known firmware by shared code (12-byte windows): bd0073 43 %, bd0053 41 %,
-xf0013mb 31 %, puya-vape 31 %, bd0099 31 %, geekbar-clio 28 %. Same vendor code
+xf0013mb 31 %, xd0022 31 %, bd0099 31 %, geekbar-clio 28 %. Same vendor code
 family as the BD00xx boards, but not a copy of any dump in this repo.
 
 Wake: silent on SWD until its supply (CEE channel A) was switched off and on.

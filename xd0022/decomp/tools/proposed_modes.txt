@@ -1,0 +1,125 @@
+# modes module (src/ui.c, src/fire.c): proposed names
+# --- UI dispatcher and state handlers (table 0x0800B17C) ---
+08008868 ui_dispatch            # run L_0800b17c[g_ui_state] once per 1 ms UI tick (D8 bit7)
+0800a6cc ui_st0_idle            # state 0: idle screen, battery bars, charge animation
+080063e0 ui_st1_wake            # state 1: wake animation -> idle at frame 13
+0800af24 ui_st2_wake_fire       # state 2: wake animation while firing -> state 3
+0800ae00 ui_st3_fire            # state 3: puff screen + regulation; on release -> state 13, usage += t
+0800afdc ui_st4_off             # state 4: switch in the middle (off): charge display only
+0800b02c ui_st5_off_enter       # state 5: switching off -> state 4 after 10 ms
+0800b0c8 ui_st6_anim            # state 6: animation -> state 7 (no writer in this image)
+0800b09c ui_st7_on              # state 7: switched on: clear lockout, redraw, idle
+08009b78 ui_st8_lowbatt         # state 8: battery sag cut-off during a puff
+08009b00 ui_st9_unused          # state 9: like 8 without heater stop (no writer in this image)
+080096dc ui_st10_pvd            # state 10: PVD (VDD < ~3.0 V) during a puff
+0800aa3c ui_st11_timeout        # state 11: 10 s puff cut-off
+08009d50 ui_st12_off_draw       # state 12: draw held 6 s while off -> screen 3 s -> state 4
+08009dd0 ui_st13_after_puff     # state 13: puff summary 2.5 s -> idle
+0800aaac ui_enter               # g_state_ms = 0, D8_ENTER
+0800a8ac idle_batt_tick         # 500 ms charge animation / low-batt blink / unplug debounce
+0800a790 off_batt_tick          # same for the off state (inlines chg_anim_step)
+08009a5c chg_anim_step          # charge bar 0..5, full at level 5 and >= 4.06 V
+08002074 draw_batt_if_on        # fn_08002090(level) if DD_SCREEN
+0800148c redraw_req_clear
+0800a354 draw_poll_1ms          # draw_debounce_ in states 0, 8..11, 13 when TIM16 sets g_draw_poll
+0800a3ac led_mode_breathe       # LED mode 0/1/2 -> 3
+0800a3d0 led_mode_on            # LED mode 4/5 -> 2, LEDs full on
+0800a404 led_mode_off           # LED mode 6
+080070ac draw_debounce          # (was draw_debounce_) PA2: puff start (coil check) / stop
+0800753c wake_leds_backlight    # LEDs + backlight full on (CCR 4001)
+0800270c backlight_off          # backlight off, screen flag off
+080079dc switch_pos_now         # PA0 ladder, undebounced: <300 dual, >3200 single, 2001..3200 off
+# --- power side ---
+08000a24 MX_ADC_Init            # calibrate, ch 0,3,4,9,12 continuous DMA -> g_adc_buf
+080026ec adc_batt_raw           # g_adc_raw[3] (PB1)
+08002748 adc_coil_a_raw         # g_adc_raw[1] (PA3)
+08002754 adc_coil_b_raw         # g_adc_raw[2] (PA4)
+080015f8 heaters_off            # TIM1 CCR1 = CCR2 = 0, fn_08007604, g_fire_t10_shown = 0
+08009000 tim_set_ccr1
+08009004 tim_set_ccr2
+08008258 heater_a_set           # TIM1 CCR1 (PA8)
+08008274 heater_b_set           # TIM1 CCR2 (PA9)
+08009bf4 heater_a_off
+08009c10 heater_b_off
+080097d4 duty_for_v_pb1         # 1000*(Vt/Vb)^2, Vb = PB1 * 0.001465 (VDD assumed 3.0 V)
+08009904 fire_start_duties      # setpoints per switch mode / boost / wear
+08009364 fire_regulate_10ms     # recompute duties from VREFINT-corrected battery (fn_08009fb0)
+08006a5c tim_set_ccr2_ccr3
+08008230 leds_set               # TIM3 CCR2 (PA5) = CCR3 (PF3) = v
+080026f8 leds_off
+08008b50 MX_TIM1_Init           # PSC 22 ARR 999: 2.09 kHz heater PWM
+08008be8 MX_TIM3_Init           # PSC 17 ARR 3999: 667 Hz LED PWM, active low
+08007c50 SPI2_IRQHandler          # (name kept)
+# --- in this list but HAL / ARMCC runtime (left in asm) ---
+080052c8 HAL_SPI_IRQHandler     # was heater_set_duty_ (wrong name from the old notes)
+0800618c HAL_TIM_PWM_Init
+080004a0 __aeabi_dmul
+08000688 __aeabi_ui2d
+080006a4 __aeabi_f2uiz
+08000708 __aeabi_f2d
+08000758 __aeabi_cdcmple
+08000780 __aeabi_d2f
+080007b8 __aeabi_cfcmple
+080007cc __aeabi_llsl
+08000834 _f_round              # d2f rounding helper
+080008b6 _d_round              # double rounding helper
+080008d0 _dnorm                # 64-bit int -> double pack/normalise (used by ui2d)
+08009280 __ARM_clz
+# --- externals named while reading (other modules' lists) ---
+08000242 __aeabi_fmul
+080002bc __aeabi_fdiv
+080006cc __aeabi_d2uiz
+08009fb0 duty_for_v_vref        # as duty_for_v_pb1 with Vb from fn_08006400 (VREFINT-corrected)
+08006400 batt_volts             # g_batt_e5 / 100000.0
+080091ac batt_bars              # 0..5 bars: >=3.96 / 3.84 / 3.74 / 3.62 / 3.50 V
+08008694 fire_try_start         # coil check 0.6 < R <= 3.2 ohm, then D8_FIRING, state 2
+080016f8 fire_sag_cutoff        # battery sag cut-off -> state 8
+080047d8 pvd_fire_cutoff        # PWR SR PVDO while firing -> state 10
+08003258 switch_pos_debounced   # 40 x 2 ms debounce of the PA0 ladder
+08009874 coil_alternate         # single mode: swap coil after 8 s of puffing
+0800adac usage_wear_boost       # DD_WORN at 226000; g_boost = battery > 3.70 V
+0800afcc state_ms_tick
+# --- RAM ---
+200000d6 g_ui_state            # 0..13, index into L_0800b17c
+200000d8 g_flags_d8            # b7 UI tick, b6 state entry, b5 firing, b4 draw latched, b1 lockout
+200000d9 g_flags_d9            # b4 draw armed (fired once this draw)
+200000da g_flags_da            # b6 no LED wake, b5 charge full, b2 LED effect busy, b1 no redraw
+200000db g_flags_db            # b5 switch off, b4 2 ms tick, b3 2 ms tick, b1 low-batt blink phase
+200000dc g_flags_dc            # b3 10 ms regulation tick, b5 charge shown, b6/b7 switch debounce
+200000dd g_flags_dd            # b3 charging, b2 backlight on, b1 screen on, b0 coil worn
+200000de g_unplug_t            # charger-unplug debounce (x 500 ms)
+200000e0 g_state_ms            # ms since entering the UI state
+200000e3 g_chg_anim_on
+200000e4 g_chg_level           # charge animation bar 0..5
+200000e6 g_chg_ms              # 500 ms step counter
+200000e8 g_blink_ms            # low-battery blink counter
+200000f2 g_draw_poll           # TIM16 sets 1 every ms
+200000f9 g_sleeping
+20000108 g_redraw_req
+20000151 g_anim_frame          # 13 = animation finished
+200001c0 g_led_mode
+200001f8 g_batt_level          # 0..5 bars
+200001fa g_fire_t10            # current puff, 10 ms units (10 s cut-off at > 1000)
+200001fc g_last_fire_t10
+200001fe g_fire_t10_shown
+20000200 g_idle_t10            # 10 ms idle counter
+20000204 g_vdd_k               # 120000 / VREFINT raw
+20000208 g_batt_e5             # battery, 10 uV units
+2000020c g_coil_a_e5           # coil sense node, 10 uV units
+20000210 g_coil_b_e5
+20000214 g_batt_v              # float volts
+20000218 g_sw_prev             # 0 low, 1 high, 2 middle
+2000021a g_led_ccr
+2000021c g_usage_t10           # puff-time odometer (dual x1.67)
+20000228 g_dual                # 1 = both coils (switch low)
+20000229 g_coil_sel            # single mode: 0 A (PA8), 1 B (PA9)
+2000022a g_boost               # 3.45 V setpoint allowed
+2000022c g_duty_a
+2000022e g_duty_b
+20000230 g_single_t10          # single-mode puff time since last coil swap
+2000023e g_backlight           # TIM14 CCR mirror
+20000244 g_draw_hi_ms
+20000246 g_draw_lo_ms
+2000024e g_puff_count
+200002d0 g_adc_raw             # [PA0 switch, PA3, PA4, PB1, VREFINT], copied by the DMA ISR
+2000011c g_batt_prefire_e5     # trimmed mean of 4 battery samples at puff start

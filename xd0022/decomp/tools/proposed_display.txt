@@ -1,0 +1,96 @@
+# proposed names for the display module (src/display.c), <address> <name>  # description
+# --- runtime / HAL left in asm (not ported) ---
+080006cc __aeabi_d2uiz_          # ARMCC soft-float: double -> uint32 (sign ignored, 0 below 1.0, no saturation: low 32 bits), uses fn_080007ec
+080007ec __aeabi_llsr_           # ARMCC runtime: 64-bit logical shift right r0:r1 >>= r2
+08003d6c HAL_DMA_Start_IT        # Puya HAL: lock, BUSY, DMA_SetConfig, TC|TE interrupts (HT cleared when no half callback), enable
+08005628 HAL_SPI_Receive_DMA     # Puya HAL (was nor_spi2_xfer_); 2-line master -> HAL_SPI_TransmitReceive_DMA(p, p, n)
+08005998 HAL_SPI_TransmitReceive_DMA  # Puya HAL
+08005be4 HAL_SPI_Transmit_DMA    # Puya HAL
+# --- ported application code ---
+08000e64 cfg_blank_check         # config page 0x0800FF00..7F must read all 0xFFFFFFFF, else Error_Handler
+08000e88 cfg_erase_page          # HAL page erase of 0x0800FF00
+08000eb4 cfg_program             # HAL page program 0x20000CB0 -> 0x0800FF00 (128 B), retried until OK
+08000ee0 cfg_verify              # flash vs RAM image, Error_Handler on mismatch
+08000f70 tim_set_ccr1            # TIMx->CCR1 = v (LL_TIM_OC_SetCompareCH1)
+080013e0 lcd_fill_dma            # solid fill: window, SPI1 16-bit, DMA ch3 fixed source = the colour's stack slot
+0800146c puff_anim_reset         # g_puff_slow = g_puff_sub = 0
+080014b0 backlight_fade_tick     # after 499 idle ticks dim backlight+LED 1 % per 2 ticks (duty 4000-40*step)
+0800167c juice_level             # 5 - usage/73500, 0 at usage >= 330000
+08001960 lcd_set_window          # CASET/RASET (+26/+1 type 0, +24/+0 types 1/2) + RAMWR; unknown panel -> reset
+08001b14 DMA1_Channel2_3_IRQHandler  # ch2 TC: SPI2 RXONLY off + HAL on hspi2->hdmarx; ch3 TC: HAL on hspi1->hdmatx
+08001bf4 draw_sprite32x62        # 32x62 sprite i (table 0x0800B2A4) at (24, 32)
+08001c14 draw_juice_bar          # bottom 5-segment bar, level 0..5
+08002090 draw_battery_bar        # top 5-segment bar, level 0..5
+080024f0 draw_background         # 80x160 background NOR 0x000008 / 0x006408 by theme; g_disp_flags bit1
+08002854 lcd_panel_regs          # controller register set per g_panel_type (NV3023-class x2, ST7735S)
+08002fbc lcd_init_blocking       # reset pulse, SLPOUT, registers, DISPON, clear; g_lcd_init_state = 13
+08003074 lcd_init_step           # same as a 14-state non-blocking machine (g_lcd_init_state / g_lcd_init_ms)
+08003210 gpio_clr                # was gpio_set_high_: writes BRR = drives the pins LOW
+08003214 gpio_set                # was gpio_set_low_: writes BSRR = drives the pins HIGH
+080054c4 HAL_SPI_MspInit         # SPI2 only: clocks, hdma_spi2 (ch2, P->M, no increments), CFGR3 DMA map, IRQ 9/10
+0800636c draw_small_and_sprite   # 18x48 icon (NOR 0x141160) at (31, 112) + draw_sprite32x62(i)
+0800638c draw_home_screen        # backlight off, background, battery bar, juice bar, backlight on, anim reset
+08006428 lcd_fill_rect           # (x, y, w, h, colour) -> lcd_fill_dma
+080065dc lcd_gpio_reset          # PB3/PA12/PA15/PB5/PB4 outputs, RST high 10 / low 100 / high 120 ms
+08006734 nor_read                # (dst, addr24, len): READ 0x03 by HAL_SPI_Transmit, then RX-only DMA (no MINC)
+08006914 lcd_spi_init            # SPI1 clocks + MspInit + 8-bit init + TX DMA + SPE
+08006944 lcd_spi_config          # was spi_init_variant_: hspi1 8-bit (0) / 16-bit (!0), /2, mode 0
+080069c4 lcd_cmd                 # command byte: DC low, CS low, HAL_SPI_Transmit, wait READY, CS high
+08006a10 lcd_data                # parameter byte: DC high, ...
+08006ad0 lcd_clear               # lcd_fill_rect(0, 0, 80, 160, black)
+080072e4 draw_puff_anim          # 54x124 puff animation, 24 frames, slows down over the puff
+080075a8 backlight_full_on       # g_bl_level = 100, TIM14 CCR1 = 4001
+08007648 nor_read_ram            # nor_read into RAM (DMA ch2 MINC on for the transfer)
+0800791c juice_bar_update        # recompute juice level, save usage, redraw, blink at <= 1
+08007ab0 cfg_write               # unlock, erase, blank check, program, lock, verify
+08007b8c nor_spi_full_duplex     # hspi2: master 2-line 8-bit /4; DMA ch2/ch3 HTIE off
+08007bec nor_spi_rx_only         # hspi2: same, RX-only
+08007ff0 lcd_bb_read_byte        # bit-banged 3-wire read: PB3 clock, PA12 data, MSB first
+08008244 backlight_set_duty      # TIM14->CCR1 = duty
+080085c4 draw_full_anim          # 80x160 animation (NOR 0x00F460 / 0x0A5460 by theme), 24 frames, every 5th call
+08008798 cfg_save_usage          # RAM image {0xBBAA55BB, g_usage}, cfg_write
+080088d4 backlight_tim14_init    # TIM14 PSC 17 ARR 3999 PWM1 polarity low, CCR1 0
+08009028 delay_unit              # 44-iteration nop loop (keeps r2: delay_loop relies on it)
+0800907c home_screen_if_needed   # draw_home_screen if backlight on and home not drawn
+080090a0 lcd_bb_write_cmd        # bit-banged 3-wire command byte (CS low, DC low, MSB first), CS stays low
+08009ad4 timer_fc_arm            # if g_disp_flags bit3: g_fc_timer = 2990, g_f9 = 0
+08009c80 blit_rect               # (x, y, w, h, nor_addr): window, CS low, DC data, nor_read(&SPI1->DR, addr, w*h*2)
+08009cc8 lcd_draw_image          # (x, y, w, h, ptr): RGB565 from MCU memory by SPI1 TX DMA
+08009d38 draw_logo               # 60x32 image at 0x0800C000 to (10, 64)
+08009dc8 draw_full_anim_         # wrapper
+0800a4cc rc0_2_to_3              # g_rc0: 2 -> 3
+0800a4e0 rc0_arm                 # g_rc0: 0 -> 1
+0800aacc lcd_read_id             # RDDID (cmd 4) over bit-banged 3-wire SPI -> g_panel_id[3]
+0800ad18 nor_read_ram_           # wrapper
+0800ad2c lcd_sda_input           # PA12 input (Pull = stale stack word)
+0800ad58 lcd_sda_output          # PA12 output (Pull = stale stack word)
+# --- RAM ---
+200000cc g_dma23_spurious        # DMA ch2/3 IRQs with neither TC flag
+200000d9 g_lcd_flags             # bit2: juice bar refresh request
+200000da g_ui_flags              # bit1 home drawn, bit6 backlight hold, bit7 juice blink phase
+200000db g_dirty_flags           # bit5 cleared when the stepwise LCD init finishes
+200000dd g_disp_flags            # bit1 background drawn, bit2 backlight on, bit3 timer arm
+20000108 g_anim_full_idx         # 80x160 animation frame
+20000109 g_anim_full_div         # its tick divider
+2000010a g_puff_slow             # puff animation slow-down
+2000010b g_puff_sub              # frame pair counter
+2000010c g_puff_idx              # puff animation frame
+2000010d g_puff_tick             # ticks since the last puff frame
+20000110 g_blink_cnt             # juice bar blink counter
+20000142 g_bl_level              # backlight brightness 0..100
+20000143 g_bl_level_min          # lowest level reached in the current fade
+20000151 g_lcd_init_state        # lcd_init_step state 0..13 (13 = done)
+20000152 g_lcd_init_ms           # ms in the current state (counted elsewhere)
+20000154 g_panel_type            # 0: ID 33 30 23, 1: ID 33 30 25, 2: ID 83 76 0F
+20000155 g_panel_id              # 3 bytes from lcd_read_id
+200001c0 g_rc0                   # small state used by backlight_full_on / fn_0800ae00
+200001f8 g_batt_bars             # top bar level
+200001f9 g_juice_bars            # last drawn juice level
+20000200 g_idle_ticks            # ticks since activity (backlight fade starts at 500)
+2000021a g_led_duty              # status LED duty (follows the fade)
+2000021c g_usage                 # consumption accumulator, saved to 0x0800FF04
+20000220 g_usage_saved
+20000228 g_theme                 # selects colour set / animation set A or B
+2000023e g_bl_duty               # TIM14 CCR1
+20000548 g_tim14_oc              # TIM_OC_InitTypeDef for the backlight
+20000cb0 g_cfg_image             # 128-byte config record image {0xBBAA55BB, usage, ...}

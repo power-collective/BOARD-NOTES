@@ -1,0 +1,137 @@
+# module core_b (src/mainloop.c): proposed names. <hex address> <name>  # description
+# ---- functions ported to C -----------------------------------------------------------------
+08006fc8 draw_hold_count       # 1 kHz: PA2 low/high counters 0x246 / 0x244; 500 ms low clears 0x248/0x24E
+08007020 puff_cutoff_tick      # 1 kHz: in UI state 4, PA2 high > 6000 ms -> UI state 0x0C (6 s puff cutoff)
+08007430 chg_edge_tick         # 100 Hz: debounce 0xDD bit3 into 0xDA bit0 / 0xD9 bit6, count rising edges; >= 5 in 10 s -> 0xD9 bit5
+08007604 charger_resume_once    # latch 0x144: PA11 high once (charger resumed)
+08007620 nor_desc_init         # NOR descriptor 0x20000A8C: base 0, mask 0x3FFFFF, 3 address bytes
+08007700 PVD_IRQHandler        # -> HAL_PWR_PVD_IRQHandler
+08007708 pwm_clocks_enable     # TIM1, TIM14, TIM3 clocks on
+0800776c pwm_pins_init         # PA8/PA9 AF2 (TIM1 heaters), PF3/PA5 AF13 (TIM3 LEDs), PF1 AF13 (TIM14 backlight)
+08007818 pwm_init              # pwm_clocks_enable, pwm_pins_init, TIM1/TIM3/TIM14 init
+08007830 SystemClock_Config    # HSI 24 MHz -> PLL x2 = 48 MHz, LSI for LPTIM, then lptim_init (args unused)
+08007acc cfg_record_load       # copy 0x0800FF00..0F to 0x20000CB0
+08007b0c usage_load            # g_usage_total = record[1] if record[0] == 0xBBAA55BB else 0
+08007b3c ui_full_refresh       # UI redraw sequence (battery bars, counter) after a state change
+08007c60 nor_read_chunked      # (dst, nor_addr, len): fn_0800ad18 in <= 0xFFFF byte chunks
+08007fde nor_init              # spi2_init, SPI2/DMA handles, nor_desc_init
+080081ca swd_pins_on           # PA13/PA14 -> AF0 (SWD alive)
+0800821c set_f2                # 0x200000F2 = v (16-bit)
+08008228 fire_prepare          # -> fn_08009904
+08008288 sleep_deinit          # de-init DMA/ADC/TIM16/SPI1/SPI2/PWM, park all pins, SWD pins -> inputs
+08008694 puff_start            # coil check 0.6 < R < 3.2 ohm (both coils), then firing (UI state 2)
+080087b8 SystemClock_Config_sleep  # SYSCLK = HSI 24 MHz, PLL off
+08008834 SysTick_Handler       # HAL_IncTick
+080088a4 wdog_main_check       # 100 Hz: armed and main loop silent > 5 s -> reset
+08008958 tim16_base_init       # TIM16 48 MHz/48/500 = 2 kHz, start IT
+080089a0 TIM16_IRQHandler      # 2 kHz app tick with /4, /2, /20 dividers (see notes)
+08008d44 tim16_clock_enable    # APBENR2.TIM16EN
+08008d6c tim16_init            # clock, base, NVIC
+08008d7c tim16_nvic_init       # TIM16 IRQ prio 3, enabled
+08009008 task_500hz            # 0x106 == 1 -> fn_08000f74, fn_08006ae4
+08009038 sample_0208_avg4      # 4 samples of 0x20000208, trimmed mean -> 0x2000011C
+08009128 post_wake_check_02d0  # 2000 < 0x2D0 <= 3200 -> 0x218 = 2, UI state 0 -> 4
+08009174 batt_measure          # battery voltage -> g_batt_v (+ double at 0x200002B8), PA6/PA1 check, bars
+080091ac batt_bars_update      # >= 3.96/3.84/3.74/3.62 V -> 5/4/3/2, > 3.5 V -> 1, else 0
+080092e8 trimmed_mean_u16      # (a, n): sort, mean of a[2..n-2)
+08009528 gpio_init             # GPIO clocks, swd_pins_on, analog/IO set-up, EXTI (fn_080016ac)
+08009758 trimmed_mean_u32      # (a, n): sort, mean of a[1..n-1)
+08009874 toggle_0229_8s        # 0xDB bit4: toggle 0x229 every 8 s when idle
+080098e8 set_flag_db4          # 0xDB bit4 = on
+08009a04 charger_pause         # PA11 output (pull-up) driven LOW (BRR)
+08009a30 charger_resume        # PA11 output (pull-up) driven HIGH (BSRR)
+08009c20 delay_ms              # spin until the 1 kHz tick counts g_delay_ms down
+08009c34 delay_nops            # n+1 passes of 19 NOPs
+08009c68 delay_ms_tick         # 1 kHz: g_delay_ms-- if non-zero
+08009e44 pa7_debounce          # 500 Hz: PA7 low > 5 samples -> 0x16A = 1, idle timer 695 (sleep soon)
+08009ee0 trimmed_mean_f64      # (a, k, n): sort doubles, mean of a[k..n-k)
+08009fb0 duty_const_power      # (v_target float): min(1000, 1000 * min(1, (v/Vbat)^2))
+0800a02c sleep_stop_wake       # STOP-mode sleep with LPTIM 0.4 s wake-ups, then re-init and wake-by-draw
+0800a334 tick_0152             # 1 kHz saturating counter 0x152
+0800a410 backlight_fsm         # 500 Hz backlight state machine (on / hold / breathe / off)
+0800a518 app_main              # boot sequence + superloop
+0800a6e0 nor_id_detect         # JEDEC-ish ID -> 0x154 = 0/1/2
+0800a758 wdog_loop_check       # main loop: armed and no 100 Hz tick for 30000 passes -> reset
+0800ab2c spi2_deinit           # SPI2 + DMA off, PF0/PB6/PB7/PB8 inputs
+0800abd8 spi2_init             # SPI2 pins/clocks: PB8 CS (out, high), PB6 AF3, PB7 AF1, PF0 AF3, pull-down
+0800ad84 set_task500           # 0x20000106 = v
+0800ad90 set_flag_d87          # 0xD8 bit7 = on
+0800adac usage_limit_check     # g_usage_total >= 226000 -> 0xDD bit0; else 0x22A = (0x208 > 370000)
+0800af74 clear_0152            # 0x152 = 0, 0x151 = 0
+0800af88 set_flag_db3          # 0xDB bit3 = on
+0800afa4 task_500hz_b          # 0xDB bit3 -> pa7_debounce, fn_08003258
+0800afcc tick_00e0             # 1 kHz free counter 0xE0
+# ---- left in asm (HAL / CMSIS), names only ------------------------------------------------
+0800727c NVIC_SystemReset_2    # CMSIS __NVIC_SystemReset copy (sw watchdogs use it)
+080072b0 NVIC_SystemReset_3    # CMSIS __NVIC_SystemReset copy
+08007d18 SPI_DMAAbortOnError   # HAL: RxXferCount = TxXferCount = 0, HAL_SPI_ErrorCallback
+08007d2c SPI_DMAError          # HAL: CR2 DMA bits off, ErrorCode |= DMA, ready, ErrorCallback
+08007d54 SPI_DMAHalfReceiveCplt      # HAL
+08007d62 SPI_DMAHalfTransmitCplt     # HAL
+08007d70 SPI_DMAHalfTransmitReceiveCplt  # HAL
+08007d7e SPI_DMAReceiveCplt    # HAL
+08007dfe SPI_DMATransmitCplt   # HAL
+08007e7e SPI_DMATransmitReceiveCplt  # HAL
+08007ee6 SPI_EndRxTransaction  # HAL
+08007f74 SPI_EndRxTxTransaction  # HAL
+08005df8 HAL_TIM_Base_Init     # HAL (called by tim16_base_init)
+08005da8 HAL_TIM_Base_DeInit   # HAL (sleep_deinit)
+0800613c HAL_TIM_PWM_DeInit    # HAL (sleep_deinit)
+0800482c HAL_PWR_PVD_IRQHandler  # HAL
+08004260 HAL_GPIO_EXTI_Callback  # app: clears g_stop_loop (0xD4), wake reason in 0xD5 (PA1 2, PA2 1, PA0 3)
+08002554 exti_sleep_config     # (was exti_clear_0_2_) sleep EXTI: PA0 both edges, PA1 falling (pull-up), PA2 rising (pull-down), IRQs 5/6 on
+08001be0 exti2_3_off           # clear EXTI2 pending, EXTI2_3 IRQ off
+08000a24 adc_init              # (fn of core_a) calibration, channels 0/3/4/9/12, start DMA
+# ---- RAM -------------------------------------------------------------------------------------
+20000148 g_delay_ms            # delay_ms countdown (u32), -1 per 1 kHz tick
+200000d4 g_stop_loop           # 1 while in the STOP loop; EXTI callback clears it
+200000d5 g_wake_src            # EXTI wake source: 2 PA1, 1 PA2 (asleep), 3 PA0
+200000d6 g_ui_state            # UI state (dispatch table 0x0800B17C)
+200000d8 g_flags_d8            # bit1 ?, bit3 fault latch, bit4 puff requested, bit5 firing, bit7 1 kHz flag
+200000d9 g_flags_d9            # bit1 sw watchdogs armed, bit2 100 Hz flag, bit4 woke by draw, bit5 5 edges/10 s, bit6 0xDD.3 was low
+200000da g_flags_da            # bit0 0xDD.3 debounced high, bit1 UI redraw
+200000db g_flags_db            # bit0 asleep, bit3 500 Hz task request, bit4 500 Hz flag, bit5 awake, bit7 boot done
+200000dd g_flags_dd            # bit0 usage limit reached, bit3 PA6 high & PA1 low (charger? blocks sleep)
+20000106 g_task500_req         # 500 Hz main-loop task request
+2000011c g_0208_avg            # trimmed mean of 4 samples of 0x20000208
+20000130 g_wdog_main_10ms      # main loop clears; TIM16 counts in 10 ms; > 500 -> reset
+20000134 g_wdog_tick_loops     # TIM16 clears; main loop counts passes; > 30000 -> reset
+20000138 g_tick_div2           # TIM16 /2 divider (1 kHz)
+20000139 g_tick_div4           # TIM16 /4 divider (500 Hz)
+2000013a g_tick_div10          # /10 of the 1 kHz branch (100 Hz)
+2000013c g_ms_013c             # 1 kHz saturating counter
+2000012e g_ms_012e             # 1 kHz free counter
+20000144 g_charger_resumed     # latch for charger_resume_once
+20000152 g_ms_0152             # 1 kHz saturating counter (cleared after wake)
+20000154 g_panel_type          # 0/1/2 from the TFT panel RDDID (see display.c), not the NOR
+20000155 g_nor_id              # 3 ID bytes
+20000160 g_puff_low_ms         # PA2 low ms during state 4
+20000162 g_puff_ms             # PA2 high ms during state 4 (cutoff 6000)
+2000016a g_pa7_state           # PA7 debounce state
+2000016c g_pa7_low_n           # PA7 low samples
+2000016e g_pa7_high_n          # PA7 high samples
+20000180 g_nor_chunks          # nor_read_chunked: number of 0xFFFF chunks
+20000188 g_nor_chunk_len       # 0xFFFF
+2000018c g_nor_rest            # last chunk length
+20000190 g_nor_0190            # cleared
+2000019c g_nor_addr            # NOR address of the read
+200001c0 g_bl_state            # backlight state machine
+200001c4 g_bl_fade             # fade position (0..200)
+200001f8 g_batt_bars           # battery bars 0..5 (byte; also base of a struct used with +offsets)
+200001fa g_fire_10ms           # firing time (10 ms units), cutoff > 1000
+200001fe g_fire_last           # = 1000 at the 10 s cutoff
+20000200 g_idle_10ms           # idle timer (10 ms units), sleep > 700
+20000208 g_0208                # sampled value (ADC DMA ISR writes it), averaged in g_0208_avg
+20000214 g_batt_v              # battery voltage (float)
+2000021a g_bl_hold             # backlight hold timer
+2000021c g_usage_total         # accumulated usage (+1000 / +0x686 per 10 s firing), limit 226000
+20000228 g_0228                # 0 / 1 / 2 mode affecting usage step and the 8 s toggle
+20000229 g_0229                # toggled every 8 s by toggle_0229_8s
+2000022a g_0228_chg            # 0x208 > 370000
+20000230 g_0230_10ms           # 10 ms counter for the 8 s toggle; +1000 at a cutoff
+20000234 g_coil_a              # coil A resistance (float, ohm)
+20000238 g_coil_b              # coil B resistance (float, ohm)
+200002b8 g_batt_v_d            # battery voltage (double)
+20000cb0 g_cfg_copy            # 4-word copy of the config record 0x0800FF00
+20000a8c g_nor_desc            # NOR descriptor {0, 0x3FFFFF, 3, ...}
+200001d4 g_nor_hdr             # 12 bytes read from NOR address 0 ("XD0022V1"...)

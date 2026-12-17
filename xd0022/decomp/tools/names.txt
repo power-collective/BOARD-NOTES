@@ -1,0 +1,131 @@
+# address name [comment]  -- used by tools/gen.py; run `make regen` after editing
+# Library names carried over from the bd0085 / bd0084 / bd0053 / xf0013mb / bd0099 / geekbar-clio decomps by
+# byte matching (tools/xfer_names.py). Names ending in _ are guesses from puya-vape-tools notes.
+080000c8 __main_after_scatterload
+080000d8 Reset_Handler
+080000ea Default_Handler shared by WWDG_IRQHandler, RTC_IRQHandler, FLASH_IRQHandler, RCC_IRQHandler, ADC_COMP_IRQHandler, TIM1_BRK_UP_TRG_COM_IRQHandler, TIM1_CC_IRQHandler, TIM3_IRQHandler, TIM14_IRQHandler, TIM17_IRQHandler, I2C1_IRQHandler, SPI1_IRQHandler, USART1_IRQHandler, USART2_IRQHandler, LED_IRQHandler
+080000f4 __rt_uidivmod from bd0085 exact
+08000120 __rt_idivmod from bd0085 exact
+08000148 __aeabi_memcpy from bd0085 exact
+0800016c __aeabi_memset from bd0085 exact
+0800017a __aeabi_memclr from bd0085 exact
+0800017e memset from bd0085 exact
+08000974 __scatterload from bd0085 masked
+08000998 __scatterload_decompress from geekbar-clio exact
+080009f0 main from bd0085 masked
+08000c9c ADC_DMAConvCplt from bd0085 masked
+08000d22 ADC_DMAError from bd0085 masked
+08000e60 Error_Handler calls NVIC_SystemReset (no return); every init routine calls it on a HAL error
+08000e64 cfg_blank_check from bd0085 masked
+08000e88 cfg_erase_page from bd0085 masked
+08000eb4 cfg_program from bd0085 masked
+08000ee0 cfg_verify from bd0085 masked
+08001a98 DMA1_Channel1_IRQHandler
+08001b14 DMA1_Channel2_3_IRQHandler
+08001ba0 DMA_SetConfig from bd0085 exact
+08001bca delay_loop from bd0053 masked
+08002538 EXTI0_1_IRQHandler
+08002548 EXTI2_3_IRQHandler
+08002552 EXTI4_15_IRQHandler
+08002554 exti_sleep_config sleep wake EXTIs: PA0 both edges, PA1 falling, PA2 rising
+080025fc FLASH_Program_Page_ from bd0085 masked
+08002624 FLASH_Program_Word_ from bd0085 masked
+08002644 FLASH_PageErase_ from bd0085 exact
+08002698 FLASH_SectorErase_ from bd0085 exact
+080026b0 FLASH_WaitForLastOperation from bd0085 masked
+08003210 gpio_clr (base, mask) -> BRR: drives pins LOW (2026-07 notes had the polarity inverted)
+08003214 gpio_set (base, mask) -> BSRR: drives pins HIGH
+080034ac HAL_ADCEx_Calibration_Start from bd0085 masked
+0800356c HAL_ADC_ConfigChannel from geekbar-clio masked
+080036fc HAL_ADC_DeInit from bd0085 masked
+080037dc HAL_ADC_Init from geekbar-clio exact
+08003980 HAL_ADC_MspInit from bd0085 masked
+08003a34 HAL_ADC_Start_DMA from bd0085 masked
+08003af0 HAL_DMA_Abort_IT from bd0085 exact
+08003b68 HAL_DMA_DeInit from bd0085 masked
+08003bd4 HAL_DMA_IRQHandler from bd0085 exact
+08003cfc HAL_DMA_Init from bd0085 masked
+08003d6c HAL_DMA_Start_IT
+08003e08 HAL_FLASHEx_Erase from bd0085 masked
+08004050 HAL_FLASH_Lock from bd0085 exact
+08004074 HAL_FLASH_Program from bd0085 masked
+0800422c HAL_FLASH_Unlock from bd0085 exact
+08004260 HAL_GPIO_EXTI_Callback
+080042ac HAL_GPIO_EXTI_IRQHandler from bd0085 masked
+080042cc HAL_GPIO_Init from bd0085 exact
+08004480 HAL_GPIO_ReadPin from bd0085 exact
+08004492 HAL_GPIO_WritePin from bd0085 exact
+080044a0 HAL_GetTick returns uwTick
+080044ac HAL_IWDG_Init from bd0085 exact
+08004504 HAL_IWDG_Refresh from bd0085 exact
+08004514 HAL_IncTick from bd0085 masked
+0800452c HAL_Init from bd0085 masked
+08004548 HAL_InitTick from bd0085 masked
+080045aa HAL_LPTIM_IRQHandler from bd0085 exact
+080045d8 HAL_LPTIM_Init from bd0085 exact
+08004660 HAL_NVIC_DisableIRQ from bd0085 exact
+08004678 HAL_NVIC_EnableIRQ from bd0085 exact
+08004690 HAL_NVIC_SetPriority from bd0085 masked
+08004784 HAL_PWR_EnterSTOPMode from bd0085 exact
+0800484c HAL_RCCEx_PeriphCLKConfig from bd0085 masked
+080049f8 HAL_RCC_ClockConfig from bd0085 masked
+08004bcc HAL_RCC_GetSysClockFreq from bd0085 masked
+08004ca4 HAL_RCC_OscConfig from bd0085 masked
+08005278 HAL_SuspendTick from bd0085 exact
+0800528c HAL_SPI_DeInit from geekbar-clio masked
+080052c8 HAL_SPI_IRQHandler (the 2026-07 notes called this the heater duty setter; it is the HAL SPI IRQ handler)
+08005434 HAL_SPI_Init from geekbar-clio exact
+08005628 HAL_SPI_Receive_DMA
+080057d4 HAL_SPI_Transmit from geekbar-clio masked
+08005998 HAL_SPI_TransmitReceive_DMA
+08005be4 HAL_SPI_Transmit_DMA
+08005d48 HAL_SYSCFG_4498_ from bd0085 exact
+08005d58 HAL_SYSTICK_Config from bd0085 masked
+08005d90 HAL_ResumeTick from bd0085 exact
+08005da8 HAL_TIM_Base_DeInit
+08005df8 HAL_TIM_Base_Init
+08005e34 HAL_TIM_Base_Start_IT from bd0085 exact
+08005e60 HAL_TIM_IRQHandler from bd0085 masked
+0800602a HAL_TIM_PWM_ConfigChannel from bd0085 masked
+0800613c HAL_TIM_PWM_DeInit
+0800618c HAL_TIM_PWM_Init
+080061cc HAL_TIM_PWM_Start from bd0085 masked
+08006234 HAL_TIM_PWM_Stop from bd0085 masked
+080062d8 HardFault_Handler
+08006310 iwdg_init from bd0085 masked
+08006734 nor_read (dest, addr24, len): opcode 0x03 read of the P25Q16 asset flash
+080067d0 spi1_enable_ enables SPI1EN
+08006944 spi_init_variant_ two variants: baud field 0x700 ...
+08006a64 LPTIM1_IRQHandler
+08006a74 lptim_init from bd0085 masked
+08006fc8 draw_hold_count_ up-counter, 500 counts = long hold
+08007020 draw_release_
+080070ac draw_debounce_ debounce -> clear flags + FUN_080015f8
+080071cc NMI_Handler
+080071d0 NVIC_SetPriority_ from bd0085 exact
+08007248 NVIC_SystemReset AIRCR = 0x05FA0004 (SYSRESETREQ), then spins
+08007700 PVD_IRQHandler
+0800776c status_led_init_ PF3 / PA5 status LEDs
+08007918 PendSV_Handler
+08007af0 RCC_GetHSIFreq_ from bd0085 masked
+08007c50 SPI2_IRQHandler
+08008040 SPI_WaitFlagStateUntilTimeout_ from geekbar-clio masked
+08008114 SPI_WaitFifoStateUntilTimeout_ from geekbar-clio masked
+080081c8 SVC_Handler
+080081ca swd_pins_on PA13/PA14 back to AF0 (SWD)
+080087b8 SystemClock_Config_sleep from bd0085 masked
+08008834 SysTick_Handler
+0800883c SystemInit from bd0085 exact
+080089a0 TIM16_IRQHandler
+08008c90 TIM_Base_SetConfig from bd0085 exact
+08008d20 TIM_CCxChannelCmd from bd0085 exact
+08008d90 TIM_OC1_SetConfig from bd0085 exact
+08008e2c TIM_OC2_SetConfig from bd0085 exact
+08008edc TIM_OC3_SetConfig from bd0085 exact
+08008f88 TIM_OC4_SetConfig from bd0085 exact
+08009028 delay_unit from bd0085 exact
+080092ae __ARM_common_switch8 from bd0085 exact
+080092ca __scatterload_copy from bd0085 exact
+080092da __scatterload_zeroinit from bd0084 exact
+08009c80 blit_rect (x, y, w, h, flash_addr): set the ST7735 window and stream RGB565 from the NOR
+0800abd8 spi2_init_ GPIOB/F clocks, SPI2EN, DMA

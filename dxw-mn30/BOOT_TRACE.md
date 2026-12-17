@@ -43,7 +43,7 @@ the DBGMCU block is clocked by `RCC APBENR1.DBGEN`. With `DBGEN` set,
 the core is halted** (possibly the freeze must be set before the IWDG is started;
 not tested). So either way the watchdog cannot be frozen from the debugger
 ([`live/LIVE_CHECKS.md`](live/LIVE_CHECKS.md), "Method notes"). (This matches
-the puya-vape note for the PY32F030 class.)
+the xd0022 note ([`xd0022/UNIT0_2026-07.md`](../xd0022/UNIT0_2026-07.md)) for the PY32F030 class.)
 
 ### Fix: kick the dog from the host
 

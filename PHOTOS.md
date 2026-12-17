@@ -28,11 +28,11 @@ Legend: ✅ have · ⬜ needed · ~ partial (see note)
 | [dxw-mn30](dxw-mn30/) | **unknown** | ⬜ | ⬜ | ⬜ | ⬜ | (LED-map captures in `live/` are not board photos) |
 | [geekbar-clio](geekbar-clio/) | Geekbar Clio Platinum (battery pod) | ⬜ | ⬜ | ⬜ | ⬜ | SPI-NOR chip marking; what PA4 drives; the pogo daughter board |
 | [lostbar](lostbar/) | LOST BAR (**model? "MT 25000 TURBO"?**) | ⬜ | ⬜ | ⬜ | ⬜ | display FPC pinout (is PD5 the panel CS?) |
-| [puya-vape](puya-vape/) | **unknown** (asset header `XD0022V1`) | ⬜ | ⬜ | ⬜ | ⬜ | MCU marking (illegible so far) |
 | [raz-xd0007](raz-xd0007/) | RAZ TN9000 / KRAZE | ⬜ | ⬜ | ⬜ | ⬜ | the "w" board's marking |
 | [sky-v1.4](sky-v1.4/) | **unknown** | ⬜ | ⬜ | ⬜ | ⬜ | |
 | [xd0011](xd0011/) | RAZ / KRAZE (**exact model?**) | ⬜ | ⬜ | ⬜ | ⬜ | charger chip marking (LP4068 vs LP4086) |
 | [xf0013mb](xf0013mb/) | **unknown** (pod on a dock) | ⬜ | ⬜ | ⬜ | ⬜ | the dock too |
+| [xd0022](xd0022/) | **unknown** (asset header `XD0022V1`) | ⬜ | ⬜ | ⬜ | ⬜ | MCU marking (illegible so far); the TFT FPC |
 | [xl577](xl577/) | NORTH BAR (**model?**) | ⬜ | ⬜ | ⬜ | ⬜ | |
 | [zsw-99152](zsw-99152/) | **unknown** | ⬜ | ⬜ | ⬜ | ⬜ | |
 
