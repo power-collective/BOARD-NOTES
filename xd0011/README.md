@@ -150,7 +150,7 @@ Full dump in `ext_spiflash.bin` (md5 `2c3e59a8672279faa78c9dac4eb71def`), analys
 | PB1 | charger CHRG | IN, PU | charge status, active low |
 | PB2 | R2? | IN, PU | |
 | PB3 | DISP SCLK | AF0 | SPI1 |
-| PB4 | ~~COIL TV1~~ static enable | OUT, **open-drain** | the firmware drives it low after init and high in STOP and never from the fire code; **not** a heater gate. An external pull-up holds it high when released. **Not the backlight enable**: driven high for 6 s on the V1.1 board (CPU halted, backlight on at CCR1 1200) gave no visible change (2026-12-18). Role unknown |
+| PB4 | ~~COIL TV1~~ static enable | OUT, **open-drain** | the firmware drives it low after init and high in STOP and never from the fire code; **not** a heater gate. An external pull-up holds it high when released. Released for 6 s with the CPU halted, then 3 s with the firmware running on the home screen (V1.1 board, 2026-12-18): no change to the backlight, the display or the NOR-streamed home animation, and the battery ADC took a normal fresh sample. So it is **not** the backlight enable, the NOR supply or the battery-divider enable. Most likely nothing is fitted on it, or it gates something used only while firing (sense path); untested |
 | PB5 | DISP MOSI | AF0 | SPI1 |
 | PB6 | DISP RST | OUT | |
 | PB7 | DISP RS | OUT | |
