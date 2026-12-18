@@ -14,7 +14,7 @@ A Nations N32G031 vape controller board with a TFT display and an external SPI N
 | Firmware status | Module #1 build (= V1.1 board): rebuildable source in [`decomp/`](decomp/README.md), all 203 application functions in C, emulator-verified against stock (whole-image boot traces identical over 100 000 ticks); not run on hardware. Module #2's build is not decompiled. SPI NOR: the per-asset tables are in the firmware ([`decomp/tools/notes_ui.md`](decomp/tools/notes_ui.md)) |
 | Key pins | Heater gates PB8 (TIM8 CH1, coil 1, sensed on PA1) and PA5 (TIM1 CH3, coil 2, sensed on PA2), 2.0 kHz ([fire.c:16](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/decomp/src/fire.c#L16)); PB4 a static enable (low while awake, high in STOP), **not** a heater gate; PC14 / PC15 firmware-read inputs ([lcd.c:620](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/decomp/src/lcd.c#L620)); MIC PA3; button PA7; TV1/TV2 sense PA1/PA2; backlight PA6; SPI NOR on SPI2 PA8–PA11; display SPI1 PB3/PB5 + PA15/PB6/PB7; charger PB0 ISET / PB1 CHRG (part LP4068 or LP4086, see open questions); PA0 free, PA12 tied to a net |
 | Bring-up | Black Magic Probe (`/dev/cu.usbmodem1101` here; the macOS name depends on the USB port and hub, so check `ls /dev/cu.usbmodem*`). SWD drops out when the firmware enters STOP: after 5.04 s idle and only while the charger is not connected (PB1 high); PA13/PA14 become floating inputs and are restored on wake ([mainloop.c:869](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/decomp/src/mainloop.c#L869)). Plug in the charger to keep it awake. Enable the FLITF clock before reading the info page. Snapshot GPIO only after the firmware has settled (`tools/gpio_settled.py`). Keep shellcode RAM below the stack (SP `0x200019b8`) |
-| Open questions | What PB4, PA12, PC14 and PC15 are wired to; which ADC pin carries the battery (channel 10, mapped to PB2 by the vendor header, yet the firmware sets PB2 to input with pull-up); exact Puya flash part (`85 60 16`); no event log exists (the only NOR writer is the usage record); charger part: the archived XD0011 pinout says **LP4086**, while the RAZ-RE hardware list by the same author and the XD0007 notes say **LP4068**, so LP4086 is probably a digit swap, but no photo of this board's charger marking is on file |
+| Open questions | Whether PB4 is really the LCD+flash rail (RAZ-RE says so; our live test was confounded by back-powering); whether anything is fitted on the PC14 (`FSLP`) / PC15 (`VPSW`) pads; exact Puya flash part (`85 60 16`); no event log exists (the only NOR writer is the usage record); charger part: the archived XD0011 pinout says **LP4086**, while the RAZ-RE hardware list by the same author and the XD0007 notes say **LP4068**, so LP4086 is probably a digit swap, but no photo of this board's charger marking is on file |
 
 ## Documents
 
@@ -142,22 +142,22 @@ Full dump in `ext_spiflash.bin` (md5 `2c3e59a8672279faa78c9dac4eb71def`), analys
 | PA9 | flash CLK | AF0 | SPI2 |
 | PA10 | flash DO | AF0 | SPI2 |
 | PA11 | flash DI | AF0 | SPI2 |
-| PA12 | (unassigned) → **tied to a net** | OUT, reads 1 | **NOT free — ignores internal pulls. Differs from the other RAZ board.** |
+| PA12 | `BATT_DIV_EN` (RAZ-RE) → **tied to a net** | OUT, reads 1 | **NOT free — ignores internal pulls. Differs from the other RAZ board.** |
 | PA13 | SWDIO | AF0, PU | debug |
 | PA14 | SWCLK | AF0, PD | debug |
 | PA15 | DISP CS | OUT | |
 | PB0 | charger ISET | OUT, **PU** | charge-current program; reference says LP4086, probably LP4068 (open) |
 | PB1 | charger CHRG | IN, PU | charge status, active low |
-| PB2 | R2? | IN, PU | |
+| PB2 | battery divider (RAZ-RE: `BATT_V_DIV`, 1:1) | IN, PU | ADC channel 10; the firmware doubles the reading, matching a 1:1 divider. Stock leaves the pin in input-with-pull-up mode, not analog |
 | PB3 | DISP SCLK | AF0 | SPI1 |
-| PB4 | ~~COIL TV1~~ static enable | OUT, **open-drain** | the firmware drives it low after init and high in STOP and never from the fire code; **not** a heater gate. An external pull-up holds it high when released. Released for 6 s with the CPU halted, then 3 s with the firmware running on the home screen (V1.1 board, 2026-12-18): no change to the backlight, the display or the NOR-streamed home animation, and the battery ADC took a normal fresh sample. So it is **not** the backlight enable, the NOR supply or the battery-divider enable. Most likely nothing is fitted on it, or it gates something used only while firing (sense path); untested |
+| PB4 | ~~COIL TV1~~ static enable | OUT, **open-drain** | the firmware drives it low after init and high in STOP and never from the fire code; **not** a heater gate. An external pull-up holds it high when released. RAZ-RE calls it `LCD_FLASH_PWR_EN`, the switched LCD + SPI-flash rail (low = on). Releasing it here (6 s with the CPU halted, 3 s with the firmware running, 2026-12-18) gave no visible change, but that test is confounded: while awake the MCU holds the LCD and flash CS/RST/DC lines high, which can back-power both chips through their I/O protection diodes. The stock firmware drives all of those lines low before releasing PB4 in STOP, which fits a switched rail. Likely the LCD+flash rail; confirm by measuring the rail with a meter while PB4 is released |
 | PB5 | DISP MOSI | AF0 | SPI1 |
 | PB6 | DISP RST | OUT | |
 | PB7 | DISP RS | OUT | |
 | PB8 | COIL TV1 | AF5 | ⚠ heater gate 1 (TIM8 CH1) |
 | PB9–PB15 | — | ANALOG | not bonded on QFN32 |
 | PC13 | — | ANALOG | |
-| PC14/PC15 | firmware inputs (active low) | IN, PU | read high on both boards. Debounced every 2 ms: PC14 low → sleep about 50 ms later; PC15's *level* sets NORMAL (low) / BOOST (high), which is slide-switch behaviour, not a toggle. The device has one button (PA7, which toggles the mode), so these are probably support for a slide switch and an off contact that this product does not fit (unverified) |
+| PC14/PC15 | `FSLP` / `VPSW` pads (RAZ-RE names), firmware inputs (active low) | IN, PU | read high on both boards. Debounced every 2 ms: PC14 low → sleep about 50 ms later; PC15's *level* sets NORMAL (low) / BOOST (high), which is slide-switch behaviour, not a toggle. The device has one button (PA7, which toggles the mode), so these are probably support for a slide switch and an off contact that this product does not fit (unverified) |
 | PF0/PF1/PF2/PF6/PF7 | — | ANALOG | |
 
 ## Register diff vs the reference
@@ -260,8 +260,40 @@ venv/bin/python tools/dump_spiflash.py out.bin --size 0x400000 [--resume]
 
 ## Safety
 
-⚠ **PA5 and PB8 are heater gates; PB4's role is unknown.** Do not drive any of them during bench work. Remove the
+⚠ **PA5 and PB8 are heater gates; PB4 likely switches the LCD + flash rail.** Do not drive any of them during bench work. Remove the
 cartridge before flashing. The cell has no protection circuitry.
+
+## Cross-check against RAZ-RE (2026-12-18)
+
+Compared against winner10920's [RAZ-RE](https://github.com/winner10920/RAZ-RE) at commit `292a70d` (2026-12-10). Its
+custom-firmware README has a "Verified Pinout (`XD0011`)" for this board ([Firmware/readme.md](https://github.com/winner10920/RAZ-RE/blob/292a70da6a06fb74e5098b2e6c3504dec5fabfb8/Firmware/readme.md)).
+The archived XD0011 pinout document is unchanged upstream.
+
+**Agrees with the decomp:**
+- 3.0 V system LDO.
+- 128×160 panel, ID `33 30 25`.
+- PA3 draw switch (active high, `EXTI3`) and PA7 button (active low, `EXTI7`), both STOP wake sources.
+- PA6 backlight: TIM3 CH1, active low.
+- PB0 = charger ISET (low = charging) and PB1 = CHRG (low = charging).
+- PA8–PA11 SPI2 flash and PA15/PB3/PB5/PB6/PB7 LCD.
+- Usage record and settings in the last NOR sector, `0x3FF000`.
+
+**Fills our gaps:**
+- PA12 = `BATT_DIV_EN`, enabling the PB2 divider. The firmware drives PA12 high while awake and low in STOP.
+- PB2 = battery on ADC channel 10 through a 1:1 divider.
+- PA13/PA14 (SWD) are wired to the USB-C CC1/CC2 lines, each with a 5.1 kΩ pull-down.
+- The pad names `FSLP` (PC14) and `VPSW` (PC15) fit the stock behaviour: PC14 low forces sleep, and
+  PC15's level selects the mode.
+
+**Disagrees:**
+- **Timer names.** RAZ-RE lists PA5 `AF3` as TIM8 CH1 and PB8 `AF5` as TIM1 CH3. Its AF numbers match
+  the firmware, but the N32G031 user manual tables 5-4 / 5-5 map PA5 AF3 to **TIM1_CH3** and PB8 AF5 to
+  **TIM8_CH1**, which is what the firmware programs. The names in RAZ-RE are swapped.
+- **Coil-sense pairing.** RAZ-RE pairs PA5 with PA1 (`TV1`). The stock coil check drives PB8 and reads
+  PA1, then drives PA5 and reads PA2 ([sys_a_tick_irq.c:539](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/decomp/src/sys_a_tick_irq.c#L539)).
+  The archived reference pinout also has PA5 = "COIL TV2".
+- **PB4.** See the pin map. RAZ-RE's rail-switch reading is likely right; our negative test is
+  explained by back-powering.
 
 ## Firmware (from the decomp, 2026-12-17)
 
@@ -317,6 +349,7 @@ by emulation; nothing was run on hardware. Details and more source links are in 
 
 | Date | File | Was | Now | Evidence |
 |---|---|---|---|---|
+| 2026-12-18 | README.md | PA12, PB2, PC14/PC15 roles unknown; PB4 "not the rail" from a live test | PA12 battery-divider enable, PB2 battery (1:1); `FSLP`/`VPSW` pad names; PB4 likely the LCD+flash rail (test confounded by back-powering) | [RAZ-RE Firmware/readme.md](https://github.com/winner10920/RAZ-RE/blob/292a70da6a06fb74e5098b2e6c3504dec5fabfb8/Firmware/readme.md) "Verified Pinout", N32G031 UM tables 5-4/5-5 |
 | 2026-12-17 | README.md | PB4 "COIL TV1", heater gate | A static enable, low while awake and high in STOP; never used by the fire code. Gates are PB8 (TIM8 CH1) and PA5 (TIM1 CH3) | `decomp/tools/notes_sys_a.md` (pin table with fw_m1.S lines), [power.c:308](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/decomp/src/power.c#L308) |
 | 2026-12-17 | README.md | PC14/PC15 "OSC32", unused | Firmware-read, debounced active-low inputs | [lcd.c:620](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/decomp/src/lcd.c#L620) |
 | 2026-12-17 | README.md, COUNTER_NOTES.md | Usage counter unit unconfirmed (0.1 s guess) | Heater-on time in 10.08 ms ticks (×1.67 in BOOST); the "+8" accumulator is the single-coil rotation subtotal `ram_148` | [sys_a_tick_irq.c:642](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/decomp/src/sys_a_tick_irq.c#L642), live TIM6/RCC read in `session_2026-12-17/first_contact.txt` |

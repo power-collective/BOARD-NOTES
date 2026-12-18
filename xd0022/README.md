@@ -9,7 +9,7 @@ units are on record:
 - **Unit 1**, first contact 2026-12-17: flash read twice, SRAM dumped twice, and a one-attach register
   snapshot.
 
-Both units run the same firmware. The images differ only in the usage counter at `0x0800FF04`.
+Both units run the same firmware. So do the two XD0022 images in winner10920's RAZ-RE ([`Variants/XD0022`](https://github.com/winner10920/RAZ-RE/tree/292a70da6a06fb74e5098b2e6c3504dec5fabfb8/Variants/XD0022), boards `XD0022_MD_V0.6` and `XD0022_V0.5A1`): byte-identical to ours except the usage counter (308 300 and 321 337). The images differ only in the usage counter at `0x0800FF04`.
 That firmware is now rebuildable source in [`decomp/`](decomp/README.md), with module notes in
 `decomp/tools/notes_*.md`.
 
