@@ -1,5 +1,10 @@
 # XD0011 usage counter — resolved by two-module comparison
 
+> **Update 2026-12-17 (decomp).** The unit is settled: heater-on time in 10.08 ms ticks, ×1.67 for BOOST
+> (dual-coil) puffs, so module #1's 366 901 is about 61.6 minutes of firing. The "+8" accumulator is `ram_148`,
+> the single-coil rotation subtotal (RAM only). See [`decomp/tools/notes_fire.md`](decomp/tools/notes_fire.md)
+> and the [README](README.md#firmware-from-the-decomp-2026-12-17).
+
 Two complete 4 MB SPI NOR dumps from different physical modules, differenced, then
 confirmed against the firmware that reads and writes the record.
 

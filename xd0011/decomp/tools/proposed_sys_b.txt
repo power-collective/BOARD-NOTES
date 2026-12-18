@@ -1,0 +1,48 @@
+0800417c usage_save_poll  # flags1a bit2 (set every slow tick): juice level from usage; level drop -> write record back + juice icon; usage changed -> write back; level <= 1: blink juice icon every 51 calls (flags1b bit7)
+08004628 usage_load  # SPI NOR 0x3FF000: 5 bytes, byte4 == 0xBB -> 0x20000134 = LE u32 of bytes 0..3, else 0
+08004684 ui_draw_home  # 80x160 background, battery icon, juice icon (72x72 at 4,82 from table 0x08007E50), mode icon 16x15 at 96,73 (0x140 == 1 ? 0x080090B4 : 0x08008ED4)
+0800470c flag1a_bit5_clear  # main loop: flags1a bit5 = 0
+0800472c xflash_read_chunked  # (buf, addr, len): SPI NOR DMA read in 0xFFFF-byte chunks (state in 0x2000008C..0x200000A8)
+08004a30 lcd_sw_read_byte  # bit-banged LCD read: 8 x (PB3 low, sample PB5, PB3 high), MSB first
+08004a7c SVC_Handler  # empty
+08004a80 swd_pins_init  # PA13 AF0 AF_PP pull-up, PA14 AF0 AF_PP pull-down (SWD); its struct = stale stack of draw_exti_init
+08004bac tick_req_set  # 0x20000008 = v (ISR: 1 every tick)
+08004bb8 fire_power_setup  # wrapper: fnm1_08006228 (power / duty set-up before firing)
+08004bc0 lcd_linebuf_fill  # 0x20000158[0..2047] = color, big-endian RGB565 words
+08004e84 fire_try_start  # draw detected (fnm1_08003a6c): coil check 0.6 < R < 3.2 ohm both coils -> start firing (flags19 bit5), else heater shut-down
+0800506c xflash_dma_read  # (addr, buf, len): CS PA8 low, DMA setup, cmd 03h + 24-bit addr, SPI2 RX DMA on, DMA ch3 on, SPI2 re-init RX-only
+080051b0 SysTick_Handler  # empty
+08005228 charger_poll  # screen-4 handler poll: PB1 CHRG low > 30 calls -> charging (0x2D); shows charge level icon (10 % steps) + percent; PB1 high -> leave charging
+08005374 ui_dispatch  # flags19 bit7 (set every tick): run ui_screen_table[0x20000006] (index <= 14)
+080053b0 btn_cancel_flag1b5  # button state 1 clears flags1b bit5 (charge-full display)
+080053dc wdt_check_loop_stall  # slow tick: armed and 0x20000050 > 500 (5.04 s without main-loop pass) -> reset
+08005930 batt_poll  # main loop: 0xDA (every 4th ISR) -> fnm1_08000eb8 + fnm1_080036b0; then batt_percent_update
+08005954 batt_percent_update  # 0xDB (every tick): percent 0x2000010D from volts (100 above 3.96 V, (V-3.46)/0.005), monotonic per charging state
+08005a6c meas_sample4  # 0x20000120 sampled 4x ~40 us apart -> filter_trimmed_mean_u32 -> 0x20000044
+08005ab0 lcd_sw_write_cmd  # bit-banged LCD command: PA15 CS low, PB7 D/C low, 8 bits MSB first on PB5 clocked by PB3
+08005b84 xflash_wait_idle  # delay, then up to 20 polls of SPI2 busy (fnm1_08002edc); returns 0xFF
+08005bb0 batt_level_from_volts  # 0x20000110 = 6/5/4/3/2/1/0 at 3.96/3.86/3.78/3.72/3.62/>3.52/<=3.52 V
+080061a8 fire_accum_toggle_poll  # main loop: mode 0x140 == 1 -> 0x148 = 0; else not on screens 2/3, not firing, 0x148 > 800 -> toggle 0x141, 0x148 = 0
+0800620c flag1c_bit4_set  # flags1c bit4 = on (every 4th ISR)
+08006354 chg_level_step  # charging animation level 0x12: ++ up to 6; at level 6: 4.12 V reached -> flags1b bit5 (full) else back to 5
+08006538 wait_ms  # busy-wait n ticks (1.008 ms) on 0x20000070
+0800654c delay_loop  # CPU loop (n+1) x 19 nops, ~0.5 us/count
+08006580 wait_ms_tick  # tick: 0x20000070-- if non-zero
+08006904 sys_sleep  # idle STOP: park pins (SWD floats), wake sources, WFI; wake: 48 MHz, full re-init, draw-to-wake firing
+08006c08 ui_ms_counter_tick  # tick: 0x2000006A++ saturating at 0xFFFA
+08006c48 tick_req_poll  # main loop: 0x08 == 1 (every tick) -> on screens 0, 8..11, 14 run fnm1_08003a6c (draw / fire poll)
+08006ca0 main  # init + endless main loop (sleep check, polls, watchdog)
+08006e14 lcd_detect_variant  # LCD ID 04h == 33 30 25 -> ID4 D3h == 33 30 25 ? 0xF6 = 0 : 1
+08006e7c wdt_check_tick_stall  # main loop: armed and 0x20000054 > 30000 passes without slow tick -> reset
+08006eb4 batt_charge_display_poll  # screen-0 poll: charging animation every 450 calls, low-battery icon blink every 501 calls, charge-complete after 101 calls of PB1 high
+0800715c lcd_sw_read_id  # (cmd): bit-banged LCD read of 3 ID bytes into 0x200000F7..F9
+0800756c lcd_sda_input  # PB5 low, input (Pull/Current/Alternate = stale stack)
+08007594 lcd_sda_output  # PB5 low, output PP (Pull/Current/Alternate = stale stack)
+080075bc batt_req_set  # 0x200000DA = v (every 4th ISR)
+080075c8 pct_req_set  # 0x200000DB = v (every tick)
+080075d4 flag7f_bit7_set  # flags19 bit7 = on (every tick: ui_dispatch request); XD0007 name kept
+080075f0 mode142_update  # 0x20000142 = (0x20000120 > 0x5A550)
+08007618 button_debounce_tick  # PA7 active low, every 4th ISR: states 0 idle / 1 pressed / 2 click / 3 long (>500) / 4 very long (>5000)
+080078e4 flag1c_bit3_set  # flags1c bit3 = on (every 4th ISR)
+08007ae8 anim_tick_count  # tick: 0x2000000E++
+0800043a __aeabi_dsub  # MicroLIB (vendor): flips b's sign, falls into dadd; the hidden halfwords after it are __aeabi_drsub. Not in sys_b's list, used by batt_percent_update

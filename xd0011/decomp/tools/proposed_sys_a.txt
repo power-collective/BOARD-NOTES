@@ -1,0 +1,83 @@
+# proposed_sys_a.txt -- names for module sys_a (src/sys_a_tick_irq.c), XD0011 image m1 (fw_m1.S)
+# addr     name                      # why
+08000eb8 batt_task_tick              # 2 ms task (main loop): post-puff 1000-pass hold-off, then 0xCD=0/0xD0=1100; else 0xD8 idle count, fnm1_08001224 + fnm1_080075f0
+08000f64 batt_sample_volts           # wait_ms(1); batt_read_volts() -> 0x2000012C and 0x200015AC; fnm1_08005bb0 (boot)
+080012dc blit_rgb565                 # (dst,x,y,h,w,src,stride): copy h x w RGB565 tile into a stride-pixel frame buffer
+08001338 anim_charge_tick              # (idx) charging screen: every >60 slow ticks (~0.6 s) next of 11 frames 42x68 @ (43,33), SPI NOR 0x08007DD0[idx] + frame*0x1650; idx = battery-percent decade (fnm1_08005228)
+080013b4 chg_screen_reset              # 0x2000002D = 0 (charging screen "started" flag; set by fnm1_08005228 after 30 passes)
+080013c0 puff_cnt_clear              # 0x20000154 = 0 (puff counter of the 20 s window), before STOP
+080013cc heater_state_clear          # 0x62 = 0, 0x1C bit6 = 0, 0x10A = 0
+080013f4 anim_pace_clear             # 0x20000027 = 0
+08001400 anim_frame_clear            # 0x20000026 = 0
+0800140c wdt_feed_tick_side          # 0x20000054 = 0 (slow tick feeds the main-loop-pass watchdog)
+08001418 wdt_feed_loop_side          # 0x20000050 = 0 (main loop feeds the slow-tick-count watchdog)
+08001608 adc_ring_push               # every TIM6 ISR when heater off: u16 0x20000038 -> ring[8] at 0x20000D58
+08001664 juice_bars                  # 6 - usage(0x20000134)/60000, 0 once usage >= 340000
+08001694 draw_exti_init              # (XD0007 name kept) PA0 IT, EXTI0 both edges, NVIC EXTI0_1; Pull/Current/Alt/prio = stale stack; PA0 is unrouted here
+080018cc number_split_digits         # v%10000 -> digits 0x66 (1000s) 0x67 (100s) 0x65 (10s) 0x68 (1s)
+08001df0 spi_delay                   # while (n) n--; (SPI2 busy poll pacing in fnm1_08005b84)
+08001e04 draw_percent                # battery 0..100 % on the charging screen (fnm1_08005228): SPI NOR glyphs (table 0x08007CC8) -> 40x13 buffer 0x20000158 -> LCD (42,114)
+080020d4 EXTI0_1_IRQHandler          # (vector) EXTI1 = PB1 CHRG falling -> wake reason 2; EXTI0 (PA0) only acknowledged
+08002104 EXTI2_3_IRQHandler          # (vector) EXTI3 = PA3 MIC rising: asleep -> wake reason 1, awake -> mic_glitch_sample
+08002224 sleep_wake_sources_init     # STOP wake: PA3 in PD EXTI3 rising (only if screen 0x06 == 0), PB1 in PU EXTI1 falling, PA7 in PU EXTI7 falling, NVIC prio 1
+080023f4 gate_stuck_watchdog         # 1 ms: heater off but ADC 0x34/0x36 > 1000 for > 30 ticks (never decays) -> NVIC_SystemReset
+08002440 draw_glitch_window_tick     # (XD0007 name kept) 120 ms window, >= 30 MIC glitches -> 0x19 bit1 (draw fault)
+0800247c draw_event_window_tick      # (XD0007 name kept) puffs >= 50 -> 0x19 bit1; window 2000 slow ticks (20.2 s)
+080024d8 lcd_panel_regs_init         # panel register table (FF A5 ... FF 00), 2 gamma variants by 0x200000F6, 2 = none, else reset
+08002a00 lcd_power_on                # PB6 RESET pulse, PA15 CS low, SLPOUT, 120 ms, regs, MADCTL 0x80, DISPON, RAMWR, black fill, 0x69 = 0x0D
+08002e90 GPIO_ReadInputDataBit       # StdPeriph n32g031_gpio.c (link order between GPIO_InitStruct and GPIO_ResetBits); left in asm
+08002edc spi2_is_busy                # SPI2 STS (u16) bit7 BUSY -> 1/0
+08002ef4 heater_is_busy              # (XD0007 name kept) 0x20000062 != 0
+08002f4c HardFault_Handler           # (vector) inlined NVIC_SystemReset
+08002f6c anim_pace_tick              # slow tick: 0x20000027++
+08002f7c ms_counter_2a_tick          # 1 ms tick: u16 0x2000002A++
+080034ec LPTIM_TIM6_IRQHandler       # (vector) 504 us ISR: ring push; /4 2 ms tasks; /2 1 ms tick; /10 10 ms slow tick (10 s cutoff, usage +1000/+1670)
+0800369c lcd_clear                   # lcd_fill_rect(0,0,128,160,0)
+080036b0 vbat_low_check              # Vbat (0x2000012C) <= 2.4 -> 0x1B bit6; >= 2.5 and bit6 -> clear + fnm1_08004684 (redraw)
+0800371c mic_glitch_sample           # EXTI3 while awake: PA3 low now and ~1 us later -> glitch counter 0x20000152++
+08003750 coil_measure_ohms_1         # gate 1 (fnm1_08004be8, sense ADC 0x34): R = Vb*0.025/(Va-Vb), 9.9 if Vb >= Va
+080038bc coil_measure_ohms_2         # gate 2 (fnm1_08004c04, sense ADC 0x36): same formula
+08003a28 mic_count_tick              # 1 ms: PA3 high/low tick counters 0x2000014A / 0x2000014C (sat. 0xFFFA)
+08003a6c mic_fire_poll               # main loop: puff state machine (>=2 ticks high: fire start; >20000: fault; >=2 low: fire stop)
+08003b8c NMI_Handler                 # (vector) empty
+08003c4c NVIC_SystemReset_1          # CMSIS core_cm0.h static inline emitted out of line (copy 1; link order NVIC_SetPriority < . < PWR_); left in asm
+08003c68 NVIC_SystemReset_2          # CMSIS, second out-of-line copy (another translation unit); left in asm
+08003c84 anim_fire_tick              # firing animation: every >4 slow ticks next of 29 frames 120x32 @ (4,86), SPI NOR 0x1E4B0 / 0x54AB0 by power mode
+08003d68 chg_debounce_tick           # slow tick: PB1 CHRG debounce (3 ticks), edge counter, >=5 edges in 10 s -> 0x1A bit5 (XD0007 button_debounce_tick on PB1)
+0800406c clock_config                # (XD0007 name kept, byte-identical) RCC re-init after STOP: HSI/2 x12 = 48 MHz, PCLK1 = HCLK/2
+08004178 PendSV_Handler              # (vector) empty
+# RAM (absolute)
+20000000 g_wake_reason               # u8: 1 PA3 MIC (EXTI3), 2 PB1 CHRG (EXTI1), 3 PA7 button (EXTI7); 0 before STOP
+20000019 g_flags19                   # u8: b1 draw fault, b4 heater on, b5 fire active
+2000001a g_flags1a                   # u8: b2 slow-tick event, b4 puff latched, b5 5-CHRG-edge flag, b6 PB1 high (debounced)
+2000001b g_flags1b                   # u8: b0 charging (PB1 low, debounced), b2, b6 low-voltage flag
+2000001c g_flags1c                   # u8: b0 asleep (EXTI3 records wake reason)
+2000001e g_chg_low_cnt               # u16 PB1 debounce low count
+20000020 g_chg_high_cnt              # u16 PB1 debounce high count
+20000022 g_chg_evt_cnt               # u16 debounced PB1 falling edges in window
+20000024 g_chg_window                # u16 window length counter (>1000 slow ticks)
+20000026 g_anim_frame                # u8 animation frame
+20000027 g_anim_pace                 # u8 slow ticks since last frame
+2000003c g_adc_ring_idx              # u8 index into u16 ring 0x20000D58[8]
+2000004e g_tick_count                # u16 1 ms tick counter
+20000050 g_wdt_loop_stall            # u16 slow ticks since main loop fed (live here, unlike XD0007 a/g1)
+20000054 g_wdt_tick_stall            # u32 main-loop passes since slow tick fed
+20000058 g_tick_div2                 # u8 ISR/2
+20000059 g_tick_div4                 # u8 ISR/4
+2000005a g_tick_div10                # u8 tick/10
+2000005c g_busy_timeout              # u16 1 ms counter sat. 0xFFFA (SPI/DMA busy-wait timeout)
+2000005e g_gate_stuck_cnt            # u16 gate_stuck_watchdog counter
+20000062 g_heater_busy               # u8 (blocks sleep)
+200000d4 g_postfire_hold             # u8 batt_task_tick hold-off armed
+200000f6 g_panel_type                # u8 LCD panel variant 0/1, 2 = none
+20000114 g_fire_ticks                # u16 slow ticks while firing (cutoff > 1000)
+2000011a g_idle_ticks                # u16 slow ticks idle (sleep at > 500)
+2000012c g_vbat                      # f32 volts
+20000134 g_usage                     # u32 usage accumulator (juice bars)
+20000140 g_power_mode                # u8 output level select
+2000014a g_mic_high_cnt              # u16
+2000014c g_mic_low_cnt               # u16
+2000014e g_evt_win                   # u16
+20000150 g_glitch_win                # u16
+20000152 g_glitch_cnt                # u16
+20000154 g_puff_cnt                  # u16

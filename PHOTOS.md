@@ -30,7 +30,7 @@ Legend: ✅ have · ⬜ needed · ~ partial (see note)
 | [lostbar](lostbar/) | LOST BAR (**model? "MT 25000 TURBO"?**) | ⬜ | ⬜ | ⬜ | ⬜ | display FPC pinout (is PD5 the panel CS?) |
 | [raz-xd0007](raz-xd0007/) | RAZ TN9000 / KRAZE | ⬜ | ⬜ | ⬜ | ⬜ | the "w" board's marking |
 | [sky-v1.4](sky-v1.4/) | **unknown** | ⬜ | ⬜ | ⬜ | ⬜ | |
-| [xd0011](xd0011/) | RAZ / KRAZE (**exact model?**) | ⬜ | ⬜ | ⬜ | ⬜ | charger chip marking (LP4068 vs LP4086) |
+| [xd0011](xd0011/) | RAZ / KRAZE (**exact model?**) | ⬜ | ⬜ | ⬜ | ⬜ | charger chip marking (LP4068 vs LP4086); what PB4, PA12, PC14, PC15 connect to (the V1.1 board is out of its case) |
 | [xf0013mb](xf0013mb/) | **unknown** (pod on a dock) | ⬜ | ⬜ | ⬜ | ⬜ | the dock too |
 | [xd0022](xd0022/) | **unknown** (asset header `XD0022V1`) | ⬜ | ⬜ | ⬜ | ⬜ | MCU marking (illegible so far); the TFT FPC |
 | [xl577](xl577/) | NORTH BAR (**model?**) | ⬜ | ⬜ | ⬜ | ⬜ | |

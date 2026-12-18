@@ -1,24 +1,27 @@
-# XD0011_NTMB_V1.2 — N32G031 vape controller with TFT and 4 MB SPI NOR
+# XD0011_NTMB — N32G031 vape controller with TFT and 4 MB SPI NOR
 
-A Nations N32G031 vape controller board with a TFT display and an external SPI NOR holding the display assets and a usage record. Two physical modules were dumped (internal flash and the full 4 MB SPI NOR) and GPIO-snapshotted on 2026-09-21; the pin map was verified live against winner10920's published XD0011 document, and the usage record was located by diffing the two modules. Results: pin map and register diff below, SPI NOR in [`EXT_FLASH_NOTES.md`](EXT_FLASH_NOTES.md) and [`OFFSET_MAP.md`](OFFSET_MAP.md), counter in [`COUNTER_NOTES.md`](COUNTER_NOTES.md).
+A Nations N32G031 vape controller board with a TFT display and an external SPI NOR holding the display assets and a usage record. Two physical modules were dumped (internal flash and the full 4 MB SPI NOR) and GPIO-snapshotted on 2026-09-21; the pin map was verified live against winner10920's published XD0011 document, and the usage record was located by diffing the two modules. On 2026-12-17 a third board, out of its case and marked **XD0011_NTMB_V1.1**, was dumped: same firmware as module #1, same pin configuration. The firmware is now rebuildable source in [`decomp/`](decomp/README.md), with every application function in C and checked against stock by emulation. Results: pin map and register diff below, SPI NOR in [`EXT_FLASH_NOTES.md`](EXT_FLASH_NOTES.md) and [`OFFSET_MAP.md`](OFFSET_MAP.md), counter in [`COUNTER_NOTES.md`](COUNTER_NOTES.md).
 
 ## At a glance
 
 | | |
 |---|---|
-| PCB marking | XD0011_NTMB_V1.2 (date code unknown) |
+| PCB marking | `XD0011_NTMB_V1.1` on the out-of-case board ([`v1.1/`](v1.1/), 2026-12-17). Modules #1 and #2 were filed as V1.2 from the reference document; module #1 was read inside its case, so its revision is unconfirmed. Module #1 and the V1.1 board run byte-identical firmware |
 | Sold as | RAZ / KRAZE, exact model unknown (documented as variant XD0011 in winner10920's RAZ-RE repo for RAZ/KRAZE disposables; the archived pinout names no product) |
 | MCU | Nations N32G031 (QFN32), Cortex-M0 r0p0, 48 MHz (HSI 8 MHz × 6 PLL), 64 KB flash / 8 KB SRAM |
 | Protection | RDP off (`FLASH_OBR = 0x03fffffc`), no write protection (`FLASH_WRP = 0x0000ffff`) |
 | Firmware dump | Module #1: [`xd0011_flash.bin`](xd0011_flash.bin) md5 `bffb2feb83ebc26e26c2f6915e90c67c`; SPI NOR [`ext_spiflash.bin`](ext_spiflash.bin) md5 `2c3e59a8672279faa78c9dac4eb71def`. Module #2: [`xd0011_b2_flash.bin`](xd0011_b2_flash.bin) md5 `40f6baae1b5ff0b7e33158db0e428a58` (dumped twice in separate sessions, bit-identical); SPI NOR [`ext_spiflash_b2.bin`](ext_spiflash_b2.bin) md5 `12a33491b1504691890eaf5f69e0577c`. Copies in [`backups/`](backups/) (same md5s). The two modules run different firmware builds |
-| Firmware status | Static notes only (no decompilation). SPI NOR: structural offset map, big-endian RGB565 sprites, no per-asset index found |
-| Key pins | Heater gates PA5, PB4 (open-drain), PB8 (TIM8_CH1 PWM); MIC PA3; button PA7; TV1/TV2 sense PA1/PA2; backlight PA6; SPI NOR on SPI2 PA8–PA11; display SPI1 PB3/PB5 + PA15/PB6/PB7; charger PB0 ISET / PB1 CHRG (part LP4068 or LP4086, see open questions); PA0 free, PA12 tied to a net |
-| Bring-up | Black Magic Probe (`/dev/cu.usbmodem1101` here; the macOS name depends on the USB port and hub, so check `ls /dev/cu.usbmodem*`). SWD drops out a second or two after boot: wake the board (puff or charger) with a retry loop running. Probably the same cause as on the sibling XD0007 board, where the firmware enters STOP after ~5.5 s idle with PA13/PA14 parked as floating inputs ([raz-xd0007/XD0007_BOARD.md:46](https://github.com/power-collective/BOARD-NOTES/blob/main/raz-xd0007/XD0007_BOARD.md#L46)); not verified on this board's firmware. Enable the FLITF clock before reading the info page. Snapshot GPIO only after the firmware has settled (`tools/gpio_settled.py`). Keep shellcode RAM below the stack (SP `0x200019b8`) |
-| Open questions | Unit of the usage counter (a little-endian duration accumulator, [COUNTER_NOTES.md:79](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/COUNTER_NOTES.md#L79); the unit is not confirmed); the `+8` accumulator; per-asset offsets in the SPI NOR; what PA12 is tied to; exact Puya flash part (`85 60 16`); event log not located; charger part: the archived XD0011 pinout says **LP4086**, while the RAZ-RE hardware list by the same author and the XD0007 notes say **LP4068**, so LP4086 is probably a digit swap, but no photo of this board's charger marking is on file; whether the SWD drop-out is the XD0007-style idle STOP |
+| Firmware status | Module #1 build (= V1.1 board): rebuildable source in [`decomp/`](decomp/README.md), all 203 application functions in C, emulator-verified against stock (whole-image boot traces identical over 100 000 ticks); not run on hardware. Module #2's build is not decompiled. SPI NOR: the per-asset tables are in the firmware ([`decomp/tools/notes_ui.md`](decomp/tools/notes_ui.md)) |
+| Key pins | Heater gates PB8 (TIM8 CH1, coil 1, sensed on PA1) and PA5 (TIM1 CH3, coil 2, sensed on PA2), 2.0 kHz ([fire.c:16](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/decomp/src/fire.c#L16)); PB4 a static enable (low while awake, high in STOP), **not** a heater gate; PC14 / PC15 firmware-read inputs ([lcd.c:620](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/decomp/src/lcd.c#L620)); MIC PA3; button PA7; TV1/TV2 sense PA1/PA2; backlight PA6; SPI NOR on SPI2 PA8–PA11; display SPI1 PB3/PB5 + PA15/PB6/PB7; charger PB0 ISET / PB1 CHRG (part LP4068 or LP4086, see open questions); PA0 free, PA12 tied to a net |
+| Bring-up | Black Magic Probe (`/dev/cu.usbmodem1101` here; the macOS name depends on the USB port and hub, so check `ls /dev/cu.usbmodem*`). SWD drops out when the firmware enters STOP: after 5.04 s idle and only while the charger is not connected (PB1 high); PA13/PA14 become floating inputs and are restored on wake ([mainloop.c:869](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/decomp/src/mainloop.c#L869)). Plug in the charger to keep it awake. Enable the FLITF clock before reading the info page. Snapshot GPIO only after the firmware has settled (`tools/gpio_settled.py`). Keep shellcode RAM below the stack (SP `0x200019b8`) |
+| Open questions | What PB4, PA12, PC14 and PC15 are wired to; which ADC pin carries the battery (channel 10, mapped to PB2 by the vendor header, yet the firmware sets PB2 to input with pull-up); exact Puya flash part (`85 60 16`); no event log exists (the only NOR writer is the usage record); charger part: the archived XD0011 pinout says **LP4086**, while the RAZ-RE hardware list by the same author and the XD0007 notes say **LP4068**, so LP4086 is probably a digit swap, but no photo of this board's charger marking is on file |
 
 ## Documents
 
 - [`README.md`](README.md) — this file; below it, identity, two-module comparison, pin map, register diff against the reference, routing test, `vapeusb` relevance
+- [`decomp/README.md`](decomp/README.md) — rebuildable source for the module #1 / V1.1 firmware: status, tests, build; module notes in `decomp/tools/notes_{sys_a,sys_b,fire,ui,lcd}.md` (pin tables with source lines, state machines, asset map)
+- [`v1.1/`](v1.1/) — the out-of-case XD0011_NTMB_V1.1 board (2026-12-17): identity reads, flash read twice (same md5 as module #1), settled GPIO snapshot
+- [`session_2026-12-17/`](session_2026-12-17/) — module #1 re-read (identical flash), SRAM dumps, live RCC/TIM6 read confirming the timer clock
 - [`EXT_FLASH_NOTES.md`](EXT_FLASH_NOTES.md) — the external SPI NOR: 4 MB Puya part (not the documented 1 MB), layout, counter location, dump tooling and bugs
 - [`OFFSET_MAP.md`](OFFSET_MAP.md) — structural map of the SPI NOR, RGB565 big-endian pixel format, dynamic sprite geometry
 - [`COUNTER_NOTES.md`](COUNTER_NOTES.md) — usage record at `0x3FF000` found by two-module diff; little-endian; accumulates a duration, not puffs
@@ -132,7 +135,7 @@ Full dump in `ext_spiflash.bin` (md5 `2c3e59a8672279faa78c9dac4eb71def`), analys
 | PA2 | TV2 voltage sense | ANALOG | ADC_IN2 |
 | PA3 | MIC | IN, **PD** | ref says no-pull; draw sensor |
 | PA4 | not connected | OUT, PU | |
-| PA5 | **COIL TV2** | AF3 | ⚠ heater gate |
+| PA5 | **COIL TV2** | AF3 | ⚠ heater gate 2 (TIM1 CH3) |
 | PA6 | BACKLIGHT | AF2 | TIM3_CH1 |
 | PA7 | BUTTON | IN, PU, reads 1 | |
 | PA8 | flash CS | OUT | 4 MB Puya SPI NOR, JEDEC `85 60 16` (the reference lists a GT25Q80A; see [`EXT_FLASH_NOTES.md`](EXT_FLASH_NOTES.md)) |
@@ -147,14 +150,14 @@ Full dump in `ext_spiflash.bin` (md5 `2c3e59a8672279faa78c9dac4eb71def`), analys
 | PB1 | charger CHRG | IN, PU | charge status, active low |
 | PB2 | R2? | IN, PU | |
 | PB3 | DISP SCLK | AF0 | SPI1 |
-| PB4 | **COIL TV1** | OUT, **open-drain** | ⚠ heater gate |
+| PB4 | ~~COIL TV1~~ static enable | OUT, **open-drain** | the firmware drives it low after init and high in STOP and never from the fire code; **not** a heater gate. An external pull-up holds it high when released. **Not the backlight enable**: driven high for 6 s on the V1.1 board (CPU halted, backlight on at CCR1 1200) gave no visible change (2026-12-18). Role unknown |
 | PB5 | DISP MOSI | AF0 | SPI1 |
 | PB6 | DISP RST | OUT | |
 | PB7 | DISP RS | OUT | |
-| PB8 | COIL TV1? | AF5 | ⚠ TIM8_CH1 — the actual PWM heater gate |
+| PB8 | COIL TV1 | AF5 | ⚠ heater gate 1 (TIM8 CH1) |
 | PB9–PB15 | — | ANALOG | not bonded on QFN32 |
 | PC13 | — | ANALOG | |
-| PC14/PC15 | OSC32 | IN, PU | reads high |
+| PC14/PC15 | firmware inputs (active low) | IN, PU | read high on both boards. Debounced every 2 ms: PC14 low → sleep about 50 ms later; PC15's *level* sets NORMAL (low) / BOOST (high), which is slide-switch behaviour, not a toggle. The device has one button (PA7, which toggles the mode), so these are probably support for a slide switch and an off contact that this product does not fit (unverified) |
 | PF0/PF1/PF2/PF6/PF7 | — | ANALOG | |
 
 ## Register diff vs the reference
@@ -257,13 +260,70 @@ venv/bin/python tools/dump_spiflash.py out.bin --size 0x400000 [--resume]
 
 ## Safety
 
-⚠ **PA5, PB4 and PB8 are heater gates.** Do not drive them during bench work. Remove the
+⚠ **PA5 and PB8 are heater gates; PB4's role is unknown.** Do not drive any of them during bench work. Remove the
 cartridge before flashing. The cell has no protection circuitry.
+
+## Firmware (from the decomp, 2026-12-17)
+
+Every statement here comes from the C port in [`decomp/`](decomp/README.md), checked against stock
+by emulation; nothing was run on hardware. Details and more source links are in the module notes.
+
+- **Time base.** TIM6 interrupts every 504 µs ([sys_a_tick_irq.c:589](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/decomp/src/sys_a_tick_irq.c#L589)): APB1 = HCLK/4,
+  timer clock 24 MHz, ARR `0x2F44`; read live on 2026-12-17. The UI tick is 1.008 ms, the slow tick 10.08 ms.
+- **Draw (MIC, PA3, high = drawing).**
+  - A puff starts after 2 ticks high and stops after 2 ticks low.
+  - Held over 20.2 s, or 50 puffs within 20.2 s, sets a draw fault ([sys_a_tick_irq.c:334](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/decomp/src/sys_a_tick_irq.c#L334)).
+    Plugging in the charger or sleeping clears it.
+- **Coil check** before firing, on both coils: R = Vt / ((Vb − Vt) / 0.025 Ω)
+  ([sys_a_tick_irq.c:573](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/decomp/src/sys_a_tick_irq.c#L573)). It refuses at ≤ 0.6 Ω or ≥ 3.2 Ω.
+- **Heaters.** PB8 (TIM8 CH1) and PA5 (TIM1 CH3) at 2.0 kHz.
+  - Constant RMS: duty = 2661 · min(1, 1.04 · (V_target / V_batt)²) ([ui.c:236](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/decomp/src/ui.c#L236)).
+  - Target 3.3 V, or 3.5 V with the battery above 3.70 V. In BOOST mode coil 1 runs at 3.0 V.
+  - NORMAL ("12w") fires one coil, swapping coils every 800 usage ticks; BOOST ("24w") fires both.
+  - A click on the home or after-puff screen toggles the mode.
+- **Cut-offs.**
+  - 10.08 s per puff.
+  - Battery sag under load, 2.85–3.15 V depending on the resting voltage and the mode.
+  - Battery level 0 blocks firing.
+  - If a coil-sense input stays high while not drawing, the firmware resets the MCU.
+- **Usage counter.** Heater-on time in 10.08 ms ticks; a BOOST puff counts ×1.67 ([sys_a_tick_irq.c:642](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/decomp/src/sys_a_tick_irq.c#L642)).
+  - Stored little-endian with tag `0xBB` at NOR `0x3FF000`, rewritten (sector erase + page program)
+    whenever it changes ([spiflash.c:69](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/decomp/src/spiflash.c#L69)).
+  - Module #1's 366 901 ticks is about 61.6 minutes of firing.
+  - The juice gauge shows 6 − usage/60 000 and is empty from 340 000 ([sys_a_tick_irq.c:471](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/decomp/src/sys_a_tick_irq.c#L471)). Both
+    dumped modules are past that point; the counter never blocks firing.
+- **Battery gauge**, 7 levels with hysteresis.
+  - Up thresholds 3.54–3.98 V (only while charging); down thresholds 3.50–3.94 V.
+  - Full at 4.12 V; a dead flag at ≤ 2.4 V.
+- **Charger.** PB1 = CHRG, low = charging. PB0 low = charging allowed.
+  - Charging is paused for every battery measurement and every puff.
+  - Charging keeps the board awake.
+- **Button (PA7).** A click toggles NORMAL/BOOST. A 1 s hold toggles the brightness. 5 clicks power
+  off; while off, 1 click powers on. A 10 s hold shows the version screen for 3 s.
+- **Screens.** 15 handlers in the table at `0x08007C8C`: home, wake, prefire, fire (54-frame
+  128×160 animation), off/charging, power off, power on ×2, ADC-protection abort, puff timeout,
+  version, redraw and after-puff. Handlers 9 and 10 are never selected.
+- **Display.** 128×160 NV3023-class panel (`FF A5` bank) on SPI1: SCK PB3, MOSI PB5, CS PA15,
+  D/C PB7, RESET PB6. DMA channel 5 carries the TX.
+  - Two init variants, chosen by a bit-banged ID read (commands `04` / `D3`).
+  - No window offset.
+  - Pixels stream from the NOR through a 2 × 512-byte ping-pong buffer.
+- **Sleep and wake.** Sleep comes after 5.04 s idle, and only when not charging; SWD floats while
+  asleep ([mainloop.c:869](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/decomp/src/mainloop.c#L869), [power.c:394](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/decomp/src/power.c#L394)). Wake sources: MIC rising (home screen only),
+  CHRG falling, button falling.
+- **No UART, no upload protocol, no event log.** Unlike XD0007, no USART register is used anywhere.
 
 ## Corrections log
 
 | Date | File | Was | Now | Evidence |
 |---|---|---|---|---|
+| 2026-12-17 | README.md | PB4 "COIL TV1", heater gate | A static enable, low while awake and high in STOP; never used by the fire code. Gates are PB8 (TIM8 CH1) and PA5 (TIM1 CH3) | `decomp/tools/notes_sys_a.md` (pin table with fw_m1.S lines), [power.c:308](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/decomp/src/power.c#L308) |
+| 2026-12-17 | README.md | PC14/PC15 "OSC32", unused | Firmware-read, debounced active-low inputs | [lcd.c:620](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/decomp/src/lcd.c#L620) |
+| 2026-12-17 | README.md, COUNTER_NOTES.md | Usage counter unit unconfirmed (0.1 s guess) | Heater-on time in 10.08 ms ticks (×1.67 in BOOST); the "+8" accumulator is the single-coil rotation subtotal `ram_148` | [sys_a_tick_irq.c:642](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/decomp/src/sys_a_tick_irq.c#L642), live TIM6/RCC read in `session_2026-12-17/first_contact.txt` |
+| 2026-12-17 | README.md, OFFSET_MAP.md | No per-asset index in the SPI NOR | `{u16 w, u16 h, u32 addr}` tables in firmware rodata from `0x08007CC8`; the asset region is contiguous to `0x344253` | `decomp/tools/notes_ui.md`, `decomp/tools/notes_lcd.md` |
+| 2026-12-17 | EXT_FLASH_NOTES.md | Full-screen frames 80×160; event log still to find | 128×160 frames (`0xA000` bytes); no event log exists | `decomp/tools/notes_lcd.md` |
+| 2026-12-17 | README.md | SWD drop-out "probably" the XD0007-style STOP | Confirmed: STOP after 5.04 s idle when not charging, PA13/PA14 floating | [mainloop.c:869](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/decomp/src/mainloop.c#L869) |
+| 2026-12-17 | README.md | Board marked XD0011_NTMB_V1.2 | V1.1 confirmed on an out-of-case board with module #1's firmware; module #1's own revision unconfirmed (read in its case) | `v1.1/first_contact.txt`, md5 match |
 | 2026-12-16 | README.md | `35 99 05 00 BB` = "366 901 puffs" | 366 901, an accumulated duration (unit unconfirmed), not puffs | [COUNTER_NOTES.md:79](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/COUNTER_NOTES.md#L79) (`adds r0,r0,r1` with a 16-bit increment at `0x7822` in `xd0011_flash.bin`) |
 | 2026-12-16 | README.md | PA8 "flash CS: GT25Q80A" | 4 MB Puya SPI NOR, JEDEC `85 60 16` (GT25Q80A is what the reference lists) | [EXT_FLASH_NOTES.md:22](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/EXT_FLASH_NOTES.md#L22), address-wrap test |
 | 2026-12-16 | EXT_FLASH_NOTES.md | "puff counter"; little-endian to be settled by changing the counter | Usage (duration) accumulator; little-endian proven by the firmware read/write paths | [COUNTER_NOTES.md:45](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/COUNTER_NOTES.md#L45), [COUNTER_NOTES.md:79](https://github.com/power-collective/BOARD-NOTES/blob/main/xd0011/COUNTER_NOTES.md#L79) |

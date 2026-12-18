@@ -1,5 +1,9 @@
 # XD0011 external SPI NOR — dump and analysis
 
+> **Update 2026-12-17 (decomp).** The firmware uses only commands `03 02 20 06 05`: no JEDEC read and no
+> deep power-down. The only program/erase user is the usage record, so there is no event log to find.
+> Full-screen frames are 128×160 (`0xA000` bytes). See [`decomp/tools/notes_lcd.md`](decomp/tools/notes_lcd.md).
+
 Dumped **2026-09-21** over SWD using an on-target shellcode reader
 (`tools/spiflash/spiflash_n32.c`, ported to N32G031). Full 4 MB captured.
 

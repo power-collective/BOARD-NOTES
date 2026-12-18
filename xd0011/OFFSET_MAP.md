@@ -1,5 +1,10 @@
 # XD0011 external SPI NOR — offset map
 
+> **Update 2026-12-17 (decomp).** The per-asset index exists, in the firmware rather than the NOR:
+> `{u16 w, u16 h, u32 addr}` records in rodata from `0x08007CC8`. Every asset is mapped, the region is
+> contiguous up to `0x344253`, full-screen frames are 128×160, and the panel window has no offset. See
+> [`decomp/tools/notes_ui.md`](decomp/tools/notes_ui.md) and [`decomp/tools/notes_lcd.md`](decomp/tools/notes_lcd.md).
+
 Built from `ext_spiflash.bin` (4 MB, md5 `2c3e59a8672279faa78c9dac4eb71def`),
 cross-checked against the MCU firmware `xd0011_flash.bin`.
 

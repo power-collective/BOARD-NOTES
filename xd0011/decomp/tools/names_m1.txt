@@ -1,0 +1,177 @@
+# address name [comment]  -- used by tools/gen.py (make regen). Names carried over from the raz-xd0007
+# decomp by byte matching (tools/xfer_names.py); "masked" = identical up to addresses.
+080000d8 Reset_Handler vector 1
+080000ea Default_Handler vector 16
+080000f4 __aeabi_uidivmod from xd0007 exact
+080001ea __aeabi_fsub from xd0007 exact
+080001fa __aeabi_fmul from xd0007 exact
+08000458 __aeabi_dmul from xd0007 masked
+08000528 __aeabi_ddiv from xd0007 masked
+08000618 __aeabi_ui2d from xd0007 exact
+08000634 __aeabi_f2uiz from xd0007 exact
+0800065c __aeabi_d2uiz from xd0007 exact
+08000698 __aeabi_f2d from xd0007 exact
+080006c0 __aeabi_cdcmple from xd0007 exact
+080006e8 __aeabi_cdrcmple from xd0007 exact
+08000710 __aeabi_d2f from xd0007 exact
+08000748 __aeabi_cfrcmple from xd0007 exact
+0800075c __aeabi_llsl from xd0007 exact
+0800077c __aeabi_llsr from xd0007 exact
+0800079e __aeabi_lasr from xd0007 exact
+080007c4 _float_round from xd0007 exact
+080007d4 _float_epilogue from xd0007 exact
+08000846 _double_round from xd0007 exact
+08000860 _double_epilogue from xd0007 masked
+08000904 __scatterload from xd0007 masked
+08000928 ADC_AHB_Clock_Mode_Config from xd0007 exact
+08000940 ADC_ConfigClk from xd0007 masked
+0800097c ADC_ConfigExternalTrigInjectedConv from xd0007 exact
+08000998 ADC_ConfigInjectedChannel from xd0007 exact
+08000a2c ADC_ConfigInjectedSequencerLength from xd0007 exact
+08000a4a ADC_ConfigInt from xd0007 exact
+08000b24 ADC_DeInit from xd0007 masked
+08000b44 ADC_Enable from xd0007 exact
+08000b5c ADC_EnableAutoInjectedConv from xd0007 exact
+08000b78 ADC_EnableSoftwareStartInjectedConv from xd0007 exact
+08000b94 ADC_EnableVrefint from xd0007 exact
+08000bb8 ADC_GetCalibrationStatus from xd0007 exact
+08000bce ADC_GetFlagStatusNew from xd0007 exact
+08000be2 ADC_GetInjectedConversionDat from xd0007 exact
+08000bfe ADC_GetIntStatus from xd0007 exact
+08000c28 ADC_IRQHandler vector 37
+08000e1c ADC_Init from xd0007 exact
+08000e70 adc_start from xd0007 masked
+08000e8c adc_nvic_init from xd0007 masked
+08000ea2 ADC_PLL_Clock_Mode_Config from xd0007 exact
+08001694 draw_exti_init from xd0007 masked
+08001998 DMA_Channel3_4_IRQHandler vector 31
+080019bc DMA_DeInit from xd0007 exact
+08001a5c DMA_EnableChannel from xd0007 exact
+08001a78 lcd_blit_xflash from xd0007 masked
+08001d84 DMA_GetIntStatus from xd0007 exact
+08001da0 DMA_Init from xd0007 exact
+08001de0 DMA_RequestRemap from xd0007 exact
+080020d4 EXTI0_1_IRQHandler vector 22
+08002104 EXTI2_3_IRQHandler vector 23
+08002148 EXTI4_15_IRQHandler vector 24
+08002168 EXTI_ClrITPendBit from xd0007 exact
+08002174 EXTI_GetITStatus from xd0007 exact
+0800219c EXTI_InitPeripheral from xd0007 exact
+08002380 FLASH_SetLatency from xd0007 exact
+080023dc adc_batt_raw from xd0007 exact
+080023e8 adc_coil_raw from xd0007 exact
+08002440 draw_glitch_window_tick from xd0007 masked
+0800247c draw_event_window_tick from xd0007 masked
+08002c4c GPIO_ConfigEXTILine from xd0007 exact
+08002c8c GPIO_InitPeripheral from xd0007 exact
+08002e74 GPIO_InitStruct from xd0007 exact
+08002ea4 GPIO_ResetBits from xd0007 exact
+08002ea8 GPIO_SetBits from xd0007 exact
+08002eac lcd_spi_busy from xd0007 exact
+08002ec4 lcd_spi_tx_pending from xd0007 exact
+08002ef4 heater_is_busy from xd0007 masked
+08002f08 lcd_is_ready from xd0007 masked
+08002f1c batt_update_empty_flag from xd0007 masked
+08002f4c HardFault_Handler vector 3
+08003028 adc_clock_init from xd0007 masked
+0800304c batt_read_volts from xd0007 masked
+08003074 lcd_fill_rect from xd0007 masked
+08003180 lcd_dma_tx from xd0007 masked
+08003324 lcd_ctl_pins_init from xd0007 masked
+08003350 lcd_spi_pins_init from xd0007 masked
+080033b4 lcd_spi_shutdown from xd0007 masked
+0800340c lcd_spi_init from xd0007 masked
+0800342c lcd_spi_config from xd0007 masked
+08003488 lcd_write_bytes from xd0007 masked
+080034ec LPTIM_TIM6_IRQHandler vector 36
+08003b8c NMI_Handler vector 2
+08003b90 NVIC_Init from xd0007 exact
+08003bd4 NVIC_SetPriority from xd0007 exact
+08003f1c chg_enable from xd0007 masked
+08003f94 pwm_clocks_enable from xd0007 masked
+08003fb0 pwm_pins_init from xd0007 masked
+08004010 pwm_init from xd0007 masked
+08004028 PWR_EnterSTOPMode from xd0007 exact
+0800406c clock_config from xd0007 masked
+08004178 PendSV_Handler vector 14
+0800423c RCC_ConfigAdc1mClk from xd0007 exact
+08004270 RCC_ConfigAdcHclk from xd0007 exact
+0800428c RCC_ConfigAdcPllClk from xd0007 exact
+080042c0 RCC_ConfigHclk from xd0007 exact
+080042e0 RCC_ConfigHse from xd0007 exact
+08004338 RCC_ConfigHsi from xd0007 exact
+08004360 RCC_ConfigPclk1 from xd0007 exact
+08004384 RCC_ConfigPclk2 from xd0007 exact
+080043a4 RCC_ConfigPll from xd0007 exact
+080043fc RCC_ConfigSysclk from xd0007 exact
+08004418 RCC_DeInit from xd0007 exact
+08004474 RCC_EnableAHBPeriphClk from xd0007 exact
+08004494 RCC_EnableAHBPeriphReset from xd0007 exact
+080044b4 RCC_EnableAPB1PeriphClk from xd0007 exact
+080044d4 RCC_EnableAPB1PeriphReset from xd0007 exact
+080044f4 RCC_EnableAPB2PeriphClk from xd0007 exact
+08004514 RCC_EnableAPB2PeriphReset from xd0007 exact
+08004534 RCC_EnablePll from xd0007 exact
+0800455c RCC_GetFlagStatus from xd0007 exact
+0800459c RCC_GetSysclkSrc from xd0007 exact
+080045b0 RCC_WaitHseStable from xd0007 exact
+080045ec RCC_WaitHsiStable from xd0007 exact
+08004800 xflash_dma_setup from xd0007 masked
+080048e4 SPI_Enable from xd0007 exact
+08004900 flash_spi_init from xd0007 masked
+08004954 SPI_I2S_DeInit from xd0007 masked
+08004990 SPI_I2S_EnableDma from xd0007 exact
+080049e4 SPI_I2S_ReceiveData from xd0007 exact
+080049ea SPI_I2S_TransmitData from xd0007 exact
+080049f0 SPI_Init from xd0007 exact
+08004a7c SVC_Handler vector 11
+08004a80 swd_pins_init from xd0007 masked
+08004ac4 SetSysClock from xd0007 exact
+080050e0 flash_dma_read_end from xd0007 masked
+080051b0 SysTick_Handler vector 15
+080051b4 SystemInit from xd0007 masked
+080053dc wdt_check_loop_stall from xd0007 masked
+08005480 backlight_pwm_init from xd0007 masked
+080054f0 tick_timer_base_init from xd0007 masked
+080055a4 tick_timer_clock_init from xd0007 masked
+080055c0 TIM_ClrIntPendingBit from xd0007 exact
+080055c6 TIM_ConfigInt from xd0007 exact
+080055da TIM_ConfigPrescaler from xd0007 exact
+080055e0 TIM_DeInit from xd0007 masked
+08005654 TIM_Enable from xd0007 exact
+0800566c TIM_EnableCtrlPwmOutputs from xd0007 exact
+0800568e TIM_GetIntStatus from xd0007 exact
+080056c4 TIM_InitOc1 from xd0007 exact
+0800574c TIM_InitOc3 from xd0007 exact
+080057e4 TIM_InitOcStruct from xd0007 exact
+080057f8 TIM_InitTimeBase from xd0007 exact
+08005910 tick_timer_nvic_init from xd0007 masked
+08005926 TIM_SetCmp1 from xd0007 exact
+0800592a TIM_SetCmp3 from xd0007 exact
+08005a6c meas_sample4 from xd0007 masked
+08005b58 lcd_dma_wait from xd0007 masked
+08005ca8 __ARM_clz from xd0007 exact
+08005d02 __scatterload_zeroinit from xd0007 exact
+08005d10 filter_trimmed_mean_u16 from xd0007 masked
+08006084 filter_trimmed_mean_u32 from xd0007 masked
+08006500 heater_off_quiet from xd0007 masked
+08006538 wait_ms from xd0007 masked
+0800654c delay_loop from xd0007 exact
+08006580 wait_ms_tick from xd0007 masked
+08006598 lcd_draw_xflash from xd0007 masked
+08006c08 ui_ms_counter_tick from xd0007 masked
+08006e7c wdt_check_tick_stall from xd0007 masked
+0800713c ui_enter_screen from xd0007 masked
+080071c0 flash_sector_erase from xd0007 masked
+0800720c flash_spi_power_down from xd0007 masked
+08007270 flash_spi_gpio_init from xd0007 masked
+080072e0 flash_read from xd0007 masked
+0800733c spi2_xfer from xd0007 masked
+08007384 flash_wait_busy from xd0007 masked
+080073bc flash_write from xd0007 exact
+080074e4 flash_write_enable from xd0007 masked
+08007508 flash_page_program from xd0007 masked
+080075d4 flag7f_bit7_set from xd0007 masked
+08007880 ui_state_prefire from xd0007 masked
+080078d0 lcd_power_state_reset from xd0007 masked
+08007c8c ui_screen_table rodata: 15 screen handler pointers

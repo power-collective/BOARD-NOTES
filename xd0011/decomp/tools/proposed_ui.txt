@@ -1,0 +1,82 @@
+# proposed names for src/ui.c (module #1 image, V=m1). Functions keep their fnm1_ labels in fw_m1.S;
+# include/ui.h already maps these names as aliases. Times: UI tick 1.008 ms, slow tick 10.08 ms (TIM6).
+08000f8c batt_gauge_update           # battery gauge 0..6 from float ram_12c with hysteresis (up only while charging), redraw on change
+080020ac ui_draw_batt_gauge          # battery gauge frame n, 40x38 at (84,3), table Lm1_08007d30
+0800239c adc_vbat_raw                # return ADC word ram_038 (battery voltage channel, 0.001465 V/LSB)
+08002f08 lcd_is_ready                # (already named) ram_069 == 13
+08002f1c batt_update_empty_flag      # (already named) ram_019 bit3 = (gauge == 0)
+08002ff8 ui_screen_wake              # screen 1: LCD power-up after wake (button/charger), then home redraw + backlight
+08003f38 btn_clicks_eval             # >= 5 clicks -> screen 5 (power off) from screens 0/3/8/9/10/14; clicks = 0
+08005148 ui_anim_reset               # ram_027 (anim pace) = ram_026 (anim frame) = 0
+08005cd6 __ARM_common_switch8        # ARMCC switch helper (table inline after the bl): library, left in asm
+08005cf2 __scatterload_copy          # MicroLIB scatter-load word copy loop: library, left in asm
+08005d10 filter_trimmed_mean_u16     # (already named)
+08005d8c heater_regulate             # fire screen: re-apply heater duty while the coil-sense words exceed 200000
+08005e80 gpio_init_run               # GPIO set-up at boot and after every STOP wake (sense pins, gates off, MIC, button, charger)
+08005ff4 ui_screen_abort_dup         # screen 10 (never selected): same code as screen 8
+08006084 filter_trimmed_mean_u32     # (already named)
+08006100 heater_duty_for_volts       # PWM compare (2661 = 100 %) for an RMS coil voltage: 2661*min(1, 1.04*V^2/Vbat^2)
+080063c8 batt_measure_schedule       # ram_0d0 = 2990 (battery re-measure countdown), ram_0cd = 0
+080063e4 ui_screen_abort_noheat      # screen 9 (never selected): as 8 without heater-off
+08006470 ui_screen_abort             # screen 8: ADC ISR protection tripped during a puff: heater off, home when LCD ready
+08006654 ui_screen_version           # screen 12 (10 s hold): black + version bitmap 60x32 (MCU flash 0x08007FD4) for 3 s
+08006738 ui_screen_afterpuff         # screen 14: full-screen animation continues 2.5 s after the puff, then home
+08006860 btn_click_tick              # 10 ms: click window 0.5 s; 5 clicks -> off; 1 click on screen 4 -> screen 6 (on)
+08006c28 ui_screen_redraw            # screen 13 (1 s hold toggled brightness): home redraw + backlight
+08006e04 ui_screen_home              # screen 0: battery part, juice part, strip animation
+080070b8 ui_screen_puff_timeout      # screen 11: puff > 10.08 s (TIM6 ISR): heater off, home
+0800713c ui_enter_screen             # (already named) ram_00e = 0, ram_019 bit6
+08007770 ui_screen_fire              # screen 3: puff in progress (MIC PA3 high): animation + regulation; end -> 14, usage
+08007880 ui_state_prefire            # (already named) screen 2: LCD power-up during a puff, then screen 3
+080078d0 lcd_power_state_reset       # (already named)
+08007b38 ui_screen_off               # screen 4: device off; charge display while charging
+08007b74 ui_screen_poweroff          # screen 5: blank, backlight off, idle 200, -> screen 4
+08007be8 ui_screen_poweron           # screen 7: home redraw + backlight -> screen 0
+08007c60 ui_screen_poweron_wake      # screen 6: LCD power-up, -> screen 7
+08005374 ui_dispatch                 # (sys module) once per UI tick: ui_screen_table[ram_006] if <= 14
+08007c8c ui_screen_table             # rodata: 15 screen handler pointers
+08007cc8 ui_font13                   # rodata: 13 x {w,13,flash}: digits 0-9 10x13, [10] narrow '1' 5x13, [11] '%' 13x13, [12] 4x13 (unused)
+08007d30 ui_batt_gauge               # rodata: 7 x {40,38, 0xA000 + n*0xBE0} battery gauge frames 0..6, at (84,3)
+08007d68 ui_juice_gauge              # rodata: 7 x {40,38, 0xF320 + n*0xBE0} juice gauge frames 0..6, at (84,45)
+08007da0 ui_bright_icon              # rodata: 2 x {43,36} 0x1A400 / 0x1B018 brightness icon (ram_0dc), at (4,121)
+08007db0 ui_mode_pic                 # rodata: 2 x {75,80} 0x14640 / 0x17520 power-mode picture (ram_140), at (4,3)
+08007dc0 ui_mode_label               # rodata: 2 x {72,36} 0x1BC30 / 0x1D070 power-mode label (ram_140), at (52,121)
+08007dd0 ui_charge_anims             # rodata: 10 x u32 base 0x8B0B0 + k*0xF570: charge animation per 10 % bucket, 11 frames 42x68
+08007df8 ui_x7_batt_icons            # rodata: 11 x {72,72, 0x6400 + n*0x2880}: XD0007 leftover, unreferenced
+08007e50 ui_x7_juice_icons           # rodata: 7 x {72,72, 0x22180 + n*0x2880}: XD0007 leftover, used only by fnm1_08004684
+08007e88 ui_x7_backgrounds           # rodata: 4 x {80,160}: XD0007 leftover; [0] = 0x0 used only by fnm1_08004684
+08007ea8 ui_x7_digit_font            # rodata: 10x15 1-bit digits: XD0007 leftover, unreferenced
+08007fd4 ui_version_bitmap           # rodata: 60x32 RGB565 version image, drawn at (34,64) by fnm1_0800663c
+08008ed4 ui_x7_icon16_a              # rodata: 16x15 RGB565, drawn at (96,73) by fnm1_08004684 (ram_140 != 1)
+080090b4 ui_x7_icon16_b              # rodata: 16x15 RGB565, same place (ram_140 == 1)
+20000006 g_ui_screen                 # u8 current screen 0..14
+2000000e g_ui_screen_ticks           # u16 UI ticks (1.008 ms) since ui_enter_screen
+20000011 g_chg_anim_on               # u8 home charge animation running
+20000019 g_ui_flags                  # u8 bit7 UI tick / bit6 first pass / bit5 firing / bit3 battery empty / bit1 MIC-stuck lockout (set by fnm1_08003a6c, cleared by screen 7)
+2000001b g_ui_flags1b                # u8 bit7 low-juice blink phase / bit6 battery dead (<= 2.4 V) / bit5 charge full / bit2 LCD woken by a puff / bit1 home overdrawn by the full-screen animation
+2000001c g_ui_flags1c                # u8 bit7,bit2 button-click edges / bit6 backlight on / bit5 LCD power-up pending on screen 4 / bit3 button event / bit1 low-battery blink phase
+20000026 g_anim_frame                # u8 frame of the running animation (strip, full-screen, charge)
+20000027 g_anim_pace                 # u8 slow ticks since the last animation frame
+20000069 g_lcd_power_state           # u8 LCD power-up state 0..13 (13 = ready)
+2000006a g_lcd_power_ticks           # u16 UI ticks in the current LCD power-up state
+200000cc g_batt_gauge_shown          # u8 battery gauge level last handled by batt_gauge_update
+200000cd g_batt_meas_busy            # u8 battery measurement in progress (charge/gauge logic paused)
+200000d0 g_batt_meas_delay           # u32 battery re-measure countdown (2990 after every heater-off)
+200000dc g_brightness                # u8 0 = 60 % (TIM3 1200) / 1 = 100 % (TIM3 4001)
+200000de g_btn_state                 # u8 0 idle / 1 pressed / 2 click / 3 held 1 s / 4 held 10 s
+200000f0 g_btn_clicks                # u8 clicks in the current window
+200000f2 g_btn_click_win             # u8 click window open
+200000f4 g_btn_click_ticks           # u16 slow ticks in the click window (50 = 0.5 s)
+20000110 g_batt_gauge                # u8 battery gauge 0..6 (struct base; +4 puff ticks, +0xa idle, +0x1c float volts, +0x24 usage)
+20000114 g_puff_ticks                # u16 slow ticks of the current puff (> 1000 = timeout)
+20000116 g_puff_len                  # u16 length of the last puff
+20000118 g_puff_ticks_seen           # u16 copy of g_puff_ticks kept by the fire screen
+2000011a g_idle_ticks                # u16 slow ticks since last activity (sleep timer)
+20000124 g_coil1_sense               # u32 ADC word ram_034 * 2 * ram_11c
+20000128 g_coil2_sense               # u32 ADC word ram_036 * 2 * ram_11c
+2000012c g_batt_volts                # float battery voltage
+20000134 g_usage_total               # u32 usage counter (slow ticks; boost x1.67), persisted in SPI NOR 0x3FF000
+20000140 g_power_mode                # u8 0 normal / 1 boost (both coils); toggled by a click on home / after-puff
+20000144 g_duty_tim8                 # u16 TIM8 CH1 compare (coil 1)
+20000146 g_duty_tim1                 # u16 TIM1 CH3 compare (coil 2)
+20000148 g_usage_mode0               # u16 usage accumulated in normal mode only

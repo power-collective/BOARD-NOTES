@@ -1,0 +1,53 @@
+# proposed_lcd.txt -- names for the display + SPI NOR module (src/lcd.c, src/spiflash.c), XD0011 m1 addresses.
+# addr name  # why
+08001938 lcd_set_window  # CASET x..x+w-1, RASET y..y+h-1 (low bytes only, no offset), RAMWR
+080019b4 DMA_ClearFlag  # vendor n32g031_dma.c, left in asm: DMA->INTCLR = flag (called from lcd_blit_xflash with TC3/TC5)
+080019b8 DMA_ClrIntPendingBit  # vendor, left in asm: same body; called only from DMA_Channel3_4_IRQHandler (link order as XD0007)
+08001d40 DMA_GetFlagStatus  # vendor, left in asm, MODIFIED: if (*(u16*)0x2000005C > 80) NVIC_SystemReset(); while(1)
+08001dfa delay_short  # busy loop, n x 3 instructions (XD0007 delay_short)
+08001ff0 lcd_draw_level_icon  # sprite Lm1_08007d68[level] (40x38) at (0x54,0x2D); level = fnm1_08001664()
+08002018 lcd_draw_dc_icon  # sprite Lm1_08007da0[ram_0dc] (43x36) at (4,0x79)
+0800204c lcd_draw_mode_icons  # Lm1_08007db0[ram_140] (75x80) at (4,3) + Lm1_08007dc0[ram_140] (72x36) at (0x34,0x79)
+08002f8c lcd_draw_home  # home screen: 080020ac, level icon, mode icons, dc icon, 120x32 strip 0x1E4B0 at (4,0x56); ram_026=1, ram_027=0
+0800324c lcd_hw_reset  # boot: PB3/PB5/PA15/PB7 low outputs, PB6 RESET high 10 ms / low 100 ms / high + 120 ms
+080034ac lcd_write_cmd  # D/C low, 1 byte by DMA from the stack, wait
+080034cc lcd_write_data  # D/C high, 1 byte by DMA from the stack, wait
+080049a4 SPI_I2S_GetStatus  # vendor n32g031_spi.c, left in asm, MODIFIED: same 0x2000005C > 80 reset as DMA_GetFlagStatus
+08004df4 lcd_anim_step_flag  # every 5th call draw full-screen frame 0x124710+n*0xA000 (n=ram_026 0..0x35), set ram_01b bit 1
+0800515c flash_save_usage  # erase sector 0x3FF000, program u32 LE ram_134 + 0xBB
+08005b2c lcd_wait_idle  # delay_short(2), wait up to 20 x delay_short(10) for SPI1 not busy; returns 0xFF
+080065c4 lcd_draw_bitmap  # (x,y,w,h,ptr): window + DMA stream of an RGB565 bitmap in MCU memory
+08006600 lcd_draw_bitmap_b  # byte-identical copy of lcd_draw_bitmap (caller fnm1_08001e04)
+0800663c lcd_draw_version_bitmap  # Lm1_08007fd4 (60x32) at (0x22,0x40)
+080066c8 lcd_anim_step  # lcd_anim_step_flag without the ram_01b flag (caller fnm1_08006738)
+080067c4 pc14_debounce  # PC14 active-low input: 6 polls low -> ram_0e4=1, ram_11a=0x1EF; 3 polls high -> release
+08007010 pc15_debounce  # PC15 active-low input: press -> ram_140=0, release -> ram_140=1, redraw mode icons
+08007900 ui_event_task  # consumes ram_01c bit 3 + event code ram_0de (1..4); toggles ram_140/ram_0dc, screens 12/13; polls PC15/PC14
+08007d30 lcd_sprites_top_icon  # rodata: 7 x {40,38,addr} 0x00A000.. step 0xBE0, drawn by fnm1_080020ac at (0x54,3)
+08007d68 lcd_sprites_level  # rodata: 7 x {40,38,addr} 0x00F320.. step 0xBE0 (juice level 0..6)
+08007da0 lcd_sprites_dc  # rodata: 2 x {43,36} at 0x01A400, 0x01B018
+08007db0 lcd_sprites_mode_a  # rodata: 2 x {75,80} at 0x014640, 0x017520
+08007dc0 lcd_sprites_mode_b  # rodata: 2 x {72,36} at 0x01BC30, 0x01D070
+08007dd0 lcd_anim_small_base  # rodata: u32[10] NOR bases 0x08B0B0 + k*0xF570; 11 frames of 42x68 (0x1650 B) each, drawn by fnm1_08001338 at (0x2B,0x21)
+08007cc8 lcd_glyphs  # rodata: 13 x {w,13,addr}: ten 10x13 digits 0x3408CA..0x341270 + 5x13 / 13x13 / 4x13 glyphs at 0x3409CE/0x340710/0x340862
+08007fd4 lcd_version_bitmap  # rodata: 60x32 RGB565 bitmap in MCU flash
+2000005c g_busy_timeout_ms  # u16: cleared before every DMA/SPI flag poll, +1 every 2nd TIM6 IRQ (Lm1_08003530); > 80 -> NVIC_SystemReset
+20000074 g_fill_nchunks  # u32, fill: number of full 0xFFFF-unit DMA chunks
+20000078 g_fill_chunk  # u32, fill: chunk 0xFFFF (read back as u16)
+2000007c g_fill_rest  # u32, fill: remainder units
+20000080 g_fill_src  # u32, fill: pointer to the colour buffer (always 0x20000084)
+20000084 g_fill_color  # u8[4] {lo,hi,lo,hi}, DMA source for fills
+200000b4 g_xflash_half  # u32, ping-pong half 0/1; persists between blits
+200000b8 g_xflash_total  # u32, blit total bytes (w*h*2)
+200000bc g_xflash_done  # u32, blit bytes sent
+200000c0 g_xflash_chunk  # u32, current chunk (<= 512)
+200000c4 g_xflash_blit_done  # u32, 0 while a blit runs, 1 after
+200000c8 g_xflash_dummy  # u8 (.data init 0xFF), byte clocked out on SPI2 MOSI by DMA CH4 during blits
+20000d68 g_spi2_init  # SPI_InitType (9 x u16 to 0x20000D79): SPI2 parameters for flash_spi_init / flash_dma_read_end
+20000d7a g_xflash_buf  # u8[1024], 2 x 512 ping-pong buffer 0x20000D7A..0x20001179 (flash -> LCD)
+200000e4 g_pc14_state  # u8; +2 u16 low-poll count, +4 u16 high-poll count (cap 60000)
+200000ea g_pc15_state  # u8; +2 u16 low-poll count, +4 u16 high-poll count (cap 60000)
+20000140 g_mode_sel  # u8 0/1: selects the mode icons; PC15 low -> 0, high -> 1; toggled by event 2
+200000f6 g_panel_variant  # u8 (.data 0): NV3023 init table variant 0/1/2, set by fnm1_08006e14 from the panel ID read (04 / D3 -> 33 30 25)
+20000026 g_anim_frame  # u8 animation frame index (0..0x35 full-screen, 0..10 small)
+20000027 g_anim_div  # u8 animation divider (draw when > 4 / > 0x3C)
